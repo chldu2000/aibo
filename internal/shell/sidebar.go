@@ -314,7 +314,13 @@ func (s *Shell) sessionRow(c *ui.Context, x model.Session) {
 // out, and compacting waits for the turn to end.
 func (s *Shell) sessionMenu(m *ui.Menu, x model.Session) {
 	if s.wb.CanCompact(x.Agent) && m.Item(locales.Compact()).Disabled(s.wb.Status(x.ID).Running).Chosen() {
-		if err := s.wb.Compact(x.ID); err != nil {
+		// Without waiting for the Agent to start.
+		err := s.wb.CompactAsync(x.ID, func(err error) {
+			if err != nil {
+				s.later(func() { s.sendFailed(err) })
+			}
+		})
+		if err != nil {
 			s.notice = s.say(err)
 		}
 	}

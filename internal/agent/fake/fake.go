@@ -40,6 +40,7 @@ type Agent struct {
 	mu          sync.Mutex
 	resumeFails string
 	startFails  error
+	held        chan struct{} // Starts wait for it to close (HoldStarts)
 	starts      []agent.StartOptions
 	modelSets   []ModelSet
 	nextID      int
@@ -162,6 +163,26 @@ func (a *Agent) FailStarts(err error) {
 	a.startFails = err
 }
 
+// HoldStarts makes every Start wait until release is called (or its
+// context ends), as an Agent slow to start does.
+func (a *Agent) HoldStarts() (release func()) {
+	ch := make(chan struct{})
+	a.mu.Lock()
+	a.held = ch
+	a.mu.Unlock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			a.mu.Lock()
+			if a.held == ch {
+				a.held = nil
+			}
+			a.mu.Unlock()
+			close(ch)
+		})
+	}
+}
+
 // DirsAtStart says whether a session given ReadDirs must start again.
 func (a *Agent) DirsAtStart() bool { return a.RestartsForDirs }
 
@@ -175,6 +196,15 @@ func (a *Agent) Starts() []agent.StartOptions {
 func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Session, error) {
 	a.mu.Lock()
 	a.starts = append(a.starts, opts)
+	if held := a.held; held != nil {
+		a.mu.Unlock()
+		select {
+		case <-held:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		a.mu.Lock()
+	}
 	if err := a.startFails; err != nil {
 		a.mu.Unlock()
 		return nil, err

@@ -116,32 +116,55 @@ var ErrNothingToRetry = errors.New("no message to retry")
 // it delivered, as when the Agent was signed out: it is not recorded
 // again.
 func (w *Workbench) Retry(id string) error {
+	rest, err := w.acceptRetry(id)
+	if err != nil {
+		return err
+	}
+	return rest()
+}
+
+// RetryAsync is Retry without waiting for the native session to start
+// (SendMessageAsync): only when it returns nil, done, if not nil, is
+// called from another goroutine with what Retry would have returned.
+func (w *Workbench) RetryAsync(id string, done func(error)) error {
+	rest, err := w.acceptRetry(id)
+	if err != nil {
+		return err
+	}
+	inBackground(rest, done)
+	return nil
+}
+
+// acceptRetry checks there is a message to send again, marks the session
+// running, and returns the rest: starting its native session if none
+// runs, and sending the message again.
+func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
 	switch {
 	case !ok:
 		w.mu.Unlock()
-		return ErrNoSuchSession
+		return nil, ErrNoSuchSession
 	case s.running:
 		w.mu.Unlock()
-		return ErrTurnRunning
+		return nil, ErrTurnRunning
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
-		return ErrNeedsRecovery
+		return nil, ErrNeedsRecovery
 	}
 	if w.ready != nil {
 		if err := w.ready(s.info.Agent); err != nil {
 			w.mu.Unlock()
-			return err
+			return nil, err
 		}
 	}
 	if ws, _ := w.workspace(s.info.WorkspaceID); ws.Missing {
 		w.mu.Unlock()
-		return ErrWorkspaceMissing
+		return nil, ErrWorkspaceMissing
 	}
 	if err := w.load(id, s); err != nil {
 		w.mu.Unlock()
-		return err
+		return nil, err
 	}
 	var last *model.Message
 	for i := len(s.msgs) - 1; i >= 0; i-- {
@@ -152,7 +175,7 @@ func (w *Workbench) Retry(id string) error {
 	}
 	if last == nil {
 		w.mu.Unlock()
-		return ErrNothingToRetry
+		return nil, ErrNothingToRetry
 	}
 	var briefs []string
 	for _, rid := range last.Refs {
@@ -167,18 +190,20 @@ func (w *Workbench) Retry(id string) error {
 	ws, _ := w.workspace(info.WorkspaceID)
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
-	if native == nil {
-		var err error
-		if native, err = w.connect(id, info, ws); err != nil {
-			w.startFailed(id, err)
+	return func() error {
+		if native == nil {
+			var err error
+			if native, err = w.connect(id, info, ws); err != nil {
+				w.startFailed(id, err)
+				return err
+			}
+		}
+		if err := native.Send(context.Background(), agent.Turn{Text: text}); err != nil {
+			w.fail(id, StepSend, err)
 			return err
 		}
-	}
-	if err := native.Send(context.Background(), agent.Turn{Text: text}); err != nil {
-		w.fail(id, StepSend, err)
-		return err
-	}
-	return nil
+		return nil
+	}, nil
 }
 
 // finishRun also retires a superseded connection when the turn fails

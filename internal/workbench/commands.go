@@ -296,6 +296,17 @@ type PickError struct {
 func (e *PickError) Error() string { return string(e.Control) + ": " + ErrPick.Error() }
 func (e *PickError) Unwrap() error { return ErrPick }
 
+// acceptControl is control for accept: compacting, a turn of its own
+// that may wait for its native session to start, returns the rest of it
+// (acceptCompact); the other controls are carried out at once.
+func (w *Workbench) acceptControl(id string, c agent.Command, arg string) (func() error, error) {
+	if c.Handling == agent.ByCompact {
+		w.log.Info("agent command by control", "session", id, "command", c.Name, "handling", string(c.Handling))
+		return w.acceptCompact(id)
+	}
+	return nil, w.control(id, c, arg)
+}
+
 // control carries out a command with the workbench's own controls, as
 // they would be used: no turn, no message, and their own errors. arg is
 // what followed the command.

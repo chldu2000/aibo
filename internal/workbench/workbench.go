@@ -662,57 +662,83 @@ func (w *Workbench) addMarker(id string, s *session, m model.Marker) {
 // Compact asks the session's Agent to compact its context, as a turn of
 // its own, starting or resuming its native session first if none runs.
 func (w *Workbench) Compact(id string) error {
+	rest, err := w.acceptCompact(id)
+	if err != nil {
+		return err
+	}
+	return rest()
+}
+
+// CompactAsync is Compact without waiting for the native session to
+// start (SendMessageAsync): only when it returns nil, done, if not nil,
+// is called from another goroutine with what Compact would have
+// returned.
+func (w *Workbench) CompactAsync(id string, done func(error)) error {
+	rest, err := w.acceptCompact(id)
+	if err != nil {
+		return err
+	}
+	inBackground(rest, done)
+	return nil
+}
+
+// acceptCompact checks the session can compact, marks it running, and
+// returns the rest: starting its native session if none runs, and
+// compacting.
+func (w *Workbench) acceptCompact(id string) (func() error, error) {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
 	switch {
 	case !ok:
 		w.mu.Unlock()
-		return ErrNoSuchSession
+		return nil, ErrNoSuchSession
 	case w.closing:
 		w.mu.Unlock()
-		return errWorkbenchClosing
+		return nil, errWorkbenchClosing
 	case s.running:
 		w.mu.Unlock()
-		return ErrTurnRunning
+		return nil, ErrTurnRunning
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
-		return ErrNeedsRecovery
+		return nil, ErrNeedsRecovery
 	}
 	if w.ready != nil {
 		if err := w.ready(s.info.Agent); err != nil {
 			w.mu.Unlock()
-			return err
+			return nil, err
 		}
 	}
 	if ws, _ := w.workspace(s.info.WorkspaceID); ws.Missing {
 		w.mu.Unlock()
-		return ErrWorkspaceMissing
+		return nil, ErrWorkspaceMissing
 	}
 	if err := w.load(id, s); err != nil {
 		w.mu.Unlock()
-		return err
+		return nil, err
 	}
 	if len(s.msgs) == 0 {
 		w.mu.Unlock()
-		return ErrNothingToCompact
+		return nil, ErrNothingToCompact
 	}
 	s.running, s.err, s.items = true, nil, map[string]int{}
 	native, info := s.native, s.info
 	ws, _ := w.workspace(info.WorkspaceID)
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
-	if native == nil {
-		var err error
-		if native, err = w.connect(id, info, ws); err != nil {
-			w.startFailed(id, err)
+	return func() error {
+		if native == nil {
+			var err error
+			if native, err = w.connect(id, info, ws); err != nil {
+				w.startFailed(id, err)
+				return err
+			}
+		}
+		if err := native.Compact(context.Background()); err != nil {
+			w.fail(id, StepCompact, err)
 			return err
 		}
-	}
-	if err := native.Compact(context.Background()); err != nil {
-		w.fail(id, StepCompact, err)
-		return err
-	}
-	return nil
+		return nil
+	}, nil
 }
 
 // titleLen is how many characters of the first user message make the

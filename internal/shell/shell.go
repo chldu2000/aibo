@@ -363,35 +363,62 @@ func (s *Shell) newSession(ws model.Workspace, kind agent.Kind) {
 	s.focusComposer = x.ID
 }
 
-// send sends the session's draft.
+// send sends the session's draft, and says whether it went: the draft is
+// then cleared. It does not wait for the Agent to start, which can take
+// a while: a start that fails gives the words back (unsent).
 func (s *Shell) send(id string, text string) bool {
 	o := workbench.Outgoing{Text: text}
-	if v := s.views[id]; v != nil {
-		o.Mentions, o.Attachments = v.mentions, v.attachments
-		if v.command != nil {
-			o.Command = v.command.Name
+	v := s.views[id]
+	var command *agent.Command
+	if v != nil {
+		o.Mentions, o.Attachments, command = v.mentions, v.attachments, v.command
+		if command != nil {
+			o.Command = command.Name
 		}
 	}
-	if err := s.wb.SendMessage(id, o); err != nil {
+	err := s.wb.SendMessageAsync(id, o, func(err error) {
+		if err != nil {
+			s.later(func() { s.unsent(id, o, command, err) })
+		}
+	})
+	if err != nil {
 		var pick *workbench.PickError
 		if errors.As(err, &pick) {
 			// Chosen with the control instead: its menu opens.
 			s.openControl(id, pick.Control)
-			if v := s.views[id]; v != nil {
+			if v != nil {
 				v.command = nil
 			}
 			return true
 		}
-		// A native session that cannot be resumed has its own banner.
-		if !errors.Is(err, agent.ErrResumeFailed) && !errors.Is(err, workbench.ErrNeedsRecovery) && !errors.Is(err, agents.ErrNotLoggedIn) {
-			s.notice = s.say(err)
-		}
+		s.sendFailed(err)
 		return false
 	}
-	if v := s.views[id]; v != nil {
+	if v != nil {
 		v.mentions, v.attachments, v.command = nil, nil, nil
 	}
 	return true
+}
+
+// unsent gives back a message whose Agent did not start, unless the
+// composer has other words by now, and says what went wrong.
+func (s *Shell) unsent(id string, o workbench.Outgoing, command *agent.Command, err error) {
+	s.sendFailed(err)
+	v := s.views[id]
+	if v == nil || v.draft != "" || len(v.mentions) > 0 || len(v.attachments) > 0 || v.command != nil {
+		return
+	}
+	v.draft, v.mentions, v.attachments, v.command = o.Text, o.Mentions, o.Attachments, command
+	v.typed, v.caretEnd = v.draft, true
+	s.focusComposer = id
+}
+
+// sendFailed says why a message did not go.
+func (s *Shell) sendFailed(err error) {
+	// A native session that cannot be resumed has its own banner.
+	if !errors.Is(err, agent.ErrResumeFailed) && !errors.Is(err, workbench.ErrNeedsRecovery) && !errors.Is(err, agents.ErrNotLoggedIn) {
+		s.notice = s.say(err)
+	}
 }
 
 func workspaceName(ws model.Workspace) string { return filepath.Base(ws.Path) }

@@ -52,10 +52,74 @@ type Outgoing struct {
 // sent (SlashCommandError), unless word is a command the Agent told,
 // which it then invokes; with a space before it, it goes as it is.
 func (w *Workbench) SendMessage(id string, o Outgoing) error {
+	rest, err := w.accept(id, o)
+	if err != nil || rest == nil {
+		return err
+	}
+	return rest()
+}
+
+// SendMessageAsync is SendMessage without waiting for the native session
+// to start, which can take an Agent a while: it returns once the turn
+// is under way, or with why it is not, and the rest (starting the
+// native session, recording the message, sending it) goes on in another
+// goroutine. Only when it returns nil, done, if not nil, is called (from
+// another goroutine, or before it returns) with what SendMessage would
+// have returned. On an error there, nothing was recorded.
+func (w *Workbench) SendMessageAsync(id string, o Outgoing, done func(error)) error {
+	rest, err := w.accept(id, o)
+	if err != nil {
+		return err
+	}
+	if rest == nil {
+		// Handled by a control, at once.
+		if done != nil {
+			done(nil)
+		}
+		return nil
+	}
+	w.notify(Change{SessionID: id})
+	inBackground(rest, done)
+	return nil
+}
+
+// inBackground runs the rest of a turn accepted, which may wait for its
+// native session to start, in another goroutine, and tells done, if not
+// nil, what it returned.
+func inBackground(rest func() error, done func(error)) {
+	go func() {
+		err := rest()
+		if done != nil {
+			done(err)
+		}
+	}()
+}
+
+// outgoingTurn is a message accepted to be sent (accept): its session is
+// running from then on.
+type outgoingTurn struct {
+	id       string
+	s        *session
+	o        Outgoing
+	text     string
+	cmd      *agent.Command
+	files    []agent.FileMention
+	images   []agent.Image
+	native   agent.Session
+	info     model.Session
+	ws       model.Workspace
+	stopping agent.Session
+}
+
+// accept checks a message and marks its session running, so that nothing
+// else starts meanwhile, and returns the rest of sending it. A message a
+// control handles is handled here, and there is no rest, unless the
+// control starts a turn of its own (compacting).
+func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
 	text, mentions := strings.TrimSpace(o.Text), o.Mentions
 	images, err := w.turnImages(id, o.Attachments)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	w.mu.Lock()
@@ -63,13 +127,13 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 	switch {
 	case !ok:
 		w.mu.Unlock()
-		return ErrNoSuchSession
+		return nil, ErrNoSuchSession
 	case w.closing:
 		w.mu.Unlock()
-		return errWorkbenchClosing
+		return nil, errWorkbenchClosing
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
-		return ErrNeedsRecovery
+		return nil, ErrNeedsRecovery
 	}
 	if o.Command == "" {
 		if word := slashCommand.FindStringSubmatch(o.Text); word != nil {
@@ -78,7 +142,7 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 			if !w.isCommand(s, word[1]) {
 				err := w.slashError(s, word[1])
 				w.mu.Unlock()
-				return err
+				return nil, err
 			}
 			o.Command, text = word[1], strings.TrimSpace(strings.TrimPrefix(text, word[0]))
 		}
@@ -88,11 +152,11 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 		c, err := w.invoked(s, o.Command)
 		if err != nil {
 			w.mu.Unlock()
-			return err
+			return nil, err
 		}
 		if controlled(c) {
 			w.mu.Unlock()
-			return w.control(id, c, text)
+			return w.acceptControl(id, c, text)
 		}
 		cmd = &c
 	}
@@ -100,29 +164,29 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 	files, ok := turnFiles(mentions, ws.Path, s.info.ReadDirs)
 	if !ok {
 		w.mu.Unlock()
-		return ErrNotReadable
+		return nil, ErrNotReadable
 	}
 	if text == "" && cmd == nil && len(w.drafts(id)) == 0 && len(mentions) == 0 && len(images) == 0 {
 		w.mu.Unlock()
-		return ErrEmptyMessage
+		return nil, ErrEmptyMessage
 	}
 	if s.running {
 		w.mu.Unlock()
-		return ErrTurnRunning
+		return nil, ErrTurnRunning
 	}
 	if w.ready != nil {
 		if err := w.ready(s.info.Agent); err != nil {
 			w.mu.Unlock()
-			return err
+			return nil, err
 		}
 	}
 	if ws, _ := w.workspace(s.info.WorkspaceID); ws.Missing {
 		w.mu.Unlock()
-		return ErrWorkspaceMissing
+		return nil, ErrWorkspaceMissing
 	}
 	if err := w.load(id, s); err != nil {
 		w.mu.Unlock()
-		return err
+		return nil, err
 	}
 	// Running from here, so that nothing else starts meanwhile.
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
@@ -132,18 +196,26 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 		// The Agent reads other workspaces only from its start.
 		stop = w.detach(id, s)
 	}
-	native, info := s.native, s.info
+	t := &outgoingTurn{id: id, s: s, o: o, text: text, cmd: cmd, files: files, images: images, native: s.native, info: s.info, ws: ws, stopping: stop}
 	w.mu.Unlock()
-	w.log.Info("turn started", "session", id, "agent", string(info.Agent), "references", len(w.Drafts(id)))
-	if stop != nil {
-		stop.Close()
+	w.log.Info("turn started", "session", id, "agent", string(t.info.Agent), "references", len(w.Drafts(id)))
+	return func() error { return w.deliver(t) }, nil
+}
+
+// deliver starts the accepted turn's native session if it has none,
+// waiting for it, then records the message and sends it.
+func (w *Workbench) deliver(t *outgoingTurn) error {
+	id, s, o, text, cmd, native := t.id, t.s, t.o, t.text, t.cmd, t.native
+	mentions := o.Mentions
+	if t.stopping != nil {
+		t.stopping.Close()
 	}
 
 	// The native session first: if it cannot be resumed, nothing is
 	// recorded, and the user's words stay in the composer.
 	if native == nil {
 		var err error
-		if native, err = w.connect(id, info, ws); err != nil {
+		if native, err = w.connect(id, t.info, t.ws); err != nil {
 			w.startFailed(id, err)
 			return err
 		}
@@ -196,7 +268,7 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 		// Sent with a space before it: words, not a command.
 		send = " " + text
 	}
-	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(briefs, send), Files: files, Images: images, Command: cmd}); err != nil {
+	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(briefs, send), Files: t.files, Images: t.images, Command: cmd}); err != nil {
 		w.fail(id, StepSend, err)
 		return err
 	}

@@ -285,9 +285,14 @@ func (s *Shell) loginBanner(c *ui.Context, x model.Session, st workbench.Status)
 			go r.Check(context.Background(), x.Agent)
 		}
 		if st.NeedsLogin && ui.PrimaryButton(c, locales.Retry()).Clicked() {
-			if err := s.wb.Retry(x.ID); err != nil && !errors.Is(err, agents.ErrNotLoggedIn) {
-				s.notice = s.say(err)
-
+			// Without waiting for the Agent to start.
+			retried := func(err error) {
+				if err != nil && !errors.Is(err, agents.ErrNotLoggedIn) {
+					s.notice = s.say(err)
+				}
+			}
+			if err := s.wb.RetryAsync(x.ID, func(err error) { s.later(func() { retried(err) }) }); err != nil {
+				retried(err)
 			}
 		}
 	})
