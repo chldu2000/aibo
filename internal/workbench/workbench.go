@@ -454,13 +454,14 @@ func (w *Workbench) AddWorkspace(path string) (model.Workspace, error) {
 	w.mu.Lock()
 	for i, old := range w.workspaces {
 		if old.Path == abs && old.Removed {
-			// Added again: it comes back, its sessions still archived.
-			old.Removed = false
-			if err := w.st.SetWorkspace(old); err != nil {
+			// Added again: it comes back at the top with its sessions still archived.
+			if err := w.st.ReaddWorkspace(old.ID); err != nil {
 				w.mu.Unlock()
 				return model.Workspace{}, err
 			}
-			w.workspaces[i] = old
+			old.Removed = false
+			copy(w.workspaces[1:i+1], w.workspaces[:i])
+			w.workspaces[0] = old
 			w.mu.Unlock()
 			w.notify(Change{})
 			return old, nil
@@ -468,7 +469,7 @@ func (w *Workbench) AddWorkspace(path string) (model.Workspace, error) {
 	}
 	err = w.st.AddWorkspace(ws)
 	if err == nil {
-		w.workspaces = append(w.workspaces, ws)
+		w.workspaces = slices.Insert(w.workspaces, 0, ws)
 	}
 	w.mu.Unlock()
 	if errors.Is(err, store.ErrDuplicatePath) {
@@ -481,7 +482,7 @@ func (w *Workbench) AddWorkspace(path string) (model.Workspace, error) {
 	return ws, nil
 }
 
-// Workspaces returns the workspaces in the order they were added.
+// Workspaces returns the active workspaces in sidebar order.
 func (w *Workbench) Workspaces() []model.Workspace {
 	w.mu.Lock()
 	defer w.mu.Unlock()

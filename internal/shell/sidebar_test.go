@@ -12,6 +12,7 @@ import (
 	"github.com/chldu2000/aibo/internal/model"
 	"github.com/chldu2000/aibo/internal/shell"
 	"github.com/chldu2000/aibo/internal/workbench"
+	"github.com/chldu2000/aibo/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -118,12 +119,14 @@ func TestSidebarManagement(t *testing.T) {
 		t.Error("not deleted")
 	}
 
-	// A folder dropped on the window is a workspace.
+	// A folder dropped on the window appears above the existing workspace.
 	dropped := t.TempDir()
 	tt.DropFiles(600, 400, dropped)
 	frame()
-	if got := wb.Workspaces(); len(got) != 2 {
-		t.Errorf("workspaces after dropping = %+v", got)
+	added, foundAdded := tt.Find(locales.FoldWorkspace(filepath.Base(dropped)))
+	existing, foundExisting := tt.Find(locales.FoldWorkspace(filepath.Base(proj)))
+	if !foundAdded || !foundExisting || added.Y >= existing.Y {
+		t.Errorf("dropped workspace (%+v, found %t) should be above existing (%+v, found %t)", added, foundAdded, existing, foundExisting)
 	}
 
 	// A lone Agent: "+" starts a session at once, on the Agent's own

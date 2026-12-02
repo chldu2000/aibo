@@ -111,21 +111,20 @@ func (w *Workbench) Relocate(id, path string) error {
 // checkWorkspaces notes which workspaces' folders are gone.
 func (w *Workbench) checkWorkspaces() {
 	w.mu.Lock()
-	paths := make([]string, len(w.workspaces))
-	for i, ws := range w.workspaces {
-		paths[i] = ws.Path
+	missing := make(map[string]bool, len(w.workspaces))
+	for _, ws := range w.workspaces {
+		missing[ws.Path] = false
 	}
 	w.mu.Unlock()
-	missing := make([]bool, len(paths))
-	for i, p := range paths {
-		fi, err := os.Stat(p)
-		missing[i] = err != nil || !fi.IsDir()
+	for path := range missing {
+		fi, err := os.Stat(path)
+		missing[path] = err != nil || !fi.IsDir()
 	}
 	changed := false
 	w.mu.Lock()
-	for i := range w.workspaces {
-		if i < len(missing) && w.workspaces[i].Path == paths[i] && w.workspaces[i].Missing != missing[i] {
-			w.workspaces[i].Missing, changed = missing[i], true
+	for i, ws := range w.workspaces {
+		if absent, ok := missing[ws.Path]; ok && ws.Missing != absent {
+			w.workspaces[i].Missing, changed = absent, true
 		}
 	}
 	w.mu.Unlock()

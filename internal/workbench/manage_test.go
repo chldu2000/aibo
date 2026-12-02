@@ -5,12 +5,62 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chldu2000/aibo/internal/agent/fake"
+	"github.com/chldu2000/aibo/internal/model"
 	"github.com/chldu2000/aibo/internal/workbench"
 )
+
+func TestWorkspaceOrder(t *testing.T) {
+	dir := t.TempDir()
+	// Addition order holds even when each workspace has the same timestamp.
+	now := func() time.Time { return time.Unix(100, 0) }
+	b := open(t, dir, newScript().respond, now)
+	t.Cleanup(func() { b.Close() })
+	add := func(path string) model.Workspace {
+		t.Helper()
+		ws, err := b.AddWorkspace(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ws
+	}
+	assertOrder := func(wb *bench, want ...string) {
+		t.Helper()
+		var got []string
+		for _, ws := range wb.Workspaces() {
+			got = append(got, ws.ID)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("workspace order = %v, want %v", got, want)
+		}
+	}
+
+	a := add(t.TempDir())
+	second := add(t.TempDir())
+	c := add(t.TempDir())
+	assertOrder(b, c.ID, second.ID, a.ID)
+
+	if err := b.RemoveWorkspace(a.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertOrder(b, c.ID, second.ID)
+	if again := add(a.Path); again.ID != a.ID {
+		t.Fatalf("re-added workspace ID = %q, want %q", again.ID, a.ID)
+	}
+	assertOrder(b, a.ID, c.ID, second.ID)
+
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := open(t, dir, newScript().respond)
+	defer reopened.Close()
+	assertOrder(reopened, a.ID, c.ID, second.ID)
+}
 
 func TestRemoveWorkspaceArchivesItsSessions(t *testing.T) {
 	dir := t.TempDir()

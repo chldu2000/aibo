@@ -166,6 +166,13 @@ var migrations = []string{
 	// How long a turn took, and whether it was stopped, at its end.
 	`ALTER TABLE markers ADD COLUMN took_ms INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE markers ADD COLUMN stopped INTEGER NOT NULL DEFAULT 0;`,
+	// Sidebar order, with the newest workspaces first in existing databases.
+	`ALTER TABLE workspaces ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+	WITH ranked AS (
+		SELECT id, ROW_NUMBER() OVER (ORDER BY created_at DESC, rowid DESC) AS position
+		FROM workspaces
+	)
+	UPDATE workspaces SET position = ranked.position FROM ranked WHERE workspaces.id = ranked.id;`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -256,22 +263,27 @@ func fromMS(v sql.NullInt64) time.Time {
 	return time.UnixMilli(v.Int64)
 }
 
-// AddWorkspace stores a new workspace.
+// AddWorkspace stores a new workspace at the top of the list.
 func (s *Store) AddWorkspace(w model.Workspace) error {
-	var n int
-	if err := s.db.QueryRow(`SELECT count(*) FROM workspaces WHERE path = ?`, w.Path).Scan(&n); err != nil {
+	res, err := s.db.Exec(`INSERT INTO workspaces (id, path, created_at, position)
+		VALUES (?, ?, ?, (SELECT COALESCE(MIN(position), 0) - 1 FROM workspaces))
+		ON CONFLICT(path) DO NOTHING`, w.ID, w.Path, ms(w.CreatedAt))
+	if err != nil {
 		return err
 	}
-	if n > 0 {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
 		return ErrDuplicatePath
 	}
-	_, err := s.db.Exec(`INSERT INTO workspaces (id, path, created_at) VALUES (?, ?, ?)`, w.ID, w.Path, ms(w.CreatedAt))
-	return err
+	return nil
 }
 
-// Workspaces returns every workspace, oldest first.
+// Workspaces returns every workspace in sidebar order.
 func (s *Store) Workspaces() ([]model.Workspace, error) {
-	rows, err := s.db.Query(`SELECT id, path, created_at, removed FROM workspaces ORDER BY created_at, rowid`)
+	rows, err := s.db.Query(`SELECT id, path, created_at, removed FROM workspaces ORDER BY position, rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -678,6 +690,13 @@ func (s *Store) Markers(sessionID string) ([]model.Marker, error) {
 // SetWorkspace sets a workspace's path and whether it is removed.
 func (s *Store) SetWorkspace(w model.Workspace) error {
 	_, err := s.db.Exec(`UPDATE workspaces SET path = ?, removed = ? WHERE id = ?`, w.Path, w.Removed, w.ID)
+	return err
+}
+
+// ReaddWorkspace restores a removed workspace at the top of the list.
+func (s *Store) ReaddWorkspace(id string) error {
+	_, err := s.db.Exec(`UPDATE workspaces SET removed = 0,
+		position = (SELECT MIN(position) - 1 FROM workspaces) WHERE id = ?`, id)
 	return err
 }
 

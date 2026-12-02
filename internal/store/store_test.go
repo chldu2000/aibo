@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -74,8 +75,8 @@ func TestBackupBeforeUpgrade(t *testing.T) {
 // own permission modes; Codex's ask and edits were the same.
 func TestLevelsBecomeModes(t *testing.T) {
 	dir := t.TempDir()
-	// The schema before the modes, which the turns' ends came after.
-	if err := store.OpenVersion(dir, store.SchemaVersion()-2); err != nil {
+	// Version 9 is the schema before the modes.
+	if err := store.OpenVersion(dir, 9); err != nil {
 		t.Fatal(err)
 	}
 	db, _ := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
@@ -109,5 +110,47 @@ func TestLevelsBecomeModes(t *testing.T) {
 		if got[id] != w {
 			t.Errorf("session %s: %q, want %q", id, got[id], w)
 		}
+	}
+}
+
+func TestWorkspacePositionUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	// Version 11 has removed workspaces but no position column.
+	if err := store.OpenVersion(dir, 11); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	// The second row is older than the first. The last row shares the
+	// first row's timestamp and was added later.
+	if _, err := db.Exec(`INSERT INTO workspaces (id, path, created_at, removed) VALUES
+		('b', '/b', 20, 0), ('a', '/a', 10, 0), ('c', '/c', 20, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	workspaces, err := st.Workspaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, ws := range workspaces {
+		ids = append(ids, ws.ID)
+		if ws.Removed != (ws.ID == "c") {
+			t.Errorf("workspace %s: removed = %t", ws.ID, ws.Removed)
+		}
+	}
+	if want := []string{"c", "b", "a"}; !slices.Equal(ids, want) {
+		t.Errorf("upgraded workspace order = %v, want %v", ids, want)
 	}
 }

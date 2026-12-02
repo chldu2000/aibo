@@ -152,14 +152,18 @@ func TestNewSessionKeys(t *testing.T) {
 	if !tt.HasText("按 Enter 用 Beta 新建") {
 		t.Fatalf("no word on what Enter does: %q", tt.Texts())
 	}
-	tt.Key(0, ui.KeyUp)
+	// The newer workspace is first, so Down moves to the older one.
+	tt.Key(0, ui.KeyDown)
 	frame(tt)
 	if !tt.HasText(one.Path) {
+		t.Fatalf("↓ did not choose the workspace below: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyUp)
+	frame(tt)
+	if tt.HasText(one.Path) {
 		t.Fatalf("↑ did not choose the workspace above: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyDown)
-	frame(tt)
-	tt.Key(0, ui.KeyUp)
 	frame(tt)
 	before := len(wb.Sessions())
 	tt.Key(0, ui.KeyEnter)
@@ -187,10 +191,10 @@ func TestNewSessionKeys(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyLeft)
 	frame(tt)
-	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyUp)
 	frame(tt)
 	if !tt.HasText(two.Path) {
-		t.Fatalf("↓ after ← did not choose the workspace below: %q", tt.Texts())
+		t.Fatalf("↑ after ← did not choose the workspace above: %q", tt.Texts())
 	}
 	before = len(wb.Sessions())
 	tt.Key(0, ui.KeyEnter)
