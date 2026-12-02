@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -24,6 +25,49 @@ func (w *Workbench) Workspace(id string) (model.Workspace, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.workspace(id)
+}
+
+// MoveWorkspace moves an active workspace before another, or to the end
+// when before is empty.
+func (w *Workbench) MoveWorkspace(id, before string) error {
+	w.mu.Lock()
+	from := w.workspaceIndex(id)
+	if from < 0 || w.workspaces[from].Removed {
+		w.mu.Unlock()
+		return ErrNoSuchWorkspace
+	}
+	to := len(w.workspaces)
+	if before != "" {
+		to = w.workspaceIndex(before)
+		if to < 0 || w.workspaces[to].Removed {
+			w.mu.Unlock()
+			return ErrNoSuchWorkspace
+		}
+	}
+	if from < to {
+		to--
+	}
+	if from == to {
+		w.mu.Unlock()
+		return nil
+	}
+	order := slices.Clone(w.workspaces)
+	moved := order[from]
+	order = slices.Delete(order, from, from+1)
+	order = slices.Insert(order, to, moved)
+	ids := make([]string, len(order))
+	for i, ws := range order {
+		ids[i] = ws.ID
+	}
+	err := w.st.SetWorkspaceOrder(ids)
+	if err == nil {
+		w.workspaces = order
+	}
+	w.mu.Unlock()
+	if err == nil {
+		w.notify(Change{})
+	}
+	return err
 }
 
 // RemoveWorkspace removes a workspace from the list: its sessions are

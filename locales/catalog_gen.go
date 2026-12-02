@@ -1960,6 +1960,36 @@ func (msgs Messages) RemoveWorkspace() string {
 	return Catalog.Format(msgs.locale, "removeWorkspace", nil)
 }
 
+// MoveWorkspaceUp says "Move up"
+// in the language the app shows.
+func MoveWorkspaceUp() string { return In(i18n.Locale()).MoveWorkspaceUp() }
+
+// MoveWorkspaceUp says "Move up"
+// in the language of msgs.
+func (msgs Messages) MoveWorkspaceUp() string {
+	return Catalog.Format(msgs.locale, "moveWorkspaceUp", nil)
+}
+
+// MoveWorkspaceDown says "Move down"
+// in the language the app shows.
+func MoveWorkspaceDown() string { return In(i18n.Locale()).MoveWorkspaceDown() }
+
+// MoveWorkspaceDown says "Move down"
+// in the language of msgs.
+func (msgs Messages) MoveWorkspaceDown() string {
+	return Catalog.Format(msgs.locale, "moveWorkspaceDown", nil)
+}
+
+// MoveWorkspaceFailed says "Moving the workspace failed"
+// in the language the app shows.
+func MoveWorkspaceFailed() string { return In(i18n.Locale()).MoveWorkspaceFailed() }
+
+// MoveWorkspaceFailed says "Moving the workspace failed"
+// in the language of msgs.
+func (msgs Messages) MoveWorkspaceFailed() string {
+	return Catalog.Format(msgs.locale, "moveWorkspaceFailed", nil)
+}
+
 // ArchivedCount says "Archived · {count}"
 // in the language the app shows.
 func ArchivedCount(count int) string { return In(i18n.Locale()).ArchivedCount(count) }

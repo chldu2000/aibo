@@ -62,6 +62,75 @@ func TestWorkspaceOrder(t *testing.T) {
 	assertOrder(reopened, a.ID, c.ID, second.ID)
 }
 
+func TestMoveWorkspace(t *testing.T) {
+	dir := t.TempDir()
+	b := open(t, dir, newScript().respond)
+	defer b.Close()
+	add := func() string {
+		t.Helper()
+		ws, err := b.AddWorkspace(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ws.ID
+	}
+	ids := func(b *bench) []string {
+		var out []string
+		for _, ws := range b.Workspaces() {
+			out = append(out, ws.ID)
+		}
+		return out
+	}
+	assertOrder := func(b *bench, want ...string) {
+		t.Helper()
+		if got := ids(b); !slices.Equal(got, want) {
+			t.Fatalf("workspace order = %v, want %v", got, want)
+		}
+	}
+
+	c, second, a := add(), add(), add()
+	removed := add()
+	if err := b.RemoveWorkspace(removed); err != nil {
+		t.Fatal(err)
+	}
+	assertOrder(b, a, second, c)
+	var notified []string
+	unsubscribe := b.Subscribe(func(workbench.Change) { notified = ids(b) })
+	defer unsubscribe()
+	if err := b.MoveWorkspace(c, a); err != nil {
+		t.Fatal(err)
+	}
+	assertOrder(b, c, a, second)
+	if !slices.Equal(notified, []string{c, a, second}) {
+		t.Fatalf("subscriber saw order %v, want %v", notified, []string{c, a, second})
+	}
+	notified = nil
+	if err := b.MoveWorkspace(a, a); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.MoveWorkspace(a, removed); !errors.Is(err, workbench.ErrNoSuchWorkspace) {
+		t.Fatalf("moving before a removed workspace: %v", err)
+	}
+	if err := b.MoveWorkspace(removed, a); !errors.Is(err, workbench.ErrNoSuchWorkspace) {
+		t.Fatalf("moving a removed workspace: %v", err)
+	}
+	if notified != nil {
+		t.Errorf("a self-move or an invalid move notified with %v", notified)
+	}
+	assertOrder(b, c, a, second)
+
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := open(t, dir, newScript().respond)
+	defer reopened.Close()
+	assertOrder(reopened, c, a, second)
+	if err := reopened.MoveWorkspace(c, ""); err != nil {
+		t.Fatal(err)
+	}
+	assertOrder(reopened, a, second, c)
+}
+
 func TestRemoveWorkspaceArchivesItsSessions(t *testing.T) {
 	dir := t.TempDir()
 	sc := newScript()

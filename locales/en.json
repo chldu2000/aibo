@@ -234,6 +234,9 @@
   "openWithDefault": "Open with the default app",
   "mentionInDraft": "Mention in the draft",
   "removeWorkspace": "Remove the workspace (its sessions are archived)",
+  "moveWorkspaceUp": "Move up",
+  "moveWorkspaceDown": "Move down",
+  "moveWorkspaceFailed": "Moving the workspace failed",
   "archivedCount": "Archived · {count}",
   "@archivedCount": {
     "placeholders": {

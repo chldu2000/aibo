@@ -3,6 +3,7 @@ package shell
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -214,54 +215,14 @@ func (s *Shell) workspaceGroups(c *ui.Context) {
 		})
 	}
 	sessions := s.wb.Sessions()
-	for _, ws := range workspaces {
+	for at, ws := range workspaces {
 		var group []model.Session
 		for _, x := range sessions {
 			if x.WorkspaceID == ws.ID && !x.Archived {
 				group = append(group, x)
 			}
 		}
-		folded := s.side.folded[ws.ID]
-		header := ui.Row(c).Padding(10, 6, 4).Gap(6).AlignItems(ui.Center).Key(ws.ID).Children(func() {
-			name := workspaceName(ws)
-			label := locales.FoldWorkspace(name)
-			symbol := "chevron.down"
-			if folded {
-				label, symbol = locales.UnfoldWorkspace(name), "chevron.right"
-			}
-			toggle := ui.Row(c).Gap(4).AlignItems(ui.Center).Grow(1).MinWidth(0).Label(label).Cursor(ui.CursorPointer).Children(func() {
-				icon(c, symbol).Size(10).Color(t.TextMuted)
-				ui.Text(c, name).FontSize(12).Bold().TextColor(t.TextMuted).Tooltip(ws.Path).MaxLines(1).Shrink(1).MinWidth(0)
-			})
-			if toggle.Clicked() {
-				s.foldWorkspace(ws.ID, !folded)
-			}
-			if ws.Missing {
-				ui.Text(c, locales.FolderMissing()).FontSize(11).TextColor(t.Warning)
-			}
-			if folded {
-				s.groupBusy(c, group)
-			}
-			s.newSessionButton(c, ws)
-		})
-		header.ContextMenu(func(m *ui.Menu) {
-			if m.Item(locales.Relocate()).Chosen() {
-				s.relocate(ws)
-			}
-			if s.opts.ShowInFinder != nil && m.Item(showInLabel()).Disabled(ws.Missing).Chosen() {
-				s.opts.ShowInFinder(ws.Path)
-			}
-			m.Separator()
-			if m.Item(locales.RemoveWorkspace()).Chosen() {
-				if err := s.wb.RemoveWorkspace(ws.ID); err != nil {
-					s.notice = s.say(err)
-
-				}
-			}
-		})
-		if !folded {
-			s.groupRows(c, ws, group)
-		}
+		s.workspaceGroup(c, workspaces, at, group)
 	}
 	var archived []model.Session
 	for _, x := range sessions {
@@ -276,6 +237,111 @@ func (s *Shell) workspaceGroups(c *ui.Context) {
 				s.sessionRow(c, x)
 			}
 		})
+	}
+}
+
+type workspaceDrag struct{ id string }
+
+func (s *Shell) workspaceGroup(c *ui.Context, workspaces []model.Workspace, at int, sessions []model.Session) {
+	t := c.Theme()
+	ws := workspaces[at]
+	folded := s.side.folded[ws.ID]
+	group := ui.Column(c).Key(ws.ID).Gap(2)
+	drag, over := ui.DragOver[workspaceDrag](group)
+	group.Children(func() {
+		header := ui.Row(c).Key("header").Padding(10, 6, 4).Gap(6).AlignItems(ui.Center).Drag(workspaceDrag{ws.ID}).Children(func() {
+			name := workspaceName(ws)
+			label := locales.FoldWorkspace(name)
+			symbol := "chevron.down"
+			if folded {
+				label, symbol = locales.UnfoldWorkspace(name), "chevron.right"
+			}
+			toggle := ui.Row(c).Gap(4).AlignItems(ui.Center).Grow(1).MinWidth(0).
+				Focusable().Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Children(func() {
+				icon(c, symbol).Size(10).Color(t.TextMuted)
+				ui.Text(c, name).FontSize(12).Bold().TextColor(t.TextMuted).Tooltip(ws.Path).MaxLines(1).Shrink(1).MinWidth(0)
+			})
+			if toggle.Clicked() {
+				s.foldWorkspace(ws.ID, !folded)
+			}
+			if ws.Missing {
+				ui.Text(c, locales.FolderMissing()).FontSize(11).TextColor(t.Warning)
+			}
+			if folded {
+				s.groupBusy(c, sessions)
+			}
+			s.newSessionButton(c, ws)
+		})
+		if header.Dragging() {
+			header.Opacity(0.5)
+		}
+		header.ContextMenu(func(m *ui.Menu) { s.workspaceMenu(m, workspaces, at) })
+		if !folded {
+			s.groupRows(c, ws, sessions)
+		}
+		if over {
+			before := workspaceDropIndex(workspaces, drag.id, at)
+			if before >= 0 {
+				line := ui.Box(c).Key("insert").Absolute().Left(0).Right(0).Height(2).Background(t.Accent).PassThrough()
+				if before == at {
+					line.Top(0)
+				} else {
+					line.Bottom(0)
+				}
+			}
+		}
+	})
+	if drag, dropped := ui.Drop[workspaceDrag](group); dropped {
+		if before := workspaceDropIndex(workspaces, drag.id, at); before >= 0 {
+			s.moveWorkspace(drag.id, workspaces, before)
+		}
+	}
+}
+
+// workspaceDropIndex returns the insertion boundary in the current order,
+// or -1 if the source is gone or dropped onto its own group.
+func workspaceDropIndex(workspaces []model.Workspace, id string, target int) int {
+	from := slices.IndexFunc(workspaces, func(ws model.Workspace) bool { return ws.ID == id })
+	switch {
+	case from < 0 || from == target:
+		return -1
+	case from < target:
+		return target + 1
+	default:
+		return target
+	}
+}
+
+func (s *Shell) workspaceMenu(m *ui.Menu, workspaces []model.Workspace, at int) {
+	ws := workspaces[at]
+	if m.Item(locales.MoveWorkspaceUp()).Disabled(at == 0).Chosen() {
+		s.moveWorkspace(ws.ID, workspaces, at-1)
+	}
+	if m.Item(locales.MoveWorkspaceDown()).Disabled(at == len(workspaces)-1).Chosen() {
+		s.moveWorkspace(ws.ID, workspaces, at+2)
+	}
+	m.Separator()
+	if m.Item(locales.Relocate()).Chosen() {
+		s.relocate(ws)
+	}
+	if s.opts.ShowInFinder != nil && m.Item(showInLabel()).Disabled(ws.Missing).Chosen() {
+		s.opts.ShowInFinder(ws.Path)
+	}
+	m.Separator()
+	if m.Item(locales.RemoveWorkspace()).Chosen() {
+		if err := s.wb.RemoveWorkspace(ws.ID); err != nil {
+			s.notice = s.say(err)
+		}
+	}
+}
+
+func (s *Shell) moveWorkspace(id string, workspaces []model.Workspace, before int) {
+	var next string
+	if before < len(workspaces) {
+		next = workspaces[before].ID
+	}
+	if err := s.wb.MoveWorkspace(id, next); err != nil {
+		s.notice = s.failed(locales.MoveWorkspaceFailed, err)
 	}
 }
 
@@ -486,7 +552,7 @@ func (s *Shell) searchResults(c *ui.Context) {
 // start needs no choosing.
 func (s *Shell) newSessionButton(c *ui.Context, ws model.Workspace) {
 	t := c.Theme()
-	plus := iconButton(c, "plus", locales.NewSessionIn(workspaceName(ws)))
+	plus := iconButton(c, "plus", locales.NewSessionIn(workspaceName(ws))).Focusable().Role(ui.RoleButton)
 	if plus.Clicked() {
 		all := s.wb.Agents()
 		if ok, _ := s.agentOK(all[0].Kind); len(all) == 1 && ok {

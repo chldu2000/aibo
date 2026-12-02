@@ -301,6 +301,21 @@ func (s *Store) Workspaces() ([]model.Workspace, error) {
 	return out, rows.Err()
 }
 
+// SetWorkspaceOrder rewrites workspace positions in one transaction.
+func (s *Store) SetWorkspaceOrder(ids []string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for position, id := range ids {
+		if _, err := tx.Exec(`UPDATE workspaces SET position = ? WHERE id = ?`, position, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // CreateSession stores a new session, without native sessions or messages.
 func (s *Store) CreateSession(x model.Session) error {
 	_, err := s.db.Exec(`INSERT INTO sessions (id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
