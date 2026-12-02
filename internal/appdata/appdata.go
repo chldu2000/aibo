@@ -43,21 +43,23 @@ type Config struct {
 	DataDir string `json:"dataDir,omitempty"`
 }
 
-// DefaultDir is the default data directory, where the config file always
-// is. On Windows the local profile holds the database and its WAL.
-func DefaultDir() (string, error) {
+// DefaultDir is the default data directory of the app named name, where
+// the config file always is. The name keeps the development app of
+// mygo dev ("aibo Dev") off the released app's data. On Windows the local
+// profile holds the database and its WAL.
+func DefaultDir(name string) (string, error) {
 	if runtime.GOOS == "windows" {
 		local, err := os.UserCacheDir() // %LocalAppData%
 		if err != nil {
 			return "", err
 		}
-		return filepath.Join(local, "aibo"), nil
+		return filepath.Join(local, name), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, "Library", "Application Support", "aibo"), nil
+	return filepath.Join(home, "Library", "Application Support", name), nil
 }
 
 // LoadConfig reads the config file in the default directory def; none

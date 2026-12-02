@@ -7,8 +7,10 @@
 //	go tool mygo build -platform darwin/arm64
 //	go tool mygo build -platform windows/amd64
 //
-// AIBO_DATA_DIR replaces the data directory (and the config file's
-// choice), for development. AIBO_DEMO=1 adds a scripted Agent. The
+// The default data directory is named after the app, so the development
+// app of `go tool mygo dev`, "aibo Dev", keeps its own data and runs beside
+// the released aibo. AIBO_DATA_DIR replaces the data directory (and the
+// config file's choice), for development. AIBO_DEMO=1 adds a scripted Agent. The
 // Agents are found by package agents.
 package main
 
@@ -63,7 +65,7 @@ func main() {
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
-	def, err := appdata.DefaultDir()
+	def, err := appdata.DefaultDir(mygo.App.Name())
 	if err != nil {
 		log.Fatal(err)
 	}

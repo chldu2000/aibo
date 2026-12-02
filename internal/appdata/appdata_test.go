@@ -12,6 +12,22 @@ import (
 	"github.com/chldu2000/aibo/internal/store"
 )
 
+// TestDefaultDirByName checks that the development app of mygo dev gets a
+// default directory apart from the released app's.
+func TestDefaultDirByName(t *testing.T) {
+	released, err := appdata.DefaultDir("aibo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev, err := appdata.DefaultDir("aibo Dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(released) != "aibo" || filepath.Base(dev) != "aibo Dev" || filepath.Dir(released) != filepath.Dir(dev) {
+		t.Fatalf("released %q, dev %q", released, dev)
+	}
+}
+
 func TestConfigAndResolve(t *testing.T) {
 	def := filepath.Join(t.TempDir(), "aibo")
 	c, err := appdata.LoadConfig(def)
