@@ -53,6 +53,13 @@
 
 进度（2026-11-28）：全部完成。
 
+第五批，侧栏的顺序（2026-12-02）：
+
+- [28 新添加的工作区排在上面](issues/28-new-workspace-on-top.md)
+- [29 拖动工作区排序](issues/29-drag-workspaces.md)
+- [30 会话置顶](issues/30-pin-sessions.md)
+- [31 拖动置顶的会话排序](issues/31-drag-sessions.md)
+
 ## 不做
 
 - 编辑工作区文件、Git 写操作、向终端或子 Agent 发输入：属于只读侧栏之后的规划（`../session-workspace-sidebar/map.md`）。
