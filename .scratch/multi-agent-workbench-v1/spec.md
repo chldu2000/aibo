@@ -253,19 +253,19 @@ aibo 保存的会话记录，是“发生过什么”的完整、只追加的记
   - `getServer` 为每个会话返回只绑定该会话的 server。
 - **四个只读工具**：
   - `list_references()`
-  - `read_reference(ref_id, from_seq?, cursor?, include_thinking=false)`
+  - `read_reference(ref_id, from_seq?, cursor?, include_thinking=false, include_tools=false)`
   - `read_message(ref_id, seq, include_thinking=false)`
-  - `search_reference(query, ref_id?, regex=false, include_thinking=false, cursor?)`
+  - `search_reference(query, ref_id?, regex=false, include_thinking=false, include_tools=false, cursor?)`
 - **边界**：
   - 只能读取交给当前会话的引用，其他引用 ID 一律拒绝。
   - 只能读取引用范围内的消息；越界时报错，并写明有效范围。
   - 源会话已被删除时，返回明确的错误。
 - **输出**：
   - 给大模型读的文本，不返回 JSON。每条消息以 `### [序号] 角色 · 时间` 开头。
-  - 工具调用写成“工具名、参数摘要、结果”；中断的消息标注“（已中断）”；附件写成 `[图片: 文件名]`；不包含压缩标记。
+  - 工具调用写成“工具名、参数摘要、结果”。`read_reference` 不带 `include_tools` 时，连续的工具调用合成一项，每次调用一行，只写工具名和参数摘要，不写结果；`search_reference` 不带它时不搜工具调用（ADR 0011）。中断的消息标注“（已中断）”；附件写成 `[图片: 文件名]`；不包含压缩标记。
   - 开头附两行：源工作区（跨工作区时）和“文件可能已修改”的提醒。
 - **分页**：
-  - `read_reference` 每页约 8k token，页内单条工具输出最多保留约 2k token，页尾写明剩余条数和 cursor。
+  - `read_reference` 每页约 8k token，页内单条工具输出最多保留约 2k token，页尾写明剩余条数和 cursor，并带上本页用过的参数。
   - `read_message` 每页约 25k token。
   - 这些数值在“高级”设置里可以调整。
 - **搜索**：

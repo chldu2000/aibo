@@ -122,6 +122,11 @@ func TestSearchPagesAndThinking(t *testing.T) {
 	if got := hitsOf(second); len(got) != 5 || got[0] != r.ID+"#21" {
 		t.Errorf("second page = %v", got)
 	}
+	// The next page is asked with what the first was.
+	narrowed, _ := call(t, opts, "search_reference", map[string]any{"query": "命中词", "ref_id": r.ID, "regex": true, "include_tools": true})
+	if want := `cursor="h20", ref_id="` + r.ID + `", regex=true, include_tools=true)`; !strings.Contains(narrowed, want) {
+		t.Errorf("the next page drops the arguments; want %q in:\n%.600s", want, narrowed)
+	}
 	// Snippets are about 200 characters, around the match.
 	for _, line := range strings.Split(first, "\n") {
 		if strings.HasPrefix(line, "  ") && len([]rune(line)) > 220 {

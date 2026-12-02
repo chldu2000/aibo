@@ -71,8 +71,10 @@ type ReadRequest struct {
 	// earlier page, wins over it. Both zero start at the beginning.
 	FromSeq int
 	Cursor  string
-	// Thinking includes the Agent's reasoning.
+	// Thinking includes the Agent's reasoning; Tools, the tool calls'
+	// results, which are otherwise folded a run to an entry.
 	Thinking bool
+	Tools    bool
 	// AgentName names the source Agent; ToolName names a tool as the
 	// reader sees it; Header starts the text.
 	AgentName string
@@ -96,7 +98,8 @@ func rangeError(r model.Reference, seq int) error {
 }
 
 // ReadPage renders a page of a reference: messages from the start until
-// the page budget, at least one, each message's body cut to fit.
+// the page budget, at least one, each message's body cut to fit; unless
+// asked for, a run of tool calls is one entry without their results.
 func ReadPage(q ReadRequest) (Read, error) {
 	start := q.Ref.From
 	switch {
@@ -120,25 +123,30 @@ func ReadPage(q ReadRequest) (Read, error) {
 	b.WriteString(q.Header)
 	used := EstimateTokens(q.Header)
 	first, last := i, i
-	for ; i < len(q.Messages); i++ {
+	for i < len(q.Messages) {
 		m := q.Messages[i]
-		limit := q.Budgets.Page
-		if m.Kind == model.ToolCall {
-			limit = q.Budgets.ToolOutput
+		end := runEnd(q.Messages, i, q.Tools)
+		var text string
+		switch {
+		case m.Kind == model.ToolCall && !q.Tools:
+			text = foldedTools(q.Messages[i:end+1], q)
+		case m.Kind == model.ToolCall:
+			text = message(m, q, q.Budgets.ToolOutput)
+		default:
+			text = message(m, q, q.Budgets.Page)
 		}
-		text := message(m, q, limit)
 		cost := EstimateTokens(text)
 		if i > first && used+cost > q.Budgets.Page {
 			break
 		}
 		b.WriteString(text)
 		used += cost
-		last = i
+		last, i = end, end+1
 	}
 	read := Read{From: q.Messages[first].Seq, To: q.Messages[last].Seq}
 	if left := len(q.Messages) - 1 - last; left > 0 {
 		next := q.Messages[last+1].Seq
-		fmt.Fprintf(&b, "\n（本页到 #%d 为止，还剩 %d 条。继续读取：%s(ref_id=%q, cursor=\"s%d\")）\n", read.To, left, q.ToolName(ToolReadReference), q.Ref.ID, next)
+		fmt.Fprintf(&b, "\n（本页到 #%d 为止，还剩 %d 条。继续读取：%s(ref_id=%q, cursor=\"s%d\"%s)）\n", read.To, left, q.ToolName(ToolReadReference), q.Ref.ID, next, readArgs(q.Thinking, q.Tools))
 	} else {
 		b.WriteString("\n（已读完引用范围内的全部消息）\n")
 	}
@@ -239,7 +247,7 @@ func ReadMessage(q MessageRequest) (Read, error) {
 	}
 	b.WriteString(chunk + "\n")
 	if end := offset + n; end < len(all) {
-		fmt.Fprintf(&b, "\n（这条消息还没完，继续读取：%s(ref_id=%q, seq=%d, cursor=\"o%d\")）\n", q.ToolName(ToolReadMessage), q.Ref.ID, q.Seq, end)
+		fmt.Fprintf(&b, "\n（这条消息还没完，继续读取：%s(ref_id=%q, seq=%d, cursor=\"o%d\"%s)）\n", q.ToolName(ToolReadMessage), q.Ref.ID, q.Seq, end, readArgs(q.Thinking, false))
 	}
 	return Read{Text: b.String(), From: q.Seq, To: q.Seq}, nil
 }

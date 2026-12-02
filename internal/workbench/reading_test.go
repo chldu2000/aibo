@@ -256,3 +256,55 @@ func TestNormalize(t *testing.T) {
 		}
 	}
 }
+
+// A long run of tool calls folds to one entry of at most twenty lines,
+// which a page does not split; the next page keeps the flags asked with.
+func TestFoldedToolRuns(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	st.AddWorkspace(model.Workspace{ID: "w1", Path: t.TempDir(), CreatedAt: now})
+	st.CreateSession(model.Session{ID: "src", WorkspaceID: "w1", Agent: fake.Kind, Title: "很多工具", CreatedAt: now, ActiveAt: now})
+	st.AppendMessage("src", model.Message{Kind: model.UserMessage, State: model.Done, Text: "查一遍", CreatedAt: now})
+	for i := 1; i <= 25; i++ {
+		st.AppendMessage("src", model.Message{Kind: model.ToolCall, State: model.Done, CreatedAt: now,
+			Tool: &model.Tool{Name: "Bash", Input: []byte(fmt.Sprintf(`{"command":"echo %d"}`, i)), Output: "输出", Done: true, IsError: i == 3}})
+	}
+	st.AppendMessage("src", model.Message{Kind: model.AgentReply, State: model.Done, Text: "都查完了", CreatedAt: now})
+	st.CreateSession(model.Session{ID: "tgt", WorkspaceID: "w1", Agent: fake.Kind, CreatedAt: now, ActiveAt: now})
+	st.Close()
+
+	sc := newScript()
+	b := openWith(t, dir, sc.respond, workbench.Options{Budgets: small})
+	defer b.Close()
+	r, err := b.ReferenceSession("src", "tgt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	converse(t, b, sc, "tgt", "读")
+	_, opts := lastTurn(sc)
+
+	// The run is one entry, too big for a page but shown whole.
+	page, _ := call(t, opts, "read_reference", map[string]any{"ref_id": r.ID, "from_seq": 2})
+	for _, want := range []string{"### [2–26] 25 次工具调用（已省略结果）", "- #2 Bash：{\"command\":\"echo 1\"}\n", "- #4 Bash：{\"command\":\"echo 3\"}（出错）",
+		"- #21 Bash", "- ……另有 5 次（#22–#26）", `cursor="s27")`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %q:\n%s", want, page)
+		}
+	}
+	if strings.Contains(page, "- #22 Bash") || strings.Contains(page, "输出") {
+		t.Errorf("page shows past the cap or the results:\n%s", page)
+	}
+	// Asked for, results show, and the next page is asked for the same.
+	page, _ = call(t, opts, "read_reference", map[string]any{"ref_id": r.ID, "include_tools": true, "include_thinking": true})
+	if !strings.Contains(page, `, include_thinking=true, include_tools=true)`) {
+		t.Errorf("the next page drops the flags:\n%s", page)
+	}
+	page, _ = call(t, opts, "read_reference", map[string]any{"ref_id": r.ID, "from_seq": 2, "include_tools": true})
+	if !strings.Contains(page, "结果：\n输出") {
+		t.Errorf("no results when asked for:\n%s", page)
+	}
+}

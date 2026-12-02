@@ -337,7 +337,7 @@ func (rd reader) ReadReference(sessionID string, q mcpserver.ReadReference) (str
 		return "", err
 	}
 	read, err := refs.ReadPage(refs.ReadRequest{
-		Ref: *r, Messages: ms, FromSeq: q.FromSeq, Cursor: q.Cursor, Thinking: q.IncludeThinking,
+		Ref: *r, Messages: ms, FromSeq: q.FromSeq, Cursor: q.Cursor, Thinking: q.IncludeThinking, Tools: q.IncludeTools,
 		AgentName: w.agentDisplayName(r.SourceAgent), ToolName: w.receiverTools(sessionID), Header: header, Budgets: w.budgets,
 	})
 	w.mu.Unlock()
@@ -419,7 +419,7 @@ func (rd reader) SearchReference(sessionID string, q mcpserver.SearchReference) 
 		searched = append(searched, refs.Searched{Ref: *r, Messages: ms, AgentName: w.agentDisplayName(r.SourceAgent)})
 	}
 	return refs.Search(refs.SearchRequest{
-		Refs: searched, Query: q.Query, Regex: q.Regex, Thinking: q.IncludeThinking, Cursor: q.Cursor,
+		Refs: searched, Query: q.Query, Regex: q.Regex, Thinking: q.IncludeThinking, Tools: q.IncludeTools, Cursor: q.Cursor, RefID: q.RefID,
 		ToolName: w.receiverTools(sessionID),
 	})
 }

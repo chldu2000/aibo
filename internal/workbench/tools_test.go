@@ -97,13 +97,36 @@ func TestToolCallsThinkingPlansAndSubagents(t *testing.T) {
 	defer b2.Close()
 	check(b2.messages(t, s.ID))
 
-	// The read tools show tool calls as name, input and result, and search
-	// finds what they returned.
+	// Unless asked for, a run of tool calls reads as one entry, a line a
+	// call, without results; search leaves them out.
 	tgt, _ := b2.NewSession(ws.ID, fake.Kind, "")
 	r, _ := b2.ReferenceRange(s.ID, 1, 5, tgt.ID)
 	converse(t, b2, sc2, tgt.ID, "读")
 	_, opts := lastTurn(sc2)
-	text, _ := call(t, opts, "read_reference", map[string]any{"ref_id": r.ID})
+	folded, _ := call(t, opts, "read_reference", map[string]any{"ref_id": r.ID})
+	for _, want := range []string{
+		"### [4–5] 2 次工具调用（已省略结果） · ", "- #4 Read：{\"file_path\":\"go.mod\"}\n", "- #5 Agent：{\"prompt\":\"数一下文件\"}（子代理 2 步）\n",
+		`read_message(ref_id="` + r.ID + `", seq=序号)`, "include_tools=true",
+		"### [3] 计划 · ", "（已读完引用范围内的全部消息）",
+	} {
+		if !strings.Contains(folded, want) {
+			t.Errorf("folded read lacks %q:\n%s", want, folded)
+		}
+	}
+	if strings.Contains(folded, "module x") || strings.Contains(folded, "共 3 个文件") {
+		t.Errorf("folded read shows results:\n%s", folded)
+	}
+	if hits, _ := call(t, opts, "search_reference", map[string]any{"query": "module x"}); len(hitsOf(hits)) != 0 || !strings.Contains(hits, "include_tools=true") {
+		t.Errorf("search of tool output without asking:\n%s", hits)
+	}
+	// read_message reads a call in full.
+	if one, _ := call(t, opts, "read_message", map[string]any{"ref_id": r.ID, "seq": 4}); !strings.Contains(one, "结果：\nmodule x") {
+		t.Errorf("read_message of a tool call:\n%s", one)
+	}
+
+	// Asked for, the read tools show tool calls as name, input and result,
+	// and search finds what they returned.
+	text, _ := call(t, opts, "read_reference", map[string]any{"ref_id": r.ID, "include_tools": true})
 	for _, want := range []string{
 		"### [4] 工具调用 · ", "工具：Read\n参数：{\"file_path\":\"go.mod\"}\n结果：\nmodule x",
 		"### [3] 计划 · ", "- [x] 读代码",
@@ -116,7 +139,7 @@ func TestToolCallsThinkingPlansAndSubagents(t *testing.T) {
 	if strings.Contains(text, "先列出文件") {
 		t.Error("thinking read without asking")
 	}
-	hits, _ := call(t, opts, "search_reference", map[string]any{"query": "module x"})
+	hits, _ := call(t, opts, "search_reference", map[string]any{"query": "module x", "include_tools": true})
 	if got := strings.Join(hitsOf(hits), ","); got != r.ID+"#4" {
 		t.Errorf("search of tool output: %s\n%s", got, hits)
 	}

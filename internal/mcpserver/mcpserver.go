@@ -33,6 +33,7 @@ type SearchReference struct {
 	RefID           string `json:"ref_id,omitempty" jsonschema:"只搜这一个引用；不填则搜交给本会话的全部引用"`
 	Regex           bool   `json:"regex,omitempty" jsonschema:"把 query 当作正则表达式"`
 	IncludeThinking bool   `json:"include_thinking,omitempty" jsonschema:"是否也搜 Agent 的思考内容，默认不搜"`
+	IncludeTools    bool   `json:"include_tools,omitempty" jsonschema:"是否也搜工具调用（参数和结果），默认不搜"`
 	Cursor          string `json:"cursor,omitempty" jsonschema:"上一页末尾给出的 cursor，用来看更多命中"`
 }
 
@@ -42,6 +43,7 @@ type ReadReference struct {
 	FromSeq         int    `json:"from_seq,omitempty" jsonschema:"从这个序号开始读；不填则从引用范围的开头读"`
 	Cursor          string `json:"cursor,omitempty" jsonschema:"上一页末尾给出的 cursor，用来读下一页"`
 	IncludeThinking bool   `json:"include_thinking,omitempty" jsonschema:"是否包含 Agent 的思考内容，默认不包含"`
+	IncludeTools    bool   `json:"include_tools,omitempty" jsonschema:"是否包含工具调用的结果，默认不包含：连续的工具调用合成一项，每次调用一行，只写工具名和参数摘要"`
 }
 
 // ReadMessage is read_message's input.
@@ -185,7 +187,7 @@ func (s *Server) newServer(sessionID string) *mcp.Server {
 	})
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        refs.ToolReadReference,
-		Description: "按顺序分页读取一个会话引用范围内的消息，每条消息以“### [序号] 角色 · 时间”开头；过长的消息只显示开头，用 read_message 读完整内容。页尾给出下一页的 cursor。",
+		Description: "按顺序分页读取一个会话引用范围内的消息，每条消息以“### [序号] 角色 · 时间”开头；过长的消息只显示开头，用 read_message 读完整内容。工具调用默认省略结果，只列工具名和参数，需要时用 read_message 读某一条，或加 include_tools=true。页尾给出下一页的 cursor。",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in ReadReference) (*mcp.CallToolResult, any, error) {
 		return result(s.reader.ReadReference(sessionID, in))

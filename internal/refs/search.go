@@ -37,7 +37,11 @@ type SearchRequest struct {
 	// all of which a message must contain, in any case.
 	Regex    bool
 	Thinking bool
-	Cursor   string
+	// Tools searches the tool calls too.
+	Tools  bool
+	Cursor string
+	// RefID is set when one reference alone is searched.
+	RefID    string
 	ToolName func(string) string
 }
 
@@ -107,6 +111,9 @@ func Search(q SearchRequest) (string, error) {
 	for i := range q.Refs {
 		r := &q.Refs[i]
 		for _, m := range r.Messages {
+			if m.Kind == model.ToolCall && !q.Tools {
+				continue
+			}
 			text := body(m, q.Thinking)
 			if start, end := match(text); start >= 0 {
 				hits = append(hits, hit{ref: r, m: m, snippet: snippet(text, start, end)})
@@ -120,7 +127,11 @@ func Search(q SearchRequest) (string, error) {
 	}
 	fmt.Fprintf(&b, "在 %d 个引用中按%s搜索 %q：", len(q.Refs), kind, q.Query)
 	if len(hits) == 0 {
-		b.WriteString("没有命中。\n")
+		b.WriteString("没有命中。")
+		if !q.Tools {
+			b.WriteString("（没有搜索工具调用；加 include_tools=true 可一并搜索）")
+		}
+		b.WriteString("\n")
 		return b.String(), nil
 	}
 	if offset >= len(hits) {
@@ -132,7 +143,14 @@ func Search(q SearchRequest) (string, error) {
 		fmt.Fprintf(&b, "\n- %s #%d %s · %s\n  %s\n", h.ref.Ref.ID, h.m.Seq, roleName(h.m.Kind, h.ref.AgentName), h.m.CreatedAt.Local().Format("2006-01-02 15:04"), h.snippet)
 	}
 	if next := offset + len(page); next < len(hits) {
-		fmt.Fprintf(&b, "\n（还有 %d 条命中。继续：%s(query=%q, cursor=\"h%d\")）\n", len(hits)-next, q.ToolName(ToolSearchReference), q.Query, next)
+		args := readArgs(q.Thinking, q.Tools)
+		if q.Regex {
+			args = ", regex=true" + args
+		}
+		if q.RefID != "" {
+			args = fmt.Sprintf(", ref_id=%q", q.RefID) + args
+		}
+		fmt.Fprintf(&b, "\n（还有 %d 条命中。继续：%s(query=%q, cursor=\"h%d\"%s)）\n", len(hits)-next, q.ToolName(ToolSearchReference), q.Query, next, args)
 	}
 	return b.String(), nil
 }
