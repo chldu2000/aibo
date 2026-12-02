@@ -34,6 +34,7 @@ var known = []struct {
 	{workbench.ErrNoSuchWorkspace, locales.ErrNoSuchWorkspace, false},
 	{workbench.ErrNoSuchSession, locales.ErrNoSuchSession, false},
 	{workbench.ErrSessionArchived, locales.ErrSessionArchived, false},
+	{workbench.ErrInvalidSessionMove, locales.ErrInvalidSessionMove, false},
 	{workbench.ErrUnknownAgent, locales.ErrUnknownAgent, false},
 	{workbench.ErrTurnRunning, locales.ErrTurnRunning, false},
 	{workbench.ErrEmptyMessage, locales.ErrEmptyMessage, false},

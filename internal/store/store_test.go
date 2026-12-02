@@ -193,3 +193,50 @@ func TestSessionPinUpgrade(t *testing.T) {
 		}
 	}
 }
+
+func TestSessionPinPositionUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	// Version 13 has pins whose order still comes from activity.
+	if err := store.OpenVersion(dir, 13); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec(`INSERT INTO workspaces (id, path, created_at) VALUES ('w', '/w', 0), ('x', '/x', 0);
+		INSERT INTO sessions (id, workspace_id, agent, created_at, active_at, pinned, archived) VALUES
+		('a', 'w', 'fake', 1, 5, 1, 0),
+		('b', 'w', 'fake', 2, 5, 1, 0),
+		('c', 'w', 'fake', 3, 4, 1, 0),
+		('d', 'w', 'fake', 4, 6, 0, 0),
+		('e', 'w', 'fake', 5, 7, 0, 1),
+		('f', 'x', 'fake', 6, 8, 1, 0)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	sessions, err := st.Sessions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"a": 2, "b": 1, "c": 3, "d": 0, "e": 0, "f": 1}
+	for _, x := range sessions {
+		position, ok := want[x.ID]
+		if !ok || x.PinPosition != position || x.Pinned != (position > 0) || x.Archived != (x.ID == "e") {
+			t.Errorf("upgraded session %s: position = %d (want %d), pinned = %t, archived = %t", x.ID, x.PinPosition, position, x.Pinned, x.Archived)
+		}
+		delete(want, x.ID)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing upgraded sessions: %v", want)
+	}
+}

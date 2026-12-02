@@ -281,12 +281,7 @@ func (s *Shell) workspaceGroup(c *ui.Context, workspaces []model.Workspace, at i
 		if over {
 			before := workspaceDropIndex(workspaces, drag.id, at)
 			if before >= 0 {
-				line := ui.Box(c).Key("insert").Absolute().Left(0).Right(0).Height(2).Background(t.Accent).PassThrough()
-				if before == at {
-					line.Top(0)
-				} else {
-					line.Bottom(0)
-				}
+				sidebarInsertionLine(c, before == at)
 			}
 		}
 	})
@@ -301,6 +296,10 @@ func (s *Shell) workspaceGroup(c *ui.Context, workspaces []model.Workspace, at i
 // or -1 if the source is gone or dropped onto its own group.
 func workspaceDropIndex(workspaces []model.Workspace, id string, target int) int {
 	from := slices.IndexFunc(workspaces, func(ws model.Workspace) bool { return ws.ID == id })
+	return sidebarDropIndex(from, target)
+}
+
+func sidebarDropIndex(from, target int) int {
 	switch {
 	case from < 0 || from == target:
 		return -1
@@ -308,6 +307,15 @@ func workspaceDropIndex(workspaces []model.Workspace, id string, target int) int
 		return target + 1
 	default:
 		return target
+	}
+}
+
+func sidebarInsertionLine(c *ui.Context, before bool) {
+	line := ui.Box(c).Key("insert").Absolute().Left(0).Right(0).Height(2).Background(c.Theme().Accent).PassThrough()
+	if before {
+		line.Top(0)
+	} else {
+		line.Bottom(0)
 	}
 }
 
@@ -590,21 +598,24 @@ func sameDay(a, b time.Time) bool {
 func (s *Shell) groupRows(c *ui.Context, ws model.Workspace, group []model.Session) {
 	t := c.Theme()
 	all := s.side.more[ws.ID]
-	unpinned, hidden := 0, 0
-	for _, x := range group {
-		if x.Pinned {
-			s.sessionRow(c, x)
-			continue
-		}
-		unpinned++
+	end := slices.IndexFunc(group, func(x model.Session) bool { return !x.Pinned })
+	if end < 0 {
+		end = len(group)
+	}
+	pins, unpinned := group[:end], group[end:]
+	for at := range pins {
+		s.pinnedSessionRow(c, pins, at)
+	}
+	hidden := 0
+	for i, x := range unpinned {
 		st := s.wb.Status(x.ID)
-		if all || unpinned <= groupShows || x.ID == s.current || st.Running || st.Approvals > 0 || st.Unread {
+		if all || i < groupShows || x.ID == s.current || st.Running || st.Approvals > 0 || st.Unread {
 			s.sessionRow(c, x)
 		} else {
 			hidden++
 		}
 	}
-	if hidden == 0 && (!all || unpinned <= groupShows) {
+	if hidden == 0 && (!all || len(unpinned) <= groupShows) {
 		return
 	}
 	text := locales.ShowMoreSessions(hidden)

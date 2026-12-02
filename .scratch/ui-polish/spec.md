@@ -60,6 +60,8 @@
 - [30 会话置顶](issues/30-pin-sessions.md)
 - [31 拖动置顶的会话排序](issues/31-drag-sessions.md)
 
+进度（2026-12-02）：第五批全部完成，由 Codex 实现，Claude 验收。
+
 ## 不做
 
 - 编辑工作区文件、Git 写操作、向终端或子 Agent 发输入：属于只读侧栏之后的规划（`../session-workspace-sidebar/map.md`）。

@@ -1,6 +1,6 @@
 # 31: 拖动置顶的会话排序
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 29, 30
 
 **What to build:** 用户可以在工作区分组里拖动置顶的会话来调整顺序。
@@ -15,11 +15,27 @@ Blocked by: 29, 30
 
 ## 要做的
 
-- [ ] `sessions` 表加一列顺序，只对置顶的会话有意义；`SetPinned(id, true)` 时排到置顶段最后
-- [ ] 工作台加 `MoveSession(id, before string)`，只能在同一工作区的置顶段内移动
-- [ ] 侧栏：置顶的会话行 `.Drag(sessionDrag{id, workspaceID})`，其他置顶行用 `ui.Drop`、`ui.DragOver` 接收并画插入线，松开后移动。按下不动仍然算点击，用来打开会话。做法和 29 一样（见 29 的“用 MyGO 的拖放”）
-- [ ] 别的工作区的会话行、未置顶的会话行不接受这个值：`DragOver` 不画线，`Drop` 不生效
-- [ ] 测试（Tester）：用 `Press`、`Move`、`Release` 把置顶的 C 拖到 A 上面，得到 C、A、B；拖到未置顶的会话上或别的工作区上，顺序不变
-- [ ] 不用鼠标的办法：置顶会话的菜单加“上移”“下移”
-- [ ] 测试（工作台）：置顶 A、B、C 后顺序是 A、B、C；把 C 移到 A 前面得到 C、A、B；C 以外的会话跑完一轮后顺序不变；重开后不变
-- [ ] 测试（Tester）：用菜单“上移”调整置顶会话的顺序
+- [x] `sessions` 表加一列顺序，只对置顶的会话有意义；`SetPinned(id, true)` 时排到置顶段最后
+- [x] 工作台加 `MoveSession(id, before string)`，只能在同一工作区的置顶段内移动
+- [x] 侧栏：置顶的会话行 `.Drag(sessionDrag{id, workspaceID})`，其他置顶行用 `ui.Drop`、`ui.DragOver` 接收并画插入线，松开后移动。按下不动仍然算点击，用来打开会话。做法和 29 一样（见 29 的“用 MyGO 的拖放”）
+- [x] 别的工作区的会话行、未置顶的会话行不接受这个值：`DragOver` 不画线，`Drop` 不生效
+- [x] 测试（Tester）：用 `Press`、`Move`、`Release` 把置顶的 C 拖到 A 上面，得到 C、A、B；拖到未置顶的会话上或别的工作区上，顺序不变
+- [x] 不用鼠标的办法：置顶会话的菜单加“上移”“下移”
+- [x] 测试（工作台）：置顶 A、B、C 后顺序是 A、B、C；把 C 移到 A 前面得到 C、A、B；C 以外的会话跑完一轮后顺序不变；重开后不变
+- [x] 测试（Tester）：用菜单“上移”调整置顶会话的顺序
+
+## 实现说明
+
+- 第 14 版迁移给 `sessions` 追加 `pin_position`，按各工作区原先的活跃时间顺序给已有置顶会话编号。新置顶和取消后重新置顶的会话都排到本组末尾。对已置顶的会话重复调用 `SetPinned(id, true)` 会保留手动顺序。取消置顶、归档或移除工作区会清除位置。普通会话仍按最近活跃排序。
+- 工作台的 `MoveSession(id, before)` 把会话移到同一工作区的另一个置顶会话之前，`before` 为空时移到该段末尾。存储层的 `SetSessionPinOrder` 在同一个事务中写入顺序，提交后更新内存，解锁后通知订阅者。
+- 侧栏的置顶会话行拖动 `sessionDrag`。拖到同组的其他置顶会话时，向上拖在目标上沿画线，向下拖在目标下沿画线。拖到普通会话或其他工作区时，松手不移动，也没有插入线。按下后原地松手仍会打开会话。
+- 行菜单和标题的“…”菜单都提供“上移”和“下移”，首项禁用上移，末项禁用下移。用 Tab 聚焦置顶行后，可用菜单键或 Shift+F10 打开行菜单。文案写入英语和简体中文目录，并重新生成 `locales/catalog_gen.go`。
+- `TestMovePinnedSession` 使用假 Agent 验证置顶顺序、移动后的通知、拒绝无效目标、完成一轮后的置顶顺序和普通会话活跃排序，以及重开工作台后的持久化。测试还覆盖移到末尾和重新置顶。
+- `TestSidebarDragPinnedSession` 用 MyGo Tester 验证 C 拖到 A 上方得到 C、A、B，检查插入线，验证普通行和其他工作区不会收到移动，另覆盖向下拖、Escape 取消和原地点击。 `TestSidebarPinnedSessionOrderMenu` 验证键盘打开菜单后可以上移，以及下移、首项禁用和普通会话菜单。
+- `TestSessionPinPositionUpgrade` 用 `OpenVersion` 构造第 13 版数据库，验证每个工作区的已有置顶顺序和普通、归档会话的状态。也运行了现有的 `OpenVersion` 升级测试。
+
+## 没有验证
+
+- 未在真实桌面窗口检查拖动预览、插入线的视觉效果和侧栏边缘自动滚动。Tester 覆盖了插入线是否出现。
+- 未手动检查多个窗口同时打开时的刷新，未注入 SQLite 写入故障。
+- 验收时发现：置顶行为了能用 Tab 聚焦，用会话标题作 Label。两个置顶会话同名时 Label 会重复，Tester 按文字查找会找错，读屏也分不清。目前没有处理。

@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 
 // sessionRow is a session in the sidebar: its Agent, its title, how it
 // stands; a click opens it, a right-click its menu.
-func (s *Shell) sessionRow(c *ui.Context, x model.Session) {
+func (s *Shell) sessionRow(c *ui.Context, x model.Session) ui.Element {
 	t := c.Theme()
 	title := sessionTitle(x)
 	row := ui.Row(c).Key(x.ID).Gap(8).Padding(6, 8).Radius(7).AlignItems(ui.Center).Children(func() {
@@ -28,6 +29,9 @@ func (s *Shell) sessionRow(c *ui.Context, x model.Session) {
 			ui.Text(c, ago(c.Now(), x.ActiveAt)).FontSize(11).TextColor(t.TextMuted).NoWrap().Tooltip(x.ActiveAt.Format("2006-01-02 15:04"))
 		}
 	})
+	if x.Pinned {
+		row.Focusable().Role(ui.RoleButton).Label(title)
+	}
 	if x.ID == s.current {
 		row.Background(t.SurfacePressed)
 	} else if row.Hovered() {
@@ -43,6 +47,61 @@ func (s *Shell) sessionRow(c *ui.Context, x model.Session) {
 		s.current = x.ID
 	}
 	row.ContextMenu(func(m *ui.Menu) { s.sessionMenu(m, x) })
+	return row
+}
+
+type sessionDrag struct{ id, workspaceID string }
+
+func (s *Shell) pinnedSessionRow(c *ui.Context, pins []model.Session, at int) {
+	x := pins[at]
+	row := s.sessionRow(c, x).Drag(sessionDrag{x.ID, x.WorkspaceID})
+	if row.Dragging() {
+		row.Opacity(0.5)
+	}
+	if drag, over := ui.DragOver[sessionDrag](row); over {
+		if before := sessionDropIndex(pins, drag, at); before >= 0 {
+			row.Children(func() { sidebarInsertionLine(c, before == at) })
+		}
+	}
+	if drag, dropped := ui.Drop[sessionDrag](row); dropped {
+		if before := sessionDropIndex(pins, drag, at); before >= 0 {
+			s.moveSession(drag.id, pins, before)
+		}
+	}
+}
+
+func sessionDropIndex(pins []model.Session, drag sessionDrag, target int) int {
+	if drag.workspaceID != pins[target].WorkspaceID {
+		return -1
+	}
+	from := slices.IndexFunc(pins, func(x model.Session) bool { return x.ID == drag.id })
+	return sidebarDropIndex(from, target)
+}
+
+func (s *Shell) moveSession(id string, pins []model.Session, before int) {
+	var next string
+	if before < len(pins) {
+		next = pins[before].ID
+	}
+	if err := s.wb.MoveSession(id, next); err != nil {
+		s.notice = s.failed(locales.MoveSessionFailed, err)
+	}
+}
+
+func (s *Shell) sessionOrderMenu(m *ui.Menu, x model.Session) {
+	pins := slices.DeleteFunc(s.wb.Sessions(), func(y model.Session) bool {
+		return !y.Pinned || y.Archived || y.WorkspaceID != x.WorkspaceID
+	})
+	at := slices.IndexFunc(pins, func(y model.Session) bool { return y.ID == x.ID })
+	if at < 0 {
+		return
+	}
+	if m.Item(locales.MoveSessionUp()).Disabled(at == 0).Chosen() {
+		s.moveSession(x.ID, pins, at-1)
+	}
+	if m.Item(locales.MoveSessionDown()).Disabled(at == len(pins)-1).Chosen() {
+		s.moveSession(x.ID, pins, at+2)
+	}
 }
 
 // sessionMenu is what can be done with a session, the same in its row's
@@ -72,6 +131,9 @@ func (s *Shell) sessionMenu(m *ui.Menu, x model.Session) {
 			if err := s.wb.SetPinned(x.ID, !x.Pinned); err != nil {
 				s.notice = s.failed(locales.ChangeSessionPinFailed, err)
 			}
+		}
+		if x.Pinned {
+			s.sessionOrderMenu(m, x)
 		}
 	}
 	archive := locales.Archive()

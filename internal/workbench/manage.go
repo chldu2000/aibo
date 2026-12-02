@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,9 +17,10 @@ import (
 
 // Errors of managing workspaces and sessions.
 var (
-	ErrWorkspaceMissing = errors.New("the workspace's folder is missing")
-	ErrPathInUse        = errors.New("the folder is another workspace")
-	ErrSessionArchived  = errors.New("the session is archived")
+	ErrWorkspaceMissing   = errors.New("the workspace's folder is missing")
+	ErrPathInUse          = errors.New("the folder is another workspace")
+	ErrSessionArchived    = errors.New("the session is archived")
+	ErrInvalidSessionMove = errors.New("only pinned sessions in the same workspace can be reordered")
 )
 
 // Workspace returns a workspace, also one removed.
@@ -93,7 +95,7 @@ func (w *Workbench) RemoveWorkspace(id string) error {
 	w.workspaces[i] = ws
 	for _, s := range w.sessions {
 		if s.info.WorkspaceID == id {
-			s.info.Archived, s.info.Pinned = true, false
+			s.info.Archived, s.info.Pinned, s.info.PinPosition = true, false, 0
 		}
 	}
 	w.mu.Unlock()
@@ -215,8 +217,8 @@ func (w *Workbench) Rename(id, title string) error {
 	return nil
 }
 
-// SetPinned puts a session above unpinned sessions in its workspace, or
-// returns it to the regular list.
+// SetPinned appends a new pin to its workspace's pinned group, or
+// returns a session to the regular list.
 func (w *Workbench) SetPinned(id string, pinned bool) error {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
@@ -228,14 +230,71 @@ func (w *Workbench) SetPinned(id string, pinned bool) error {
 		w.mu.Unlock()
 		return ErrSessionArchived
 	}
-	if err := w.st.SetPinned(id, pinned); err != nil {
+	position, err := w.st.SetPinned(id, pinned)
+	if err != nil {
 		w.mu.Unlock()
 		return err
 	}
-	s.info.Pinned = pinned
+	s.info.Pinned, s.info.PinPosition = pinned, position
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
 	return nil
+}
+
+// MoveSession moves a pinned session before another pin in its workspace,
+// or to the end of its pinned group when before is empty.
+func (w *Workbench) MoveSession(id, before string) error {
+	w.mu.Lock()
+	source := w.sessions[id]
+	target := w.sessions[before]
+	if source == nil || before != "" && target == nil {
+		w.mu.Unlock()
+		return ErrNoSuchSession
+	}
+	workspaceID := source.info.WorkspaceID
+	if !source.info.Pinned || source.info.Archived ||
+		target != nil && (!target.info.Pinned || target.info.Archived || target.info.WorkspaceID != workspaceID) {
+		w.mu.Unlock()
+		return ErrInvalidSessionMove
+	}
+
+	var order []*session
+	for _, s := range w.sessions {
+		if s.info.Pinned && !s.info.Archived && s.info.WorkspaceID == workspaceID {
+			order = append(order, s)
+		}
+	}
+	slices.SortFunc(order, func(a, b *session) int {
+		return cmp.Compare(a.info.PinPosition, b.info.PinPosition)
+	})
+	from, to := slices.Index(order, source), len(order)
+	if target != nil {
+		to = slices.Index(order, target)
+	}
+	if from < to {
+		to--
+	}
+	if from == to {
+		w.mu.Unlock()
+		return nil
+	}
+	order = slices.Delete(order, from, from+1)
+	order = slices.Insert(order, to, source)
+	ids := make([]string, len(order))
+	for i, s := range order {
+		ids[i] = s.info.ID
+	}
+	err := w.st.SetSessionPinOrder(ids)
+	if err == nil {
+		for i, s := range order {
+			s.info.PinPosition = i + 1
+		}
+	}
+	w.mu.Unlock()
+	if err == nil {
+		w.notify(Change{})
+	}
+	return err
 }
 
 // SetArchived archives a session, clearing its pin and hiding it from its
@@ -254,7 +313,7 @@ func (w *Workbench) SetArchived(id string, archived bool) error {
 	}
 	s.info.Archived = archived
 	if archived {
-		s.info.Pinned = false
+		s.info.Pinned, s.info.PinPosition = false, 0
 	}
 	if i := w.workspaceIndex(s.info.WorkspaceID); !archived && i >= 0 && w.workspaces[i].Removed {
 		ws := w.workspaces[i]

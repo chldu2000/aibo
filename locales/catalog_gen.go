@@ -2040,6 +2040,46 @@ func (msgs Messages) UnpinSession() string {
 	return Catalog.Format(msgs.locale, "unpinSession", nil)
 }
 
+// MoveSessionUp says "Move up"
+// in the language the app shows.
+func MoveSessionUp() string { return In(i18n.Locale()).MoveSessionUp() }
+
+// MoveSessionUp says "Move up"
+// in the language of msgs.
+func (msgs Messages) MoveSessionUp() string {
+	return Catalog.Format(msgs.locale, "moveSessionUp", nil)
+}
+
+// MoveSessionDown says "Move down"
+// in the language the app shows.
+func MoveSessionDown() string { return In(i18n.Locale()).MoveSessionDown() }
+
+// MoveSessionDown says "Move down"
+// in the language of msgs.
+func (msgs Messages) MoveSessionDown() string {
+	return Catalog.Format(msgs.locale, "moveSessionDown", nil)
+}
+
+// MoveSessionFailed says "Moving the session failed"
+// in the language the app shows.
+func MoveSessionFailed() string { return In(i18n.Locale()).MoveSessionFailed() }
+
+// MoveSessionFailed says "Moving the session failed"
+// in the language of msgs.
+func (msgs Messages) MoveSessionFailed() string {
+	return Catalog.Format(msgs.locale, "moveSessionFailed", nil)
+}
+
+// ErrInvalidSessionMove says "Choose a pinned session in the same workspace."
+// in the language the app shows.
+func ErrInvalidSessionMove() string { return In(i18n.Locale()).ErrInvalidSessionMove() }
+
+// ErrInvalidSessionMove says "Choose a pinned session in the same workspace."
+// in the language of msgs.
+func (msgs Messages) ErrInvalidSessionMove() string {
+	return Catalog.Format(msgs.locale, "errInvalidSessionMove", nil)
+}
+
 // PinnedSession says "Pinned · {title}"
 // in the language the app shows.
 func PinnedSession(title string) string { return In(i18n.Locale()).PinnedSession(title) }
