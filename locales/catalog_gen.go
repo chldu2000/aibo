@@ -3892,14 +3892,54 @@ func (msgs Messages) ThisSessionRow() string {
 	return Catalog.Format(msgs.locale, "thisSessionRow", nil)
 }
 
-// NewAgentSession says "New {agent} session"
+// FilterSessions says "Filter sessions"
 // in the language the app shows.
-func NewAgentSession(agent string) string { return In(i18n.Locale()).NewAgentSession(agent) }
+func FilterSessions() string { return In(i18n.Locale()).FilterSessions() }
 
-// NewAgentSession says "New {agent} session"
+// FilterSessions says "Filter sessions"
 // in the language of msgs.
-func (msgs Messages) NewAgentSession(agent string) string {
-	return Catalog.Format(msgs.locale, "newAgentSession", map[string]any{"agent": agent})
+func (msgs Messages) FilterSessions() string {
+	return Catalog.Format(msgs.locale, "filterSessions", nil)
+}
+
+// NoSessionMatches says "No session matches"
+// in the language the app shows.
+func NoSessionMatches() string { return In(i18n.Locale()).NoSessionMatches() }
+
+// NoSessionMatches says "No session matches"
+// in the language of msgs.
+func (msgs Messages) NoSessionMatches() string {
+	return Catalog.Format(msgs.locale, "noSessionMatches", nil)
+}
+
+// NewSessionRow says "New session (choose workspace and Agent)"
+// in the language the app shows.
+func NewSessionRow() string { return In(i18n.Locale()).NewSessionRow() }
+
+// NewSessionRow says "New session (choose workspace and Agent)"
+// in the language of msgs.
+func (msgs Messages) NewSessionRow() string {
+	return Catalog.Format(msgs.locale, "newSessionRow", nil)
+}
+
+// RefToNew says "Reference in a new session"
+// in the language the app shows.
+func RefToNew() string { return In(i18n.Locale()).RefToNew() }
+
+// RefToNew says "Reference in a new session"
+// in the language of msgs.
+func (msgs Messages) RefToNew() string {
+	return Catalog.Format(msgs.locale, "refToNew", nil)
+}
+
+// RefToNewWith says "Reference in a new {agent} session"
+// in the language the app shows.
+func RefToNewWith(agent string) string { return In(i18n.Locale()).RefToNewWith(agent) }
+
+// RefToNewWith says "Reference in a new {agent} session"
+// in the language of msgs.
+func (msgs Messages) RefToNewWith(agent string) string {
+	return Catalog.Format(msgs.locale, "refToNewWith", map[string]any{"agent": agent})
 }
 
 // NewSessionOf says "a new {agent} session in {workspace}"

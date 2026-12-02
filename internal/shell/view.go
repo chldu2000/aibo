@@ -27,6 +27,8 @@ func (s *Shell) View(c *ui.Context) {
 		ui.Box(c).Fill().Background(c.Theme().Background).Children(func() {
 			s.pane(c)
 		})
+		// Its selection can reference into a new session.
+		s.starterDialog(c)
 		s.renameDialog(c)
 		s.deleteDialog(c)
 		return

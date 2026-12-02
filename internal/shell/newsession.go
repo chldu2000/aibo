@@ -26,6 +26,9 @@ type starter struct {
 	agent    agent.Kind
 	onAgents bool
 	atEnd    bool
+	// ref, when set, is the session whose selection the new session is
+	// to receive: choosing an Agent previews the reference instead.
+	ref string
 }
 
 // newSessionBar is the sidebar's way to start a session: "New session"
@@ -112,9 +115,22 @@ func (s *Shell) starterDialog(c *ui.Context) {
 	t := c.Theme()
 	st := &s.starter
 	open := true
+	// start starts the session chosen, or, for a reference, previews it.
+	start := func(ws model.Workspace, kind agent.Kind) {
+		if st.ref != "" {
+			s.referToNew(st.ref, ws, kind)
+		} else {
+			s.newSession(ws, kind)
+		}
+		open = false
+	}
+	title, choice := locales.NewSession(), func(a workbench.AgentInfo) string { return locales.NewSessionWith(a.Name) }
+	if st.ref != "" {
+		title, choice = locales.RefToNew(), func(a workbench.AgentInfo) string { return locales.RefToNewWith(a.Name) }
+	}
 	ui.Modal(c, &open, func() {
 		ui.Column(c).Width(560).Gap(10).Children(func() {
-			ui.Text(c, locales.NewSession()).Bold().TextColor(t.Text)
+			ui.Text(c, title).Bold().TextColor(t.Text)
 			if st.why != "" {
 				ui.Text(c, st.why).FontSize(12).TextColor(t.Warning)
 			}
@@ -202,8 +218,7 @@ func (s *Shell) starterDialog(c *ui.Context) {
 					anchor, caret := filter.TextAnchorCaret()
 					st.atEnd = anchor == caret && caret == utf8.RuneCountInString(st.filter)
 					if filter.Submitted() && ok && usable {
-						s.newSession(chosen, kind)
-						open = false
+						start(chosen, kind)
 					}
 					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 						ui.Column(c).Gap(1).Children(func() {
@@ -241,10 +256,7 @@ func (s *Shell) starterDialog(c *ui.Context) {
 							if st.onAgents {
 								at = kind
 							}
-							s.agentChoices(c, at, func(a workbench.AgentInfo) string { return locales.NewSessionWith(a.Name) }, func(kind agent.Kind) {
-								s.newSession(chosen, kind)
-								open = false
-							})
+							s.agentChoices(c, at, choice, func(kind agent.Kind) { start(chosen, kind) })
 						})
 					})
 					if usable {

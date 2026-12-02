@@ -159,7 +159,7 @@ func TestSelectAndReferenceToNewSession(t *testing.T) {
 	}
 
 	click(0, "选择消息以引用或复制")
-	shows("点击消息设起点")
+	shows("已选 #1–#6 · 6 条") // the last three turns, all there are
 	row(0, "#3")
 	shows("已选 #3 · 1 条")
 	row(ui.Shift, "#6")
@@ -182,7 +182,9 @@ func TestSelectAndReferenceToNewSession(t *testing.T) {
 	}
 
 	click(0, "发给…")
-	click(0, "引用给 "+filepath.Base(ws.Path)+" 的新 假 Agent 会话")
+	click(0, "引用给新会话") // chosen as the new-session dialog chooses
+	shows(filepath.Base(ws.Path))
+	click(0, "引用给新的 假 Agent 会话")
 	shows("- 范围：#3–#4，共 2 条消息", "- 首条用户消息：#3「问题二」")
 	click(0, "引用")
 	all := wb.Sessions()

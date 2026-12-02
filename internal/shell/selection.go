@@ -25,10 +25,15 @@ type selection struct {
 	// were filled, until the choice changes again.
 	filled   bool
 	from, to int
-	// sending shows the targets; target, once picked, the preview.
+	// sending shows the targets, which query narrows; target, once
+	// picked, the preview.
 	sending bool
+	query   string
 	target  *target
 }
+
+// recentTurns is how many turns selection mode starts with chosen.
+const recentTurns = 3
 
 // target is where the reference goes: an existing session, or a new one
 // of an Agent in a workspace.
@@ -40,12 +45,43 @@ type target struct {
 	brief       string
 }
 
-// startSelecting turns selection mode on for the open session.
+// startSelecting turns selection mode on for the open session, with its
+// last few turns chosen.
 func (s *Shell) startSelecting(v *sessionView) {
 	v.sel = selection{on: true}
 	v.list.Selection = &v.sel.chosen
 	v.list.DragSelect = true
 	v.list.FollowEnd = false
+	if from, to, ok := v.recent(recentTurns); ok {
+		v.choose(from, to)
+	}
+}
+
+// recent is the range of the last n turns that have ended: from the user
+// message that starts the first of them (or the session's start), to the
+// last message that has ended. Tool calls do not count as turns; those
+// within the turns are in the range.
+func (v *sessionView) recent(n int) (from, to int, ok bool) {
+	last := -1
+	for i, m := range v.msgs {
+		if !m.State.Ended() {
+			break
+		}
+		last = i
+	}
+	if last < 0 {
+		return 0, 0, false
+	}
+	from = v.msgs[0].Seq
+	for i := last; i >= 0; i-- {
+		if v.msgs[i].Kind == model.UserMessage {
+			if n--; n == 0 {
+				from = v.msgs[i].Seq
+				break
+			}
+		}
+	}
+	return from, v.msgs[last].Seq, true
 }
 
 func (s *Shell) stopSelecting(v *sessionView) {
@@ -129,7 +165,8 @@ func (s *Shell) selectionBar(c *ui.Context, x model.Session, v *sessionView) {
 	sel := &v.sel
 	// Esc leaves what is open, the innermost first: the preview, the
 	// targets, then selection mode.
-	if c.Shortcut(0, ui.KeyEscape) {
+	// While the new-session dialog chooses a target, its Esc is its own.
+	if !s.starter.open && c.Shortcut(0, ui.KeyEscape) {
 		switch {
 		case sel.target != nil:
 			sel.target = nil
@@ -180,56 +217,99 @@ func (s *Shell) selectionBar(c *ui.Context, x model.Session, v *sessionView) {
 	})
 }
 
-// targets lists where the choice can go: other sessions, or a new
-// session of each Agent in each workspace.
+// pickTarget previews the brief the choice would give tg, which the
+// popover then shows.
+func (s *Shell) pickTarget(src model.Session, v *sessionView, tg target) {
+	brief, err := s.wb.PreviewBrief(src.ID, v.sel.from, v.sel.to, workbench.Target{SessionID: tg.sessionID, Agent: tg.agent, WorkspaceID: tg.workspaceID})
+	if err != nil {
+		v.sel.sending = false
+		s.notice = s.failed(locales.CannotReference, err)
+		return
+	}
+	tg.brief = brief
+	v.sel.target = &tg
+	v.sel.sending = true
+}
+
+// targetSessions are the sessions the choice can go to, besides its own:
+// those not archived, the most recently active first, narrowed by query
+// on their titles and the names of their workspaces.
+func (s *Shell) targetSessions(src model.Session, query string, names map[string]string) []model.Session {
+	q := strings.ToLower(strings.TrimSpace(query))
+	var out []model.Session
+	for _, x := range s.wb.Sessions() {
+		if x.ID == src.ID || x.Archived {
+			continue
+		}
+		if q != "" && !strings.Contains(strings.ToLower(sessionTitle(x)), q) && !strings.Contains(strings.ToLower(names[x.WorkspaceID]), q) {
+			continue
+		}
+		out = append(out, x)
+	}
+	slices.SortStableFunc(out, func(a, b model.Session) int { return b.ActiveAt.Compare(a.ActiveAt) })
+	return out
+}
+
+// targets lists where the choice can go: the session itself, the other
+// sessions, which a filter narrows, and a new session, chosen as the
+// new-session dialog chooses one.
 func (s *Shell) targets(c *ui.Context, src model.Session, v *sessionView) {
 	t := c.Theme()
-	pick := func(tg target) {
-		brief, err := s.wb.PreviewBrief(src.ID, v.sel.from, v.sel.to, workbench.Target{SessionID: tg.sessionID, Agent: tg.agent, WorkspaceID: tg.workspaceID})
-		if err != nil {
-			v.sel.sending = false
-			s.notice = s.failed(locales.CannotReference, err)
-			return
-		}
-		tg.brief = brief
-		v.sel.target = &tg
-	}
-	ui.Column(c).Width(340).Gap(2).Padding(10).Children(func() {
+	ui.Column(c).Width(360).Gap(2).Padding(10).Children(func() {
 		ui.Text(c, locales.ReferenceRangeTo(refs.Range(v.sel.from, v.sel.to))).Bold().TextColor(t.Text).Padding(0, 6, 6)
 		// The session itself: to find again what its Agent compacted away.
 		if pickRow(c, "self", locales.RefToThis(), func() {
 			s.agentGlyph(c, src.Agent, 16)
 			ui.Text(c, locales.ThisSessionRow()).TextColor(t.Text).Grow(1)
 		}).Clicked() {
-			pick(target{sessionID: src.ID, agent: src.Agent, workspaceID: src.WorkspaceID, label: locales.ThisSession()})
+			s.pickTarget(src, v, target{sessionID: src.ID, agent: src.Agent, workspaceID: src.WorkspaceID, label: locales.ThisSession()})
 		}
-		sessions := s.wb.Sessions()
+		ui.TextInput(c, &v.sel.query).Placeholder(locales.FilterSessions()).Label(locales.FilterSessions()).AutoFocus().Margin(6, 0)
+		names := map[string]string{}
 		for _, ws := range s.wb.Workspaces() {
-			ui.Text(c, workspaceName(ws)).FontSize(11).Bold().TextColor(t.TextMuted).Padding(8, 6, 2)
-			for _, a := range s.wb.Agents() {
-				label := locales.NewAgentSession(a.Name)
-				row := pickRow(c, ws.ID+string(a.Kind), locales.RefTo(locales.NewSessionOf(a.Name, workspaceName(ws))), func() {
-					s.agentGlyph(c, a.Kind, 16)
-					ui.Text(c, label).TextColor(t.Text).Grow(1)
-				})
-				if row.Clicked() {
-					pick(target{agent: a.Kind, workspaceID: ws.ID, label: locales.NewSessionOf(a.Name, workspaceName(ws))})
+			names[ws.ID] = workspaceName(ws)
+		}
+		ui.Scroll(c).MaxHeight(280).MinWidth(0).Children(func() {
+			ui.Column(c).Gap(1).Children(func() {
+				sessions := s.targetSessions(src, v.sel.query, names)
+				if len(sessions) == 0 {
+					ui.Text(c, locales.NoSessionMatches()).FontSize(12).TextColor(t.TextMuted).Padding(6, 8)
 				}
-			}
-			for _, x := range sessions {
-				if x.WorkspaceID != ws.ID || x.ID == src.ID {
-					continue
+				for _, x := range sessions {
+					row := pickRow(c, x.ID, locales.RefTo(sessionTitle(x)), func() {
+						s.agentGlyph(c, x.Agent, 16)
+						ui.Text(c, sessionTitle(x)).TextColor(t.Text).MaxLines(1).Grow(1).MinWidth(0)
+						ui.Text(c, names[x.WorkspaceID]).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Shrink(1).MinWidth(0)
+					})
+					if row.Clicked() {
+						s.pickTarget(src, v, target{sessionID: x.ID, agent: x.Agent, workspaceID: x.WorkspaceID, label: locales.QuotedTitle(sessionTitle(x))})
+					}
 				}
-				row := pickRow(c, x.ID, locales.RefTo(sessionTitle(x)), func() {
-					s.agentGlyph(c, x.Agent, 16)
-					ui.Text(c, sessionTitle(x)).TextColor(t.Text).NoWrap().Grow(1)
-				})
-				if row.Clicked() {
-					pick(target{sessionID: x.ID, agent: x.Agent, workspaceID: x.WorkspaceID, label: locales.QuotedTitle(sessionTitle(x))})
-				}
-			}
+			})
+		})
+		ui.Box(c).Height(1).Background(t.Border).Margin(6, 0)
+		if pickRow(c, "new", locales.RefToNew(), func() {
+			icon(c, "square.and.pencil").Size(14).Color(t.Text)
+			ui.Text(c, locales.NewSessionRow()).TextColor(t.Text).Grow(1)
+		}).Clicked() {
+			// The dialog takes the popover's place, which comes back with
+			// the preview once an Agent is chosen.
+			v.sel.sending = false
+			s.openStarter("")
+			s.starter.ref = src.ID
 		}
 	})
+}
+
+// referToNew previews the choice of session srcID going to a new session
+// of kind in ws, chosen in the new-session dialog.
+func (s *Shell) referToNew(srcID string, ws model.Workspace, kind agent.Kind) {
+	src, ok := s.wb.Session(srcID)
+	v := s.views[srcID]
+	if !ok || v == nil || !v.sel.on {
+		return
+	}
+	s.pickTarget(src, v, target{agent: kind, workspaceID: ws.ID, label: locales.NewSessionOf(s.agentName(kind), workspaceName(ws))})
 }
 
 func pickRow(c *ui.Context, key, label string, children func()) ui.Element {

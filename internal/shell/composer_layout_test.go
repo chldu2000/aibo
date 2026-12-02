@@ -146,7 +146,7 @@ func TestComposerWidth(t *testing.T) {
 
 	// So is the selection bar in its place.
 	click(t, tt, "选择消息以引用或复制")
-	hint, send := find("点击消息设起点，Shift+点击扩展，也可以拖选"), find("发给…")
+	hint, send := find("已选 #1–#2 · 2 条"), find("发给…") // the last turns, chosen at the start
 	if d := hint.X - reply.X; d < 0 || d > 20 {
 		t.Errorf("the selection bar starts at %v, the messages at %v", hint.X, reply.X)
 	}
