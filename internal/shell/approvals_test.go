@@ -399,3 +399,65 @@ func TestPlanApprovalCard(t *testing.T) {
 		t.Errorf("the window shows %q", tt.Texts())
 	}
 }
+
+// An approval whose tool call never starts waits above the composer; once
+// answered it goes, though the turn goes on.
+func TestAnsweredLooseApprovalLeaves(t *testing.T) {
+	var f *fake.Agent
+	release := make(chan struct{})
+	respond := func(ctx context.Context, _ agent.StartOptions, _ agent.Turn, emit func(agent.Event)) {
+		emit(agent.ApprovalRequested{ID: "ap", ToolID: "never", Action: agent.ActionCommand, Command: "go test ./...",
+			Options: []agent.ApprovalOption{{ID: "once", Kind: agent.AllowOnce}, {ID: "no", Kind: agent.Deny}}})
+		select {
+		case <-f.Decisions():
+		case <-ctx.Done():
+			return
+		}
+		emit(agent.ReplyDelta{ReplyID: "r", Text: "跑完了"})
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return
+		}
+		emit(agent.ReplyDone{ReplyID: "r"})
+	}
+	f = fake.New(respond)
+	wb, err := workbench.Open(workbench.Options{DataDir: t.TempDir(), Agents: []agent.Agent{f}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer wb.Close()
+	defer close(release)
+	changes := make(chan struct{}, 1024)
+	wb.Subscribe(func(workbench.Change) { changes <- struct{}{} })
+	ws, _ := wb.AddWorkspace(t.TempDir())
+	s, _ := wb.NewSession(ws.ID, fake.Kind, "")
+	wb.Send(s.ID, "跑测试")
+	for wb.Status(s.ID).Approvals == 0 {
+		<-changes
+	}
+	tt := ui.NewTester(shell.New(wb, shell.Options{}).View, 1100, 900)
+	frame := func() {
+		for i := 0; i < 3; i++ {
+			tt.Frame()
+			tt.Advance(time.Second)
+		}
+	}
+	frame()
+	if !tt.HasText("需要审批 · 执行命令") {
+		t.Fatalf("no card for the request: %q", tt.Texts())
+	}
+	if err := tt.Click("批准本次"); err != nil {
+		t.Fatalf("%v; the window shows %q", err, tt.Texts())
+	}
+	for len(wb.LooseApprovals(s.ID)) == 0 || wb.LooseApprovals(s.ID)[0].Pending() {
+		<-changes
+	}
+	frame()
+	if !wb.Status(s.ID).Running {
+		t.Fatal("the turn ended; the test needs it running")
+	}
+	if tt.HasText("审批：批准本次") || tt.HasText("需要审批 · 执行命令") {
+		t.Errorf("the answered request stays above the composer: %q", tt.Texts())
+	}
+}

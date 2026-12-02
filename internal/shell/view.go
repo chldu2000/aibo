@@ -184,9 +184,12 @@ func (s *Shell) pane(c *ui.Context) {
 		composer := ui.Row(c).Absolute().Bottom(16).Left(16).Right(16 + rail).Justify(ui.Center).Children(func() {
 			ui.Column(c).Gap(8).Grow(1).MaxWidth(streamWidth).MinWidth(0).Children(func() {
 				s.banners(c, x.ID)
-				// Approvals whose tool calls have not started yet.
+				// Approvals whose tool calls have not started yet, while
+				// they wait: an answer shows on its call, if it starts.
 				for _, a := range s.wb.LooseApprovals(x.ID) {
-					s.approvalCard(c, x.ID, &a)
+					if a.Pending() {
+						s.approvalCard(c, x.ID, &a)
+					}
 				}
 				if v.sel.on {
 					s.pull = pull{}
