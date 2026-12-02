@@ -173,4 +173,35 @@ func TestNewSessionKeys(t *testing.T) {
 			t.Errorf("Enter made a %s session in %s, want beta in %s", y.Agent, y.WorkspaceID, one.ID)
 		}
 	}
+
+	// → goes to the Agents, where ↑ and ↓ choose; ← goes back to the
+	// workspaces.
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyN)
+	frame(tt)
+	tt.Key(0, ui.KeyRight)
+	frame(tt)
+	tt.Key(0, ui.KeyUp)
+	frame(tt)
+	if !tt.HasText("按 Enter 用 Alpha 新建") {
+		t.Fatalf("↑ on the Agents did not choose Alpha: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyLeft)
+	frame(tt)
+	tt.Key(0, ui.KeyDown)
+	frame(tt)
+	if !tt.HasText(two.Path) {
+		t.Fatalf("↓ after ← did not choose the workspace below: %q", tt.Texts())
+	}
+	before = len(wb.Sessions())
+	tt.Key(0, ui.KeyEnter)
+	frame(tt)
+	var made []model.Session
+	for _, y := range wb.Sessions() {
+		if y.WorkspaceID == two.ID && y.Agent == "alpha" {
+			made = append(made, y)
+		}
+	}
+	if n := len(wb.Sessions()); n != before+1 || len(made) != 1 {
+		t.Errorf("Enter made %d sessions, %d of them alpha in %s", n-before, len(made), two.ID)
+	}
 }

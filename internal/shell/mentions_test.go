@@ -146,7 +146,13 @@ func TestMentionFile(t *testing.T) {
 	if p := os.Getenv("AIBO_SCREENSHOT"); p != "" {
 		saveImage(t, tt.Image(), filepath.Join(p, "07-panel.png"))
 	}
-	click("选择文件 internal/shell/pull.go")
+	// The first match is chosen; ↓ and ↑ move, and Enter takes it.
+	tt.Key(0, ui.KeyDown)
+	frame()
+	tt.Key(0, ui.KeyUp)
+	frame()
+	tt.Key(0, ui.KeyEnter)
+	frame()
 	if tt.HasText("搜索文件或会话") {
 		t.Fatal("the panel stayed open")
 	}

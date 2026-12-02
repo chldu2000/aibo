@@ -1,7 +1,9 @@
 package shell
 
 import (
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chldu2000/aibo/internal/agent"
 	"github.com/chldu2000/aibo/internal/model"
@@ -17,6 +19,13 @@ type starter struct {
 	why  string
 	// workspace is the one chosen, filter what narrows the list.
 	workspace, filter string
+	// agent is the Agent chosen with the keys, "" for the one at hand;
+	// onAgents is set while ↑ and ↓ move through the Agents, not the
+	// workspaces. atEnd is whether the filter's caret was at its end as
+	// last shown, where → goes to the Agents.
+	agent    agent.Kind
+	onAgents bool
+	atEnd    bool
 }
 
 // newSessionBar is the sidebar's way to start a session: "New session"
@@ -140,10 +149,31 @@ func (s *Shell) starterDialog(c *ui.Context) {
 				chosen, ok = shown[0], true
 				st.workspace = chosen.ID
 			}
-			// ↑ and ↓ move through the workspaces shown, Enter starts the
-			// session with the Agent at hand.
-			if ok {
-				if step := keyStep(c); step != 0 {
+			// The Agent chosen stays chosen while it can start a session;
+			// else the one at hand is.
+			kind, usable := st.agent, false
+			var kinds []agent.Kind
+			for _, a := range s.wb.Agents() {
+				if can, _ := s.agentOK(a.Kind); can {
+					kinds = append(kinds, a.Kind)
+					usable = usable || a.Kind == kind
+				}
+			}
+			if !usable {
+				kind, usable = s.starterAgent()
+				st.agent = ""
+			}
+			st.onAgents = st.onAgents && ok && usable
+			// ← and → move between the workspaces and the Agents, ↑ and ↓
+			// through those at hand; Enter starts the session with the
+			// workspace and Agent chosen.
+			if step := keyStep(c); step != 0 {
+				switch {
+				case st.onAgents:
+					i := max(slices.Index(kinds, kind), 0)
+					kind = kinds[min(max(i+step, 0), len(kinds)-1)]
+					st.agent = kind
+				case ok:
 					for i, ws := range shown {
 						if ws.ID == chosen.ID {
 							chosen = shown[min(max(i+step, 0), len(shown)-1)]
@@ -153,10 +183,24 @@ func (s *Shell) starterDialog(c *ui.Context) {
 					st.workspace = chosen.ID
 				}
 			}
-			kind, usable := s.starterAgent()
 			ui.Row(c).Gap(12).AlignItems(ui.Stretch).Height(320).Children(func() {
 				ui.Column(c).Width(220).Gap(6).Children(func() {
-					filter := ui.TextInput(c, &st.filter).Placeholder(locales.FilterWorkspaces()).Label(locales.FilterWorkspaces()).AutoFocus()
+					filter := ui.TextInput(c, &st.filter).Placeholder(locales.FilterWorkspaces()).Label(locales.FilterWorkspaces()).AutoFocus().
+						OnTextKey(func(k ui.TextKey) bool {
+							switch {
+							case k.Mods != 0:
+								return false
+							case k.Key == ui.KeyRight && !st.onAgents && st.atEnd && ok && usable:
+								st.onAgents = true
+								return true
+							case k.Key == ui.KeyLeft && st.onAgents:
+								st.onAgents = false
+								return true
+							}
+							return false
+						})
+					anchor, caret := filter.TextAnchorCaret()
+					st.atEnd = anchor == caret && caret == utf8.RuneCountInString(st.filter)
 					if filter.Submitted() && ok && usable {
 						s.newSession(chosen, kind)
 						open = false
@@ -172,13 +216,13 @@ func (s *Shell) starterDialog(c *ui.Context) {
 									ui.Text(c, workspaceName(ws)).TextColor(t.Text).MaxLines(1).Grow(1).MinWidth(0)
 								})
 								switch {
-								case ws.ID == chosen.ID:
+								case ws.ID == chosen.ID && !st.onAgents:
 									row.Background(t.SurfacePressed)
-								case row.Hovered():
+								case ws.ID == chosen.ID, row.Hovered():
 									row.Background(t.SurfaceHover)
 								}
 								if row.Clicked() {
-									st.workspace = ws.ID
+									st.workspace, st.onAgents = ws.ID, false
 								}
 							}
 						})
@@ -193,7 +237,11 @@ func (s *Shell) starterDialog(c *ui.Context) {
 					ui.Text(c, chosen.Path).FontSize(11).TextColor(t.TextMuted).MaxLines(1).TruncateMiddle()
 					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 						ui.Column(c).Gap(1).Children(func() {
-							s.agentChoices(c, func(a workbench.AgentInfo) string { return locales.NewSessionWith(a.Name) }, func(kind agent.Kind) {
+							var at agent.Kind
+							if st.onAgents {
+								at = kind
+							}
+							s.agentChoices(c, at, func(a workbench.AgentInfo) string { return locales.NewSessionWith(a.Name) }, func(kind agent.Kind) {
 								s.newSession(chosen, kind)
 								open = false
 							})
@@ -201,6 +249,7 @@ func (s *Shell) starterDialog(c *ui.Context) {
 					})
 					if usable {
 						ui.Text(c, locales.EnterStarts(s.agentName(kind))).FontSize(11).TextColor(t.TextMuted)
+						ui.Text(c, locales.StarterKeys()).FontSize(11).TextColor(t.TextMuted)
 					}
 				})
 			})

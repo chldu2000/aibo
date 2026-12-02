@@ -2354,6 +2354,16 @@ func (msgs Messages) EnterStarts(agent string) string {
 	return Catalog.Format(msgs.locale, "enterStarts", map[string]any{"agent": agent})
 }
 
+// StarterKeys says "← → switch between workspaces and Agents"
+// in the language the app shows.
+func StarterKeys() string { return In(i18n.Locale()).StarterKeys() }
+
+// StarterKeys says "← → switch between workspaces and Agents"
+// in the language of msgs.
+func (msgs Messages) StarterKeys() string {
+	return Catalog.Format(msgs.locale, "starterKeys", nil)
+}
+
 // PickWorkspace says "Choose the workspace {name}"
 // in the language the app shows.
 func PickWorkspace(name string) string { return In(i18n.Locale()).PickWorkspace(name) }

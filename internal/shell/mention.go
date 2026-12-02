@@ -77,9 +77,11 @@ func (s *Shell) pullFiles(c *ui.Context, x model.Session) {
 				ui.Text(c, locales.SourceWorkspace(filepath.Base(h.Workspace))).FontSize(11).TextColor(t.TextMuted).NoWrap()
 			}
 		})
-		if row.Clicked() {
-			s.mention(x, h.Mention)
-		}
+		m := h.Mention
+		s.pullPick(c, row, func() {
+			s.mention(x, m)
+			s.focusComposer = x.ID
+		})
 	}
 }
 

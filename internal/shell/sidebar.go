@@ -502,7 +502,7 @@ func (s *Shell) newSessionButton(c *ui.Context, ws model.Workspace) {
 	ui.Popover(c, plus, &open, func() {
 		ui.Column(c).Width(280).Gap(2).Padding(8).Children(func() {
 			ui.Text(c, locales.NewSession()).Bold().TextColor(t.Text).Padding(0, 6, 4)
-			s.agentChoices(c, func(a workbench.AgentInfo) string { return locales.NewSessionWith(a.Name) }, func(kind agent.Kind) {
+			s.agentChoices(c, "", func(a workbench.AgentInfo) string { return locales.NewSessionWith(a.Name) }, func(kind agent.Kind) {
 				s.newSession(ws, kind)
 				open = false
 			})
@@ -695,8 +695,9 @@ func (s *Shell) foldWorkspace(id string, fold bool) {
 }
 
 // agentChoices are the Agents to start a session with, each labelled by
-// label; those that cannot start are grayed, with why.
-func (s *Shell) agentChoices(c *ui.Context, label func(workbench.AgentInfo) string, pick func(agent.Kind)) {
+// label, the one at, when set, as chosen; those that cannot start are
+// grayed, with why.
+func (s *Shell) agentChoices(c *ui.Context, at agent.Kind, label func(workbench.AgentInfo) string, pick func(agent.Kind)) {
 	t := c.Theme()
 	for _, a := range s.wb.Agents() {
 		if ok, why := s.agentOK(a.Kind); !ok {
@@ -709,10 +710,14 @@ func (s *Shell) agentChoices(c *ui.Context, label func(workbench.AgentInfo) stri
 			})
 			continue
 		}
-		if pickRow(c, string(a.Kind), label(a), func() {
+		row := pickRow(c, string(a.Kind), label(a), func() {
 			s.agentGlyph(c, a.Kind, 16)
 			ui.Text(c, a.Name).TextColor(t.Text).Grow(1)
-		}).Clicked() {
+		})
+		if a.Kind == at {
+			row.Background(t.SurfacePressed)
+		}
+		if row.Clicked() {
 			pick(a.Kind)
 		}
 	}

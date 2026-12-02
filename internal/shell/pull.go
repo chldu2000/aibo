@@ -26,6 +26,15 @@ type pull struct {
 	in string
 	// files are the files matching the search.
 	files *fileSearch
+	// chosen is the match the arrow keys are on; picks choose the
+	// matches last shown, files then sessions, which Enter and Tab
+	// choose from between frames. moved is set when the keys moved the
+	// choice, which then comes into view; searched is the query the
+	// choice was made in, a new one starting it at the top.
+	chosen   int
+	picks    []func()
+	moved    bool
+	searched string
 	// source is the session chosen, with its own view for choosing
 	// messages; nil while searching.
 	source *model.Session
@@ -106,9 +115,22 @@ func (s *Shell) pullPanel(c *ui.Context, x model.Session, card ui.Element) {
 func (s *Shell) pullSearch(c *ui.Context, x model.Session) {
 	t := c.Theme()
 	ui.Text(c, locales.MentionPanel()).Bold().FontSize(15).TextColor(t.Text)
-	ui.TextInput(c, &s.pull.query).Placeholder(locales.MentionSearch()).Label(locales.MentionSearchLabel()).AutoFocus()
+	ui.TextInput(c, &s.pull.query).Placeholder(locales.MentionSearch()).Label(locales.MentionSearchLabel()).AutoFocus().
+		OnTextKey(s.pullKey)
 	s.matchFiles(x.ID, strings.TrimSpace(s.pull.query))
 	q := strings.ToLower(strings.TrimSpace(s.pull.query))
+	p := &s.pull
+	if p.searched != q {
+		p.searched, p.chosen = q, 0
+	}
+	p.picks = nil
+	defer func() {
+		// A click may have closed the panel, and with it the picks.
+		if p.open {
+			p.chosen = min(max(p.chosen, 0), max(len(p.picks)-1, 0))
+			p.moved = false
+		}
+	}()
 	ui.Scroll(c).Shrink(1).MinHeight(0).Children(func() {
 		ui.Column(c).Gap(2).Children(func() {
 			s.pullFiles(c, x)
@@ -130,15 +152,50 @@ func (s *Shell) pullSearch(c *ui.Context, x model.Session) {
 					}
 					ui.Text(c, workspaceName(ws)).FontSize(11).TextColor(t.TextMuted)
 				})
-				if row.Clicked() {
-					s.choosePullSource(src)
-				}
+				s.pullPick(c, row, func() { s.choosePullSource(src) })
 			}
 			if !found {
 				ui.Text(c, locales.NoSessionsFound()).TextColor(t.TextMuted).Padding(8)
 			}
 		})
 	})
+}
+
+// pullPick makes row the next of the @ panel's matches, which choose
+// chooses: clicked, or with the keys.
+func (s *Shell) pullPick(c *ui.Context, row ui.Element, choose func()) {
+	p := &s.pull
+	if len(p.picks) == p.chosen {
+		row.Background(c.Theme().SurfaceHover)
+		if p.moved {
+			row.ScrollIntoView()
+		}
+	}
+	p.picks = append(p.picks, choose)
+	if row.Clicked() {
+		choose()
+	}
+}
+
+// pullKey handles the keys of the @ panel's search that choose a match:
+// ↑ and ↓ move through them, Enter and Tab choose the one at hand. It
+// runs between frames.
+func (s *Shell) pullKey(k ui.TextKey) bool {
+	p := &s.pull
+	if k.Mods != 0 || !p.open || p.source != nil || len(p.picks) == 0 {
+		return false
+	}
+	switch k.Key {
+	case ui.KeyDown:
+		p.chosen, p.moved = min(p.chosen+1, len(p.picks)-1), true
+	case ui.KeyUp:
+		p.chosen, p.moved = max(p.chosen-1, 0), true
+	case ui.KeyEnter, ui.KeyTab:
+		p.picks[min(max(p.chosen, 0), len(p.picks)-1)]()
+	default:
+		return false
+	}
+	return true
 }
 
 func (s *Shell) choosePullSource(src model.Session) {
