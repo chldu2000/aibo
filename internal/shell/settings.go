@@ -19,7 +19,7 @@ type settingsUI struct {
 	addAgent *agentForm
 	agentErr string
 	open     bool
-	tab      int
+	tab      string
 	// move is the data directory the user chose to move to, waiting for
 	// confirmation; moving is set while it moves.
 	move   *dataMove
@@ -49,39 +49,77 @@ func (s *Shell) openSettings() {
 		messagePage: strconv.Itoa(st.Budgets.MessagePage), idleMinutes: strconv.Itoa(int(st.IdleTimeout / time.Minute))}
 }
 
-// settingsModal shows the global settings when open.
+// settingsModal shows the global settings when open: the pages listed on
+// the left, the page chosen on the right.
 func (s *Shell) settingsModal(c *ui.Context) {
 	if !s.settings.open {
 		return
 	}
 	t := c.Theme()
+	if s.settings.tab == "" {
+		s.settings.tab = generalTab
+	}
 	// Without the modal's own panel: the glass is the panel.
 	ui.DialogBase(c, &s.settings.open, func(backdrop, panel ui.Element) {
 		backdrop.Background(ui.RGBA(0, 0, 0, 0.25))
 		panel.Radius(18).Shadow(0, 12, 40, 0, ui.RGBA(0, 0, 0, 0.3))
-		ui.Column(c).Width(620).Gap(14).Padding(20).Radius(18).Material(glass.Glass{}).Children(func() {
+		// One size for every page, so choosing another does not resize and
+		// re-center the panel; a page longer than it scrolls.
+		_, height := c.Size()
+		ui.Row(c).AlignItems(ui.Stretch).Width(780).Height(min(settingsHeight, max(240, height-80))).Radius(18).Material(glass.Glass{}).Children(func() {
 			// The window still moves while the settings cover it.
-			ui.Row(c).AlignItems(ui.Center).DragWindow().Children(func() {
-				ui.Text(c, locales.Settings()).Bold().FontSize(16).TextColor(t.Text).Grow(1)
-				if iconButton(c, "xmark", locales.CloseSettings()).Clicked() {
-					s.settings.open = false
-				}
+			ui.Column(c).Width(180).Gap(10).Padding(20, 10, 12, 10).DragWindow().Children(func() {
+				ui.Text(c, locales.Settings()).Bold().FontSize(16).TextColor(t.Text).Padding(0, 8)
+				ui.Sidebar(c, &s.settings.tab, func() {
+					for _, p := range settingsPages() {
+						ui.SidebarItem(c, p.id, iconFallbacks[p.icon], p.label)
+					}
+				}).Grow(1).Background(ui.RGBA(0, 0, 0, 0)).Padding(0)
 			})
-			ui.Tabs(c, &s.settings.tab, locales.TabGeneral(), locales.TabAgents(), locales.TabAdvanced())
-			switch s.settings.tab {
-			case 0:
-				s.generalSettings(c)
-			case agentsTab:
-				_, height := c.Size()
-				ui.Scroll(c).MaxHeight(max(180, height-180)).Children(func() {
-					ui.Column(c).Gap(10).Children(func() { s.agentSettings(c) })
+			ui.Divider(c)
+			ui.Column(c).Grow(1).Gap(14).Padding(20, 20, 20, 24).Children(func() {
+				ui.Row(c).AlignItems(ui.Center).DragWindow().Children(func() {
+					for _, p := range settingsPages() {
+						if p.id == s.settings.tab {
+							ui.Text(c, p.label).Bold().FontSize(16).TextColor(t.Text).Grow(1)
+						}
+					}
+					if iconButton(c, "xmark", locales.CloseSettings()).Clicked() {
+						s.settings.open = false
+					}
 				})
-			default:
-				s.advancedSettings(c)
-			}
+				ui.Scroll(c).Grow(1).Children(func() {
+					switch s.settings.tab {
+					case agentsTab:
+						ui.Column(c).Gap(10).Children(func() { s.agentSettings(c) })
+					case advancedTab:
+						ui.Column(c).Gap(14).Children(func() { s.advancedSettings(c) })
+					default:
+						ui.Column(c).Gap(14).Children(func() { s.generalSettings(c) })
+					}
+				})
+			})
 		})
 	})
 }
+
+// settingsPage is a page of the settings, as its sidebar lists it.
+type settingsPage struct{ id, icon, label string }
+
+func settingsPages() []settingsPage {
+	return []settingsPage{
+		{generalTab, "gearshape", locales.TabGeneral()},
+		{agentsTab, "cpu", locales.TabAgents()},
+		{advancedTab, "wrench", locales.TabAdvanced()},
+	}
+}
+
+// The settings' pages.
+const (
+	generalTab  = "general"
+	agentsTab   = "agents"
+	advancedTab = "advanced"
+)
 
 // field is a setting's row: its name and what explains it, beside its
 // control.
@@ -308,5 +346,5 @@ func (s *Shell) saveSettings(st workbench.Settings) bool {
 	return true
 }
 
-// advancedTab is the settings' advanced page.
-const advancedTab = 2
+// settingsHeight is the settings panel's height when the window has room.
+const settingsHeight = 720

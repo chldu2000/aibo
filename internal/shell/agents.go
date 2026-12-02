@@ -297,6 +297,3 @@ func (s *Shell) loginBanner(c *ui.Context, x model.Session, st workbench.Status)
 		}
 	})
 }
-
-// agentsTab is the settings' Agent page.
-const agentsTab = 1
