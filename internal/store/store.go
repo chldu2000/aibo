@@ -173,6 +173,8 @@ var migrations = []string{
 		FROM workspaces
 	)
 	UPDATE workspaces SET position = ranked.position FROM ranked WHERE workspaces.id = ranked.id;`,
+	// Session pins in the sidebar.
+	`ALTER TABLE sessions ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -325,7 +327,7 @@ func (s *Store) CreateSession(x model.Session) error {
 
 // Sessions returns every session, most recently active first.
 func (s *Store) Sessions() ([]model.Session, error) {
-	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, read_dirs FROM sessions ORDER BY active_at DESC, rowid DESC`)
+	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, read_dirs FROM sessions ORDER BY active_at DESC, rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -335,7 +337,7 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		var kind string
 		var rules, dirs sql.NullString
 		var created, active sql.NullInt64
-		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &dirs); err != nil {
+		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &dirs); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -715,15 +717,21 @@ func (s *Store) ReaddWorkspace(id string) error {
 	return err
 }
 
-// SetArchived archives a session, or brings it back.
-func (s *Store) SetArchived(sessionID string, archived bool) error {
-	_, err := s.db.Exec(`UPDATE sessions SET archived = ? WHERE id = ?`, archived, sessionID)
+// SetPinned records whether a session is pinned in its workspace.
+func (s *Store) SetPinned(sessionID string, pinned bool) error {
+	_, err := s.db.Exec(`UPDATE sessions SET pinned = ? WHERE id = ?`, pinned, sessionID)
 	return err
 }
 
-// ArchiveWorkspace archives every session of a workspace.
+// SetArchived archives a session and clears its pin, or brings it back.
+func (s *Store) SetArchived(sessionID string, archived bool) error {
+	_, err := s.db.Exec(`UPDATE sessions SET archived = ?, pinned = CASE WHEN ? THEN 0 ELSE pinned END WHERE id = ?`, archived, archived, sessionID)
+	return err
+}
+
+// ArchiveWorkspace archives and unpins every session of a workspace.
 func (s *Store) ArchiveWorkspace(workspaceID string) error {
-	_, err := s.db.Exec(`UPDATE sessions SET archived = 1 WHERE workspace_id = ?`, workspaceID)
+	_, err := s.db.Exec(`UPDATE sessions SET archived = 1, pinned = 0 WHERE workspace_id = ?`, workspaceID)
 	return err
 }
 

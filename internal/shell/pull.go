@@ -136,8 +136,8 @@ func (s *Shell) pullSearch(c *ui.Context, x model.Session) {
 			s.pullFiles(c, x)
 			ui.Text(c, locales.SessionsHeading()).FontSize(11).Bold().TextColor(t.TextMuted).Padding(10, 8, 2)
 			found := false
-			// Every session, archived ones and those of removed
-			// workspaces too, the most recent first.
+			// Every session in workbench order, including archived
+			// sessions and those of removed workspaces.
 			for _, src := range s.wb.Sessions() {
 				if src.ID == x.ID || !strings.Contains(strings.ToLower(sessionTitle(src)), q) {
 					continue

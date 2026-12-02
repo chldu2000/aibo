@@ -154,3 +154,42 @@ func TestWorkspacePositionUpgrade(t *testing.T) {
 		t.Errorf("upgraded workspace order = %v, want %v", ids, want)
 	}
 }
+
+func TestSessionPinUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	// Version 12 has archived sessions but no pinned column.
+	if err := store.OpenVersion(dir, 12); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec(`INSERT INTO workspaces (id, path, created_at) VALUES ('w', '/p', 0);
+		INSERT INTO sessions (id, workspace_id, agent, created_at, active_at, archived) VALUES
+		('old', 'w', 'fake', 1, 1, 0), ('archived', 'w', 'fake', 2, 2, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	sessions, err := st.Sessions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sessions) != 2 {
+		t.Fatalf("upgraded sessions = %+v", sessions)
+	}
+	for _, x := range sessions {
+		if x.Pinned || x.Archived != (x.ID == "archived") {
+			t.Errorf("upgraded session %s: pinned = %t, archived = %t", x.ID, x.Pinned, x.Archived)
+		}
+	}
+}

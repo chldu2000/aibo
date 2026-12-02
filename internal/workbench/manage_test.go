@@ -142,6 +142,9 @@ func TestRemoveWorkspaceArchivesItsSessions(t *testing.T) {
 	r, _ := b.ReferenceSession(src.ID, tgt.ID)
 	converse(t, b, sc, tgt.ID, "读")
 
+	if err := b.SetPinned(src.ID, true); err != nil {
+		t.Fatal(err)
+	}
 	if err := b.RemoveWorkspace(ws.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -150,6 +153,9 @@ func TestRemoveWorkspaceArchivesItsSessions(t *testing.T) {
 	}
 	if x, _ := b.Session(src.ID); !x.Archived {
 		t.Error("the session was not archived")
+	}
+	if x, _ := b.Session(src.ID); x.Pinned {
+		t.Error("the archived session is still pinned")
 	}
 	// Its data is kept: the reference to it still reads.
 	_, opts := lastTurn(sc)
@@ -170,6 +176,9 @@ func TestRemoveWorkspaceArchivesItsSessions(t *testing.T) {
 	}
 	if x, _ := b2.Session(src.ID); !x.Archived {
 		t.Error("its sessions came back unarchived")
+	}
+	if x, _ := b2.Session(src.ID); x.Pinned {
+		t.Error("its sessions came back pinned")
 	}
 	b2.RemoveWorkspace(ws.ID)
 	// Unarchiving a session of a removed workspace brings both back.

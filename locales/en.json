@@ -53,6 +53,7 @@
   "errWorkspaceExists": "This folder is a workspace already.",
   "errNoSuchWorkspace": "The workspace does not exist.",
   "errNoSuchSession": "The session does not exist.",
+  "errSessionArchived": "Unarchive the session before pinning it.",
   "errUnknownAgent": "aibo does not know this Agent.",
   "errTurnRunning": "The Agent is replying. Stop it, or wait until it finishes.",
   "errEmptyMessage": "The message is empty.",
@@ -246,6 +247,10 @@
     }
   },
   "renameMenu": "Rename…",
+  "pinSession": "Pin",
+  "unpinSession": "Unpin",
+  "pinnedSession": "Pinned · {title}",
+  "changeSessionPinFailed": "Changing the session pin failed",
   "archive": "Archive",
   "deleteMenu": "Delete…",
   "pendingCount": "{count} pending",

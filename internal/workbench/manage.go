@@ -18,6 +18,7 @@ import (
 var (
 	ErrWorkspaceMissing = errors.New("the workspace's folder is missing")
 	ErrPathInUse        = errors.New("the folder is another workspace")
+	ErrSessionArchived  = errors.New("the session is archived")
 )
 
 // Workspace returns a workspace, also one removed.
@@ -92,7 +93,7 @@ func (w *Workbench) RemoveWorkspace(id string) error {
 	w.workspaces[i] = ws
 	for _, s := range w.sessions {
 		if s.info.WorkspaceID == id {
-			s.info.Archived = true
+			s.info.Archived, s.info.Pinned = true, false
 		}
 	}
 	w.mu.Unlock()
@@ -214,10 +215,32 @@ func (w *Workbench) Rename(id, title string) error {
 	return nil
 }
 
-// SetArchived archives a session, hiding it from its workspace, or
-// brings it back. Archived, it can still be read, searched and
-// referenced. A session of a removed workspace comes back to its
-// workspace, which comes back too.
+// SetPinned puts a session above unpinned sessions in its workspace, or
+// returns it to the regular list.
+func (w *Workbench) SetPinned(id string, pinned bool) error {
+	w.mu.Lock()
+	s, ok := w.sessions[id]
+	if !ok {
+		w.mu.Unlock()
+		return ErrNoSuchSession
+	}
+	if pinned && s.info.Archived {
+		w.mu.Unlock()
+		return ErrSessionArchived
+	}
+	if err := w.st.SetPinned(id, pinned); err != nil {
+		w.mu.Unlock()
+		return err
+	}
+	s.info.Pinned = pinned
+	w.mu.Unlock()
+	w.notify(Change{SessionID: id})
+	return nil
+}
+
+// SetArchived archives a session, clearing its pin and hiding it from its
+// workspace, or brings it back. Archived, it can still be read, searched
+// and referenced. Unarchiving a session also restores its workspace.
 func (w *Workbench) SetArchived(id string, archived bool) error {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
@@ -230,6 +253,9 @@ func (w *Workbench) SetArchived(id string, archived bool) error {
 		return err
 	}
 	s.info.Archived = archived
+	if archived {
+		s.info.Pinned = false
+	}
 	if i := w.workspaceIndex(s.info.WorkspaceID); !archived && i >= 0 && w.workspaces[i].Removed {
 		ws := w.workspaces[i]
 		ws.Removed = false

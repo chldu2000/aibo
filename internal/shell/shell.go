@@ -7,14 +7,15 @@ package shell
 import (
 	"errors"
 	"fmt"
-	"github.com/chldu2000/aibo/locales"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	"github.com/chldu2000/aibo/internal/agent"
 	"github.com/chldu2000/aibo/internal/agents"
 	"github.com/chldu2000/aibo/internal/model"
 	"github.com/chldu2000/aibo/internal/workbench"
+	"github.com/chldu2000/aibo/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 )
@@ -223,7 +224,12 @@ func New(wb *workbench.Workbench, o Options) *Shell {
 	if o.Only != "" {
 		s.current = o.Only
 	} else if all := wb.Sessions(); len(all) > 0 {
-		s.current = all[0].ID
+		s.current = slices.MaxFunc(all, func(a, b model.Session) int {
+			if c := a.ActiveAt.Compare(b.ActiveAt); c != 0 {
+				return c
+			}
+			return a.CreatedAt.Compare(b.CreatedAt)
+		}).ID
 	}
 	return s
 }

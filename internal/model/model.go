@@ -44,6 +44,8 @@ type Session struct {
 	// Archived hides the session from its workspace's group; it can still
 	// be read, searched and referenced.
 	Archived bool
+	// Pinned puts an active session at the top of its workspace's group.
+	Pinned bool
 	// Mode is the permission mode (agent.PermissionMode.ID), empty for
 	// the one the Agent marks Default; Rules what the user allowed for the rest
 	// of the session.

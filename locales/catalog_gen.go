@@ -566,6 +566,16 @@ func (msgs Messages) ErrNoSuchSession() string {
 	return Catalog.Format(msgs.locale, "errNoSuchSession", nil)
 }
 
+// ErrSessionArchived says "Unarchive the session before pinning it."
+// in the language the app shows.
+func ErrSessionArchived() string { return In(i18n.Locale()).ErrSessionArchived() }
+
+// ErrSessionArchived says "Unarchive the session before pinning it."
+// in the language of msgs.
+func (msgs Messages) ErrSessionArchived() string {
+	return Catalog.Format(msgs.locale, "errSessionArchived", nil)
+}
+
 // ErrUnknownAgent says "aibo does not know this Agent."
 // in the language the app shows.
 func ErrUnknownAgent() string { return In(i18n.Locale()).ErrUnknownAgent() }
@@ -2008,6 +2018,46 @@ func RenameMenu() string { return In(i18n.Locale()).RenameMenu() }
 // in the language of msgs.
 func (msgs Messages) RenameMenu() string {
 	return Catalog.Format(msgs.locale, "renameMenu", nil)
+}
+
+// PinSession says "Pin"
+// in the language the app shows.
+func PinSession() string { return In(i18n.Locale()).PinSession() }
+
+// PinSession says "Pin"
+// in the language of msgs.
+func (msgs Messages) PinSession() string {
+	return Catalog.Format(msgs.locale, "pinSession", nil)
+}
+
+// UnpinSession says "Unpin"
+// in the language the app shows.
+func UnpinSession() string { return In(i18n.Locale()).UnpinSession() }
+
+// UnpinSession says "Unpin"
+// in the language of msgs.
+func (msgs Messages) UnpinSession() string {
+	return Catalog.Format(msgs.locale, "unpinSession", nil)
+}
+
+// PinnedSession says "Pinned · {title}"
+// in the language the app shows.
+func PinnedSession(title string) string { return In(i18n.Locale()).PinnedSession(title) }
+
+// PinnedSession says "Pinned · {title}"
+// in the language of msgs.
+func (msgs Messages) PinnedSession(title string) string {
+	return Catalog.Format(msgs.locale, "pinnedSession", map[string]any{"title": title})
+}
+
+// ChangeSessionPinFailed says "Changing the session pin failed"
+// in the language the app shows.
+func ChangeSessionPinFailed() string { return In(i18n.Locale()).ChangeSessionPinFailed() }
+
+// ChangeSessionPinFailed says "Changing the session pin failed"
+// in the language of msgs.
+func (msgs Messages) ChangeSessionPinFailed() string {
+	return Catalog.Format(msgs.locale, "changeSessionPinFailed", nil)
 }
 
 // Archive says "Archive"

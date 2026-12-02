@@ -117,7 +117,7 @@ func TestStatusBadgesAndDetails(t *testing.T) {
 	}
 	click("取消")
 	click("会话的更多操作")
-	if got, want := strings.Join(tt.Menu(), "|"), "压缩上下文|重命名…|归档|在新窗口打开|-|删除…"; got != want {
+	if got, want := strings.Join(tt.Menu(), "|"), "压缩上下文|重命名…|置顶|归档|在新窗口打开|-|删除…"; got != want {
 		t.Errorf("the menu is %q, want %q", got, want)
 	}
 	if err := tt.ChooseMenuItem("在新窗口打开"); err != nil {

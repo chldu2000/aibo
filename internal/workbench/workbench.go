@@ -531,7 +531,8 @@ func (w *Workbench) NewSession(workspaceID string, kind agent.Kind, modelName st
 	return x, nil
 }
 
-// Sessions returns every session, most recently active first.
+// Sessions returns pinned sessions first, then unpinned sessions, each
+// by most recent activity.
 func (w *Workbench) Sessions() []model.Session {
 	w.mu.Lock()
 	out := make([]model.Session, 0, len(w.sessions))
@@ -540,6 +541,9 @@ func (w *Workbench) Sessions() []model.Session {
 	}
 	w.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].Pinned != out[j].Pinned {
+			return out[i].Pinned
+		}
 		if !out[i].ActiveAt.Equal(out[j].ActiveAt) {
 			return out[i].ActiveAt.After(out[j].ActiveAt)
 		}
