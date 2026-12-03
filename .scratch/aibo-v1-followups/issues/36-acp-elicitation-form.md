@@ -43,11 +43,21 @@
 
 ## 步骤
 
-- [ ] `initialize` 声明 `elicitation.form`；查 Cursor、opencode 在声明后的 initialize 回应有没有变化
-- [ ] ACP：处理 `elicitation/create`，转成 35 定下的提问请求（问题模型按上表扩展数字、布尔、文本约束），回答转回 `content`
-- [ ] 外壳：问题卡支持上表的控件和校验
-- [ ] Codex：`mcpServer/elicitation/request` 有 `requestedSchema` 时用同一个表单，回 `accept` + `content`；没有 schema 时保持现在的审批卡
-- [ ] 测试：ACP 包用 opencode 形状的请求（`research/35-ask-user-question.md` 里的 schema 映射）做解析和回答的测试；外壳测试各控件和必填校验
+- [x] `initialize` 声明 `elicitation.form`
+- [x] 对照 OpenCode 声明表单能力前后的 initialize 响应
+- [x] 对照 Cursor 声明表单能力前后的 initialize 响应
+- [x] ACP：处理 `elicitation/create`，转成 35 定下的提问请求（问题模型按上表扩展数字、布尔、文本约束），回答转回 `content`
+- [x] 外壳：问题卡支持上表的控件和校验
+- [x] Codex：`mcpServer/elicitation/request` 有 `requestedSchema` 时用同一个表单，回 `accept` + `content`；没有 schema 时保持现在的审批卡
+- [x] 测试：ACP 包用 opencode 形状的请求（`research/35-ask-user-question.md` 里的 schema 映射）做解析和回答的测试；外壳测试各控件和必填校验
 - [ ] 用真实的 opencode 实测：question 工具 → 表单 → 回答 → 模型拿到答案（本机 opencode 免费额度用完，需要可用的模型提供方）
 
 ## Comments
+
+- ACP 和 Codex MCP 的表单复用问题卡、拒绝选项和 `RespondQuestion`。属性按请求里的顺序显示，相邻的 OpenCode `<key>_custom` 字段合并进选择题，提交时仍用独立的属性名。工作台只保存公开答案，所有答案都是保密值时也会记下已提交状态。
+- OpenCode 2.4.2 的两次真实握手响应相同。握手 JSONL 和无模型调用的契约测试已加入 ACP 包。表单请求测试用的是按已有探测结果构造的 JSONL。Codex 请求和响应已对照 0.172.0 生成的协议定义，并通过适配器测试。MyGO Tester 遍历各控件和必填校验，假 Agent 测试重开数据库后的已答状态。
+- 未验证 OpenCode 的真实提问回合，本机免费额度已经用完。Cursor 在沙箱内初始化前就因 `uv_os_get_passwd returned ENOMEM` 退出。Codex MCP 表单未用真实服务器跑端到端回合。
+- Windows 沙箱无法写默认 Staticcheck 缓存。将 `STATICCHECK_CACHE` 指向可写的临时目录后，`scripts/check.sh` 的普通测试只失败于已知的 `TestCancelProbeTree`（`probe child still running: wait = 258`）。加上 `GOFLAGS=-skip=^TestCancelProbeTree$` 后，带竞态工具链的完整检查通过。
+
+验收（Claude，2026-12-04）：看过 diff。共用的 schema 解析和校验放在 `internal/agent`（`ElicitationQuestions`、`QuestionContent`），ACP 和 Codex 都用它；中断、关闭、回合结束时未答的表单回 `cancel`；保密问题的回答不进数据库（`QuestionAnswered` 记下已提交）。Codex 的 `ask` 里“本会话已允许”的回复从 `go send` 改成了同步发送，和同一读循环里回 `-32601` 的做法一致。在本机完整跑 `scripts/check.sh`（含 `-race`）通过；35 的 `TestContractAskUserQuestion` 用真实 Claude Code 重跑仍然通过。Cursor 2026.11.22 在本机（沙箱外）声明表单能力前后的 initialize 响应逐字节相同，它没有提供提问工具，和工单里的判断一致。
+仍未验证：opencode 的真实提问回合（额度用完）、Codex MCP 表单的真实端到端回合、实机看表单的样子。

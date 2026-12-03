@@ -57,8 +57,10 @@ type session struct {
 	mu                        sync.Mutex
 	next, active              int
 	cancelling                bool
+	closing                   bool
 	requests                  map[int]request
 	pending                   map[string]permission
+	forms                     map[string]elicitation
 	options                   []configOption
 	modes                     *legacyModes
 	defaultModel, defaultMode string
@@ -114,7 +116,17 @@ func (s *session) emit(ev agent.Event) {
 }
 func (s *session) Close() error {
 	s.closeOnce.Do(func() {
+		s.control.Lock()
+		s.mu.Lock()
+		s.closing = true
+		forms := s.forms
+		s.forms = nil
+		s.mu.Unlock()
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		s.cancelForms(ctx, forms)
+		cancel()
 		close(s.stopping)
+		s.control.Unlock()
 		timer := time.AfterFunc(time.Second, func() {
 			s.cmd.Cancel()
 			s.stdout.Close()
@@ -243,6 +255,7 @@ func (s *session) read() {
 	active := s.active != 0
 	s.active = 0
 	clear(s.pending)
+	clear(s.forms)
 	s.mu.Unlock()
 	if active {
 		s.emit(agent.TurnEnded{Interrupted: true})
@@ -303,8 +316,11 @@ func (s *session) response(m envelope) {
 	s.active = 0
 	s.cancelling = false
 	clear(s.pending)
+	forms := s.forms
+	s.forms = nil
 	clear(s.declined)
 	s.mu.Unlock()
+	s.cancelForms(context.Background(), forms)
 	s.emit(agent.TurnEnded{Interrupted: interrupted})
 }
 func (s *session) incoming(m envelope) {
@@ -317,6 +333,10 @@ func (s *session) incoming(m envelope) {
 	active := s.active
 	s.mu.Unlock()
 	if len(m.ID) > 0 {
+		if m.Method == "elicitation/create" {
+			s.elicit(m)
+			return
+		}
 		if m.Method == "session/request_permission" {
 			if valid && active != 0 {
 				s.permission(m)

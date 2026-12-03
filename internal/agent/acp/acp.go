@@ -156,7 +156,7 @@ func (s *session) handshake(ctx context.Context) (capabilities, error) {
 		ProtocolVersion   int
 		AgentCapabilities capabilities
 	}
-	caps := object{}
+	caps := object{"elicitation": object{"form": object{}}}
 	if s.clientMeta != nil {
 		caps["_meta"] = s.clientMeta
 	}

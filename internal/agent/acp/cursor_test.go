@@ -113,8 +113,7 @@ func TestCursorSettingsCapture(t *testing.T) {
 	}
 }
 
-// Every handshake tells the Agent what SetClientMeta says, the probe's
-// too; without it, clientCapabilities is empty.
+// Every handshake advertises form elicitation and includes any client metadata.
 func TestClientMeta(t *testing.T) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -137,9 +136,9 @@ func TestClientMeta(t *testing.T) {
 			json.Unmarshal(b, &req)
 			return string(req.Params.ClientCapabilities)
 		}
-		want := `{}`
+		want := `{"elicitation":{"form":{}}}`
 		if meta != nil {
-			want = `{"_meta":{"parameterizedModelPicker":true}}`
+			want = `{"_meta":{"parameterizedModelPicker":true},"elicitation":{"form":{}}}`
 		}
 		if _, err := a.Models(t.Context()); err != nil {
 			t.Fatal(err)

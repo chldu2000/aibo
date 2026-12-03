@@ -425,10 +425,12 @@ type session struct {
 	events chan agent.Event
 	parse  *thread
 
-	mu      sync.Mutex
-	turn    string // the running turn's ID
-	running bool
-	closed  bool
+	mu           sync.Mutex
+	turn         string // the running turn's ID
+	running      bool
+	closed       bool
+	closing      bool
+	interrupting bool
 	// asks are the approval requests waiting for an answer, by ID.
 	asks map[string]ask
 	// note is what the user said denying a request, which Codex's answer
@@ -450,19 +452,29 @@ type session struct {
 // that are not approvals the user answers.
 func (s *session) ask(rpcID json.RawMessage, method string, params json.RawMessage) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.closed {
+		s.mu.Unlock()
 		return false
 	}
 	id := "codex-" + string(rpcID)
 	a, k, ok := s.parse.approval(id, method, params)
 	if !ok {
+		s.mu.Unlock()
 		return false
 	}
 	k.rpcID = rpcID
+	if k.form {
+		action := s.prepareForm(&a, &k)
+		if action != "" {
+			s.mu.Unlock()
+			s.answerForm(rpcID, agent.ElicitationResult{Action: action})
+			return true
+		}
+	}
 	if allowed(s.rules, a, method) {
 		// Answered for the session again, so that Codex remembers too.
-		go s.srv.send(map[string]any{"id": rpcID, "result": map[string]any{"decision": "acceptForSession"}})
+		s.mu.Unlock()
+		s.srv.send(map[string]any{"id": rpcID, "result": map[string]any{"decision": "acceptForSession"}})
 		return true
 	}
 	if s.asks == nil {
@@ -470,6 +482,7 @@ func (s *session) ask(rpcID json.RawMessage, method string, params json.RawMessa
 	}
 	s.asks[id] = k
 	s.events <- a
+	s.mu.Unlock()
 	return true
 }
 
@@ -482,10 +495,13 @@ func (s *session) notify(method string, params json.RawMessage) {
 		return
 	}
 	evs := s.parse.handle(method, params)
+	var forms []json.RawMessage
 	for _, e := range evs {
 		switch e.(type) {
 		case agent.TurnEnded:
 			s.running, s.turn = false, ""
+			s.interrupting = false
+			forms = s.takeForms()
 			clear(s.asks)
 		case agent.NotLoggedIn:
 			go s.Interrupt(context.Background())
@@ -496,11 +512,12 @@ func (s *session) notify(method string, params json.RawMessage) {
 		s.events <- e
 	}
 	s.mu.Unlock()
+	s.cancelForms(forms)
 }
 
 func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 	s.mu.Lock()
-	if s.closed || s.running {
+	if s.closed || s.closing || s.running {
 		err := agent.ErrClosed
 		if s.running {
 			err = agent.ErrBusy
@@ -509,6 +526,7 @@ func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 		return err
 	}
 	s.running = true
+	s.interrupting = false
 	if turn.Command != nil && turn.Command.Handling == agent.ByReset {
 		s.mu.Unlock()
 		go s.reset()
@@ -553,27 +571,28 @@ func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 func (s *session) Interrupt(ctx context.Context) error {
 	s.mu.Lock()
 	turn := s.turn
+	s.interrupting = s.running
+	forms := s.takeForms()
 	s.mu.Unlock()
+	err := s.cancelForms(forms)
 	if turn == "" {
-		return nil
+		return err
 	}
-	return s.srv.call(ctx, "turn/interrupt", map[string]any{"threadId": s.id, "turnId": turn}, nil)
+	return errors.Join(err, s.srv.call(ctx, "turn/interrupt", map[string]any{"threadId": s.id, "turnId": turn}, nil))
 }
 
 // Close interrupts the running turn and lets the thread go.
 func (s *session) Close() error {
 	s.mu.Lock()
-	if s.closed {
+	if s.closed || s.closing {
 		s.mu.Unlock()
 		return nil
 	}
-	running := s.running
+	s.closing = true
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if running {
-		s.Interrupt(ctx)
-	}
+	s.Interrupt(ctx)
 	s.srv.call(ctx, "thread/unsubscribe", map[string]any{"threadId": s.id}, nil)
 	s.srv.detach(s)
 	s.ended("")
@@ -589,6 +608,7 @@ func (s *session) ended(msg string) {
 		return
 	}
 	s.closed = true
+	clear(s.asks)
 	if s.running {
 		if msg != "" {
 			s.events <- agent.Failed{Message: msg}

@@ -243,6 +243,15 @@ func (s *session) RespondApproval(ctx context.Context, id, optionID, _ string) e
 	s.control.Lock()
 	defer s.control.Unlock()
 	s.mu.Lock()
+	if f, ok := s.forms[id]; ok {
+		if optionID != "decline" {
+			s.mu.Unlock()
+			return errors.New("unknown ACP elicitation option")
+		}
+		delete(s.forms, id)
+		s.mu.Unlock()
+		return s.answerForm(ctx, f.rpcID, agent.ElicitationResult{Action: "decline"})
+	}
 	p, ok := s.pending[id]
 	kind, allowed := p.choices[optionID]
 	if !ok || !allowed {
@@ -267,8 +276,11 @@ func (s *session) Interrupt(ctx context.Context) error {
 	s.cancelling = true
 	pending := s.pending
 	s.pending = map[string]permission{}
+	forms := s.forms
+	s.forms = nil
 	s.mu.Unlock()
 	err := s.write(ctx, object{"method": "session/cancel", "params": object{"sessionId": s.id}})
+	err = errors.Join(err, s.cancelForms(ctx, forms))
 	for _, p := range pending {
 		err = errors.Join(err, s.answerContext(ctx, p.rpcID, ""))
 	}

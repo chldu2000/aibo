@@ -10,7 +10,7 @@ import (
 
 var (
 	ErrQuestionUnsupported = errors.New("the agent does not support answering questions")
-	ErrQuestionIncomplete  = errors.New("answers are missing for one or more questions")
+	ErrQuestionIncomplete  = errors.New("one or more question answers are missing or invalid")
 )
 
 // RespondQuestion sends answers for a pending question request.
@@ -30,26 +30,33 @@ func (w *Workbench) RespondQuestion(sessionID, approvalID string, answers map[st
 		w.mu.Unlock()
 		return ErrQuestionUnsupported
 	}
-	if len(a.Questions) == 0 {
+	if _, err := agent.QuestionContent(a.Questions, answers); err != nil {
 		w.mu.Unlock()
 		return ErrQuestionIncomplete
 	}
+	submitted := make(map[string][]string, len(a.Questions))
 	recorded := make(map[string][]string, len(a.Questions))
-	for _, q := range a.Questions {
-		values := answers[q.Key]
-		if len(values) == 0 {
-			w.mu.Unlock()
-			return ErrQuestionIncomplete
+	copyAnswer := func(q agent.Question) {
+		if values, ok := answers[q.Key]; ok {
+			submitted[q.Key] = slices.Clone(values)
+			if !q.Secret {
+				recorded[q.Key] = slices.Clone(values)
+			}
 		}
-		recorded[q.Key] = slices.Clone(values)
 	}
-	a.QuestionAnswers = recorded
+	for _, q := range a.Questions {
+		copyAnswer(q)
+		if q.Custom != nil {
+			copyAnswer(*q.Custom)
+		}
+	}
+	a.QuestionAnswered, a.QuestionAnswers = true, recorded
 	changed := w.recordApproval(sessionID, s, a)
 	w.mu.Unlock()
 	w.notify(Change{SessionID: sessionID, Message: changed})
-	if err := native.RespondQuestion(context.Background(), approvalID, recorded); err != nil {
+	if err := native.RespondQuestion(context.Background(), approvalID, submitted); err != nil {
 		w.mu.Lock()
-		a.QuestionAnswers = nil
+		a.QuestionAnswered, a.QuestionAnswers = false, nil
 		changed = w.recordApproval(sessionID, s, a)
 		w.mu.Unlock()
 		w.notify(Change{SessionID: sessionID, Message: changed})

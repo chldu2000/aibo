@@ -120,3 +120,65 @@ func TestRespondQuestionRequiresAgentSupport(t *testing.T) {
 		t.Fatalf("the unsupported question should remain pending: %+v", got)
 	}
 }
+
+func TestRespondFormKeepsSecretAnswersOutOfHistory(t *testing.T) {
+	dir := t.TempDir()
+	decisions := make(chan fake.Decision, 1)
+	var b *bench
+	b = open(t, dir, func(ctx context.Context, _ agent.StartOptions, _ agent.Turn, emit func(agent.Event)) {
+		emit(agent.ToolStarted{ToolID: "form", Name: "Form"})
+		emit(agent.ApprovalRequested{ID: "ask", ToolID: "form", Action: agent.ActionQuestion,
+			Questions: []agent.Question{
+				{Key: "secret", Secret: true, Field: &agent.QuestionField{Type: agent.QuestionString, Required: true}},
+				{Key: "optional", Field: &agent.QuestionField{Type: agent.QuestionInteger, Minimum: "1"}},
+			},
+		})
+		select {
+		case d := <-b.fake.Decisions():
+			decisions <- d
+			emit(agent.ToolFinished{ToolID: "form"})
+		case <-ctx.Done():
+		}
+	})
+	defer b.Close()
+	_, s := newSession(t, b)
+	if err := b.Send(s.ID, "Request a form"); err != nil {
+		t.Fatal(err)
+	}
+	b.waitFor(t, "the form", func() bool { return b.Status(s.ID).Approvals == 1 })
+	for _, invalid := range []map[string][]string{
+		nil, {"secret": {" "}}, {"secret": {"test value"}, "optional": {"0"}},
+	} {
+		if err := b.RespondQuestion(s.ID, "ask", invalid); !errors.Is(err, workbench.ErrQuestionIncomplete) {
+			t.Fatalf("invalid form response: %v", err)
+		}
+	}
+	values := map[string][]string{"secret": {"test value"}}
+	if err := b.RespondQuestion(s.ID, "ask", map[string][]string{
+		"secret": values["secret"], "undeclared": {"not forwarded"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	b.idle(t, s.ID)
+	if got := <-decisions; !reflect.DeepEqual(got.Answers, values) {
+		t.Fatalf("decision = %+v", got)
+	}
+	check := func(b *bench) {
+		t.Helper()
+		for _, m := range b.messages(t, s.ID) {
+			if m.Tool != nil && m.Tool.Approval != nil {
+				a := m.Tool.Approval
+				if a.Pending() || a.Expired || !a.QuestionAnswered || len(a.QuestionAnswers) != 0 {
+					t.Fatalf("answered state leaked values or failed to persist: %+v", a)
+				}
+				return
+			}
+		}
+		t.Fatal("missing form approval")
+	}
+	check(b)
+	b.Close()
+	reopened := open(t, dir, nil)
+	defer reopened.Close()
+	check(reopened)
+}

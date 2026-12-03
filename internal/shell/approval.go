@@ -39,7 +39,7 @@ func answered(a *model.Approval) string {
 		switch {
 		case a.Expired:
 			return locales.QuestionExpired()
-		case len(a.QuestionAnswers) > 0:
+		case a.SubmittedQuestion():
 			return locales.QuestionAnswered()
 		case a.Answer != nil:
 			return locales.QuestionDeclined()

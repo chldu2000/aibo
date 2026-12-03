@@ -198,8 +198,10 @@ type Approval struct {
 	Outside   bool
 	Options   []agent.ApprovalOption
 	Questions []agent.Question `json:",omitempty"`
-	// QuestionAnswers records a submitted question's answers.
-	QuestionAnswers map[string][]string `json:",omitempty"`
+	// QuestionAnswered records submissions even when every answer is secret
+	// or every field is optional. QuestionAnswers keeps only public values.
+	QuestionAnswered bool                `json:",omitempty"`
+	QuestionAnswers  map[string][]string `json:",omitempty"`
 	// Answer is the approval option chosen. Note is what the user said
 	// with a denial.
 	Answer *agent.ApprovalOption `json:",omitempty"`
@@ -210,7 +212,11 @@ type Approval struct {
 
 // Pending reports whether the request waits for an answer.
 func (a *Approval) Pending() bool {
-	return a != nil && a.Answer == nil && len(a.QuestionAnswers) == 0 && !a.Expired
+	return a != nil && a.Answer == nil && !a.SubmittedQuestion() && !a.Expired
+}
+
+func (a *Approval) SubmittedQuestion() bool {
+	return a.QuestionAnswered || len(a.QuestionAnswers) > 0
 }
 
 // MaxToolOutput is the most of a tool call's output kept.
@@ -280,11 +286,7 @@ func (m Message) Clone() Message {
 			}
 			a.Options = append([]agent.ApprovalOption(nil), a.Options...)
 			a.Paths = append([]string(nil), a.Paths...)
-			a.Questions = append([]agent.Question(nil), a.Questions...)
-			for i := range a.Questions {
-				q := &a.Questions[i]
-				q.Options = append([]agent.QuestionOption(nil), q.Options...)
-			}
+			a.Questions = agent.CloneQuestions(a.Questions)
 			if a.QuestionAnswers != nil {
 				a.QuestionAnswers = make(map[string][]string, len(t.Approval.QuestionAnswers))
 				for key, answers := range t.Approval.QuestionAnswers {

@@ -852,11 +852,11 @@ func (msgs Messages) ErrQuestionUnsupported() string {
 	return Catalog.Format(msgs.locale, "errQuestionUnsupported", nil)
 }
 
-// ErrQuestionIncomplete says "Answer each question before submitting."
+// ErrQuestionIncomplete says "Complete the required fields and correct any invalid answers."
 // in the language the app shows.
 func ErrQuestionIncomplete() string { return In(i18n.Locale()).ErrQuestionIncomplete() }
 
-// ErrQuestionIncomplete says "Answer each question before submitting."
+// ErrQuestionIncomplete says "Complete the required fields and correct any invalid answers."
 // in the language of msgs.
 func (msgs Messages) ErrQuestionIncomplete() string {
 	return Catalog.Format(msgs.locale, "errQuestionIncomplete", nil)
@@ -964,6 +964,78 @@ func QuestionInput() string { return In(i18n.Locale()).QuestionInput() }
 // in the language of msgs.
 func (msgs Messages) QuestionInput() string {
 	return Catalog.Format(msgs.locale, "questionInput", nil)
+}
+
+// QuestionFrom says "Questions from {agent}"
+// in the language the app shows.
+func QuestionFrom(agent string) string { return In(i18n.Locale()).QuestionFrom(agent) }
+
+// QuestionFrom says "Questions from {agent}"
+// in the language of msgs.
+func (msgs Messages) QuestionFrom(agent string) string {
+	return Catalog.Format(msgs.locale, "questionFrom", map[string]any{"agent": agent})
+}
+
+// QuestionRequired says "{title} (required)"
+// in the language the app shows.
+func QuestionRequired(title string) string { return In(i18n.Locale()).QuestionRequired(title) }
+
+// QuestionRequired says "{title} (required)"
+// in the language of msgs.
+func (msgs Messages) QuestionRequired(title string) string {
+	return Catalog.Format(msgs.locale, "questionRequired", map[string]any{"title": title})
+}
+
+// QuestionInvalid says "Enter a value that meets this field’s requirements."
+// in the language the app shows.
+func QuestionInvalid() string { return In(i18n.Locale()).QuestionInvalid() }
+
+// QuestionInvalid says "Enter a value that meets this field’s requirements."
+// in the language of msgs.
+func (msgs Messages) QuestionInvalid() string {
+	return Catalog.Format(msgs.locale, "questionInvalid", nil)
+}
+
+// QuestionNumberInput says "Enter a number"
+// in the language the app shows.
+func QuestionNumberInput() string { return In(i18n.Locale()).QuestionNumberInput() }
+
+// QuestionNumberInput says "Enter a number"
+// in the language of msgs.
+func (msgs Messages) QuestionNumberInput() string {
+	return Catalog.Format(msgs.locale, "questionNumberInput", nil)
+}
+
+// QuestionUnset says "No value selected"
+// in the language the app shows.
+func QuestionUnset() string { return In(i18n.Locale()).QuestionUnset() }
+
+// QuestionUnset says "No value selected"
+// in the language of msgs.
+func (msgs Messages) QuestionUnset() string {
+	return Catalog.Format(msgs.locale, "questionUnset", nil)
+}
+
+// QuestionClear says "Clear"
+// in the language the app shows.
+func QuestionClear() string { return In(i18n.Locale()).QuestionClear() }
+
+// QuestionClear says "Clear"
+// in the language of msgs.
+func (msgs Messages) QuestionClear() string {
+	return Catalog.Format(msgs.locale, "questionClear", nil)
+}
+
+// QuestionClearLabel says "Clear card {card}, question {question}"
+// in the language the app shows.
+func QuestionClearLabel(card int, question int) string {
+	return In(i18n.Locale()).QuestionClearLabel(card, question)
+}
+
+// QuestionClearLabel says "Clear card {card}, question {question}"
+// in the language of msgs.
+func (msgs Messages) QuestionClearLabel(card int, question int) string {
+	return Catalog.Format(msgs.locale, "questionClearLabel", map[string]any{"card": card, "question": question})
 }
 
 // QuestionInputLabel says "Answer field for card {card}, question {question}"

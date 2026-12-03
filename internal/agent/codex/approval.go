@@ -14,6 +14,8 @@ type ask struct {
 	method string
 	// amendment is the execpolicy rule Codex proposed, for "always".
 	amendment []string
+	form      bool
+	questions []agent.Question
 }
 
 type askParams struct {
@@ -24,8 +26,9 @@ type askParams struct {
 	Amendment []string `json:"proposedExecpolicyAmendment"`
 	GrantRoot string   `json:"grantRoot"`
 	// mcpServer/elicitation/request
-	ServerName string `json:"serverName"`
-	Message    string `json:"message"`
+	ServerName      string          `json:"serverName"`
+	Message         string          `json:"message"`
+	RequestedSchema json.RawMessage `json:"requestedSchema"`
 }
 
 // Methods of the app-server's approval requests.
@@ -80,8 +83,16 @@ func (t *thread) approval(id, method string, params json.RawMessage) (agent.Appr
 	case askElicitation:
 		a.Action, a.Tool = agent.ActionMCP, p.ServerName
 		a.Reason = p.Message
-		a.Input = params
-		a.Options = []agent.ApprovalOption{once, deny, stop}
+		if len(p.RequestedSchema) > 0 && string(p.RequestedSchema) != "null" {
+			k.form = true
+			a.Action = agent.ActionQuestion
+			a.Input = p.RequestedSchema
+			deny.NoNote = true
+			a.Options = []agent.ApprovalOption{deny}
+		} else {
+			a.Input = params
+			a.Options = []agent.ApprovalOption{once, deny, stop}
+		}
 	default:
 		return agent.ApprovalRequested{}, ask{}, false
 	}
@@ -92,8 +103,12 @@ func (t *thread) approval(id, method string, params json.RawMessage) (agent.Appr
 func (k ask) result(optionID string) (any, error) {
 	if k.method == askElicitation {
 		switch optionID {
-		case "accept", "decline", "cancel":
-			return map[string]any{"action": optionID}, nil
+		case "decline", "cancel":
+			return agent.ElicitationResult{Action: optionID}, nil
+		case "accept":
+			if !k.form {
+				return agent.ElicitationResult{Action: optionID}, nil
+			}
 		}
 		return nil, errors.New("no such option: " + optionID)
 	}

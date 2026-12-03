@@ -15,21 +15,50 @@ import (
 )
 
 func TestQuestionCardSubmitsAndLeavesComposer(t *testing.T) {
+	request := agent.ApprovalRequested{
+		ID: "ask", ToolID: "never", Action: agent.ActionQuestion,
+		Options: []agent.ApprovalOption{{ID: "deny", Kind: agent.Deny, NoNote: true}},
+		Questions: []agent.Question{
+			{Key: "color", Header: "Color", Text: "Which color?", Other: true, Options: []agent.QuestionOption{
+				{Value: "red", Label: "Red"}, {Value: "blue", Label: "Blue", Description: "Like the sea"},
+			}},
+			{Key: "pets", Header: "Pets", Text: "Which pets?", Other: true, Multi: true, Options: []agent.QuestionOption{
+				{Value: "cat", Label: "Cat"}, {Value: "fish", Label: "Fish"},
+			}},
+		},
+	}
+	tt, decisions, status := questionTester(t, request)
+	if !tt.HasText("Which color?") || !tt.HasText("Like the sea") || tt.HasText(locales.OptionAllowOnce()) || tt.HasText(locales.OptionDenyStop()) {
+		t.Fatalf("wrong question card contents: %q", tt.Texts())
+	}
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("%v; the window shows %q", err, tt.Texts())
+		}
+	}
+	click(locales.QuestionChoiceLabel(1, 1, 1, "Red"))
+	click(locales.QuestionChoiceLabel(1, 1, 2, "Blue"))
+	click(locales.QuestionChoiceLabel(1, 2, 1, "Cat"))
+	click(locales.QuestionChoiceLabel(1, 2, 2, "Fish"))
+	click(locales.QuestionOtherLabel(1, 2))
+	click(locales.QuestionInputLabel(1, 2))
+	tt.Type("Kiwi")
+	click(locales.QuestionSubmitLabel(1))
+	want := map[string][]string{"color": {"blue"}, "pets": {"cat", "fish", "Kiwi"}}
+	checkQuestionDecision(t, decisions, want)
+	tt.Frame()
+	if !status().Running || tt.HasText("Which color?") || tt.HasText(locales.QuestionAnswered()) {
+		t.Errorf("the question should leave the composer while the turn continues: %q", tt.Texts())
+	}
+}
+
+func questionTester(t *testing.T, request agent.ApprovalRequested) (*ui.Tester, <-chan fake.Decision, func() workbench.Status) {
+	t.Helper()
 	decisions := make(chan fake.Decision, 1)
 	var f *fake.Agent
 	f = fake.New(func(ctx context.Context, _ agent.StartOptions, _ agent.Turn, emit func(agent.Event)) {
-		emit(agent.ApprovalRequested{
-			ID: "ask", ToolID: "never", Action: agent.ActionQuestion,
-			Options: []agent.ApprovalOption{{ID: "deny", Kind: agent.Deny, NoNote: true}},
-			Questions: []agent.Question{
-				{Key: "color", Header: "Color", Text: "Which color?", Other: true, Options: []agent.QuestionOption{
-					{Value: "red", Label: "Red"}, {Value: "blue", Label: "Blue", Description: "Like the sea"},
-				}},
-				{Key: "pets", Header: "Pets", Text: "Which pets?", Other: true, Multi: true, Options: []agent.QuestionOption{
-					{Value: "cat", Label: "Cat"}, {Value: "fish", Label: "Fish"},
-				}},
-			},
-		})
+		emit(request)
 		select {
 		case d := <-f.Decisions():
 			decisions <- d
@@ -42,7 +71,7 @@ func TestQuestionCardSubmitsAndLeavesComposer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer wb.Close()
+	t.Cleanup(func() { wb.Close() })
 	changes := make(chan struct{}, 1024)
 	wb.Subscribe(func(workbench.Change) { changes <- struct{}{} })
 	ws, _ := wb.AddWorkspace(t.TempDir())
@@ -63,34 +92,17 @@ func TestQuestionCardSubmitsAndLeavesComposer(t *testing.T) {
 		tt.Frame()
 		tt.Advance(time.Second)
 	}
-	if !tt.HasText("Which color?") || !tt.HasText("Like the sea") || tt.HasText(locales.OptionAllowOnce()) || tt.HasText(locales.OptionDenyStop()) {
-		t.Fatalf("wrong question card contents: %q", tt.Texts())
-	}
-	click := func(label string) {
-		t.Helper()
-		if err := tt.Click(label); err != nil {
-			t.Fatalf("%v; the window shows %q", err, tt.Texts())
-		}
-	}
-	click(locales.QuestionChoiceLabel(1, 1, 1, "Red"))
-	click(locales.QuestionChoiceLabel(1, 1, 2, "Blue"))
-	click(locales.QuestionChoiceLabel(1, 2, 1, "Cat"))
-	click(locales.QuestionChoiceLabel(1, 2, 2, "Fish"))
-	click(locales.QuestionOtherLabel(1, 2))
-	click(locales.QuestionInputLabel(1, 2))
-	tt.Type("Kiwi")
-	click(locales.QuestionSubmitLabel(1))
+	return tt, decisions, func() workbench.Status { return wb.Status(s.ID) }
+}
+
+func checkQuestionDecision(t *testing.T, decisions <-chan fake.Decision, want map[string][]string) {
+	t.Helper()
 	select {
 	case got := <-decisions:
-		want := map[string][]string{"color": {"blue"}, "pets": {"cat", "fish", "Kiwi"}}
 		if got.ID != "ask" || !reflect.DeepEqual(got.Answers, want) {
 			t.Fatalf("decision = %+v, want %v", got, want)
 		}
 	case <-time.After(10 * time.Second):
-		t.Fatalf("the answers were not submitted; the window shows %q", tt.Texts())
-	}
-	tt.Frame()
-	if !wb.Status(s.ID).Running || tt.HasText("Which color?") || tt.HasText(locales.QuestionAnswered()) {
-		t.Errorf("the question should leave the composer while the turn continues: %q", tt.Texts())
+		t.Fatal("the answers were not submitted")
 	}
 }

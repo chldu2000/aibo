@@ -434,6 +434,12 @@ type Question struct {
 	Multi   bool
 	Other   bool
 	Secret  bool
+	// Field describes a schema-backed question. A nil Field keeps the
+	// required, string-based answers used by conversational questions.
+	Field *QuestionField
+	// Custom is a schema property rendered as the choice's Other input.
+	// Its answer has its own key, separate from the choice values.
+	Custom *Question
 }
 
 // QuestionOption separates the answer sent to the Agent from its display.
