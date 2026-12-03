@@ -112,7 +112,7 @@ type Shell struct {
 	settings        settingsUI
 	agentChangeBusy bool
 	// level is the approval control's popover.
-	// modes are the permission modes each Agent told; modeMenu the
+	// modes are the modes each Agent told; modeMenu the
 	// composer's popover of them.
 	modes    map[agent.Kind]*modes
 	modeMenu modeState

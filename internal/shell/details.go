@@ -432,7 +432,7 @@ func hairline(c *ui.Context) ui.Element {
 	return ui.Box(c).Height(1).Background(veil(c, 0.07))
 }
 
-// detailsMode chooses the permission mode, among those that can be, a
+// detailsMode chooses the mode, among those that can be, a
 // dangerous one after asking again.
 func (s *Shell) detailsMode(c *ui.Context, x model.Session) {
 	if s.modeConfirm(c, x, &s.detail.confirming) || s.detail.confirming != "" {
@@ -440,7 +440,7 @@ func (s *Shell) detailsMode(c *ui.Context, x model.Session) {
 	}
 	cur := s.modeOf(x)
 	var names []string
-	byName := map[string]agent.PermissionMode{}
+	byName := map[string]agent.Mode{}
 	for _, m := range s.modesOf(x.Agent) {
 		if m.Unavailable == "" {
 			names = append(names, m.Name)

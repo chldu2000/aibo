@@ -672,11 +672,11 @@ func (msgs Messages) ErrPickModel() string {
 	return Catalog.Format(msgs.locale, "errPickModel", nil)
 }
 
-// ErrPickMode says "Choose the permission mode in the composer’s menu."
+// ErrPickMode says "Choose the mode in the composer’s menu."
 // in the language the app shows.
 func ErrPickMode() string { return In(i18n.Locale()).ErrPickMode() }
 
-// ErrPickMode says "Choose the permission mode in the composer’s menu."
+// ErrPickMode says "Choose the mode in the composer’s menu."
 // in the language of msgs.
 func (msgs Messages) ErrPickMode() string {
 	return Catalog.Format(msgs.locale, "errPickMode", nil)
@@ -842,11 +842,11 @@ func (msgs Messages) ErrNoSuchApproval() string {
 	return Catalog.Format(msgs.locale, "errNoSuchApproval", nil)
 }
 
-// ErrNoSuchMode says "This Agent has no such permission mode."
+// ErrNoSuchMode says "This Agent has no such mode."
 // in the language the app shows.
 func ErrNoSuchMode() string { return In(i18n.Locale()).ErrNoSuchMode() }
 
-// ErrNoSuchMode says "This Agent has no such permission mode."
+// ErrNoSuchMode says "This Agent has no such mode."
 // in the language of msgs.
 func (msgs Messages) ErrNoSuchMode() string {
 	return Catalog.Format(msgs.locale, "errNoSuchMode", nil)
@@ -2786,11 +2786,11 @@ func (msgs Messages) Moving() string {
 	return Catalog.Format(msgs.locale, "moving", nil)
 }
 
-// DefaultModes says "Default permission mode for new sessions"
+// DefaultModes says "Default mode for new sessions"
 // in the language the app shows.
 func DefaultModes() string { return In(i18n.Locale()).DefaultModes() }
 
-// DefaultModes says "Default permission mode for new sessions"
+// DefaultModes says "Default mode for new sessions"
 // in the language of msgs.
 func (msgs Messages) DefaultModes() string {
 	return Catalog.Format(msgs.locale, "defaultModes", nil)
@@ -2806,11 +2806,11 @@ func (msgs Messages) DefaultModesExplain() string {
 	return Catalog.Format(msgs.locale, "defaultModesExplain", nil)
 }
 
-// DefaultModeOf says "Default permission mode for new sessions: {agent}"
+// DefaultModeOf says "Default mode for new sessions: {agent}"
 // in the language the app shows.
 func DefaultModeOf(agent string) string { return In(i18n.Locale()).DefaultModeOf(agent) }
 
-// DefaultModeOf says "Default permission mode for new sessions: {agent}"
+// DefaultModeOf says "Default mode for new sessions: {agent}"
 // in the language of msgs.
 func (msgs Messages) DefaultModeOf(agent string) string {
 	return Catalog.Format(msgs.locale, "defaultModeOf", map[string]any{"agent": agent})
@@ -4116,11 +4116,11 @@ func (msgs Messages) ProcessRunning() string {
 	return Catalog.Format(msgs.locale, "processRunning", nil)
 }
 
-// DetailMode says "Permission mode"
+// DetailMode says "Mode"
 // in the language the app shows.
 func DetailMode() string { return In(i18n.Locale()).DetailMode() }
 
-// DetailMode says "Permission mode"
+// DetailMode says "Mode"
 // in the language of msgs.
 func (msgs Messages) DetailMode() string {
 	return Catalog.Format(msgs.locale, "detailMode", nil)
@@ -4186,11 +4186,11 @@ func (msgs Messages) SessionMore() string {
 	return Catalog.Format(msgs.locale, "sessionMore", nil)
 }
 
-// ModeSelect says "Permission mode (choose)"
+// ModeSelect says "Mode (choose)"
 // in the language the app shows.
 func ModeSelect() string { return In(i18n.Locale()).ModeSelect() }
 
-// ModeSelect says "Permission mode (choose)"
+// ModeSelect says "Mode (choose)"
 // in the language of msgs.
 func (msgs Messages) ModeSelect() string {
 	return Catalog.Format(msgs.locale, "modeSelect", nil)
@@ -4206,11 +4206,11 @@ func (msgs Messages) DefaultMode() string {
 	return Catalog.Format(msgs.locale, "defaultMode", nil)
 }
 
-// ModeTip says "Permission mode: click to change"
+// ModeTip says "Mode: click to change"
 // in the language the app shows.
 func ModeTip() string { return In(i18n.Locale()).ModeTip() }
 
-// ModeTip says "Permission mode: click to change"
+// ModeTip says "Mode: click to change"
 // in the language of msgs.
 func (msgs Messages) ModeTip() string {
 	return Catalog.Format(msgs.locale, "modeTip", nil)
@@ -4228,11 +4228,11 @@ func (msgs Messages) ModeDangerTip(mode string, description string) string {
 	return Catalog.Format(msgs.locale, "modeDangerTip", map[string]any{"mode": mode, "description": description})
 }
 
-// ModeLabel says "Permission mode: {mode}"
+// ModeLabel says "Mode: {mode}"
 // in the language the app shows.
 func ModeLabel(mode string) string { return In(i18n.Locale()).ModeLabel(mode) }
 
-// ModeLabel says "Permission mode: {mode}"
+// ModeLabel says "Mode: {mode}"
 // in the language of msgs.
 func (msgs Messages) ModeLabel(mode string) string {
 	return Catalog.Format(msgs.locale, "modeLabel", map[string]any{"mode": mode})
@@ -4248,11 +4248,11 @@ func (msgs Messages) RulesCount(count int) string {
 	return Catalog.Format(msgs.locale, "rulesCount", map[string]any{"count": count})
 }
 
-// ModesOf says "{agent}'s permission modes"
+// ModesOf says "{agent}'s modes"
 // in the language the app shows.
 func ModesOf(agent string) string { return In(i18n.Locale()).ModesOf(agent) }
 
-// ModesOf says "{agent}'s permission modes"
+// ModesOf says "{agent}'s modes"
 // in the language of msgs.
 func (msgs Messages) ModesOf(agent string) string {
 	return Catalog.Format(msgs.locale, "modesOf", map[string]any{"agent": agent})
@@ -4330,11 +4330,11 @@ func (msgs Messages) ModeSwitch(mode string) string {
 	return Catalog.Format(msgs.locale, "modeSwitch", map[string]any{"mode": mode})
 }
 
-// ModeFailed says "Changing the permission mode failed"
+// ModeFailed says "Changing the mode failed"
 // in the language the app shows.
 func ModeFailed() string { return In(i18n.Locale()).ModeFailed() }
 
-// ModeFailed says "Changing the permission mode failed"
+// ModeFailed says "Changing the mode failed"
 // in the language of msgs.
 func (msgs Messages) ModeFailed() string {
 	return Catalog.Format(msgs.locale, "modeFailed", nil)

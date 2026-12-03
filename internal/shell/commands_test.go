@@ -232,7 +232,7 @@ func TestCommandTimeline(t *testing.T) {
 	frame()
 	tt.Key(0, ui.KeyEnter)
 	frame()
-	if !tt.HasText("假 Agent 的权限模式") {
+	if !tt.HasText("假 Agent 的模式") {
 		t.Errorf("no mode menu: %q", tt.Texts())
 	}
 	if _, ok := tt.Find("移除命令 /permissions"); ok {

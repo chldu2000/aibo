@@ -96,7 +96,7 @@ func (s *session) SetModel(_ context.Context, model, effort string) error {
 // with turn/start, and reports them (thread/settings/updated).
 func (s *session) SetMode(_ context.Context, mode string) error {
 	if _, ok := presetOf(mode); !ok {
-		return fmt.Errorf("no such permission mode: %s", mode)
+		return fmt.Errorf("no such mode: %s", mode)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

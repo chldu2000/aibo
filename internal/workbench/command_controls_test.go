@@ -57,7 +57,7 @@ func TestCommandsByControls(t *testing.T) {
 	if err := invoke(b, s.ID, "permissions", "Edits"); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-b.fake.Modes(); got != fake.ModeEdits {
+	if got := <-b.fake.ModeChanges(); got != fake.ModeEdits {
 		t.Errorf("mode = %q", got)
 	}
 	if err := invoke(b, s.ID, "permissions", "auto"); err != nil {

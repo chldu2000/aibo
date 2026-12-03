@@ -11,7 +11,7 @@ import (
 // Settings are the user's settings that the workbench keeps with its
 // data.
 type Settings struct {
-	// DefaultModes are the permission modes of new sessions, by Agent;
+	// DefaultModes are the modes of new sessions, by Agent;
 	// none is the one the Agent marks Default.
 	DefaultModes map[agent.Kind]string `json:",omitempty"`
 	// DefaultLevel is the approval level settings saved before ADR 0003
@@ -70,7 +70,7 @@ func (w *Workbench) SetSettings(s Settings) error {
 	return nil
 }
 
-// legacyModes are the permission modes the approval levels before ADR
+// legacyModes are the modes the approval levels before ADR
 // 0003 were, by Agent, as the store's migration has them too.
 var legacyModes = map[string]map[agent.Kind]string{
 	"ask":   {"claude": "default", "codex": "ask-for-approval"},
@@ -79,7 +79,7 @@ var legacyModes = map[string]map[agent.Kind]string{
 }
 
 // upgrade turns the approval level of settings saved before ADR 0003
-// into permission modes.
+// into modes.
 func (s *Settings) upgrade() {
 	if s.DefaultLevel == "" {
 		return

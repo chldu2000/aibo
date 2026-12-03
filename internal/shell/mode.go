@@ -10,18 +10,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// modes are the permission modes an Agent told.
+// modes are the modes an Agent told.
 type modes struct {
-	list    []agent.PermissionMode
+	list    []agent.Mode
 	loading bool
 	// version is the workbench's ListsVersion they were read at.
 	version int
 }
 
-// modesOf are an Agent's permission modes, loading them the first time;
+// modesOf are an Agent's modes, loading them the first time;
 // none while they load, or when it does not tell. They load again when the
 // Agent says they changed.
-func (s *Shell) modesOf(kind agent.Kind) []agent.PermissionMode {
+func (s *Shell) modesOf(kind agent.Kind) []agent.Mode {
 	if s.modes == nil {
 		s.modes = map[agent.Kind]*modes{}
 	}
@@ -35,7 +35,7 @@ func (s *Shell) modesOf(kind agent.Kind) []agent.PermissionMode {
 	}
 	s.modes[kind] = m
 	go func() {
-		list, err := s.wb.PermissionModes(context.Background(), kind)
+		list, err := s.wb.Modes(context.Background(), kind)
 		s.later(func() {
 			m.loading = false
 			if err == nil {
@@ -46,11 +46,11 @@ func (s *Shell) modesOf(kind agent.Kind) []agent.PermissionMode {
 	return m.list
 }
 
-// modeOf is the session's permission mode as far as known: the one chosen,
+// modeOf is the session's mode as far as known: the one chosen,
 // else the one the Agent says it is in, else its default. Its name is the
 // ID when the Agent's list does not have it, "Default mode" when none is
 // known.
-func (s *Shell) modeOf(x model.Session) agent.PermissionMode {
+func (s *Shell) modeOf(x model.Session) agent.Mode {
 	id := x.Mode
 	if id == "" {
 		id = s.wb.Status(x.ID).Mode
@@ -62,19 +62,19 @@ func (s *Shell) modeOf(x model.Session) agent.PermissionMode {
 		}
 	}
 	if id == "" {
-		return agent.PermissionMode{Name: locales.DefaultMode()}
+		return agent.Mode{Name: locales.DefaultMode()}
 	}
-	return agent.PermissionMode{ID: id, Name: id}
+	return agent.Mode{ID: id, Name: id}
 }
 
-// modeState is the composer's permission mode popover.
+// modeState is the composer's mode popover.
 type modeState struct {
 	open bool
 	// confirming is a dangerous mode waiting for a second click.
 	confirming string
 }
 
-// modeControl is the composer's permission mode: the session's, which a
+// modeControl is the composer's mode: the session's, which a
 // click opens to change, with the rules allowed for the session.
 func (s *Shell) modeControl(c *ui.Context, x model.Session) {
 	t := c.Theme()
@@ -152,7 +152,7 @@ func (s *Shell) modeControl(c *ui.Context, x model.Session) {
 
 // modeRow is a mode to choose, under the Agent's own name, grayed with
 // why when it cannot be chosen; it reports a click on one that can.
-func (s *Shell) modeRow(c *ui.Context, kind agent.Kind, m agent.PermissionMode, current bool) bool {
+func (s *Shell) modeRow(c *ui.Context, kind agent.Kind, m agent.Mode, current bool) bool {
 	t := c.Theme()
 	children := func() {
 		symbol := "circle"
@@ -190,7 +190,7 @@ func (s *Shell) modeConfirm(c *ui.Context, x model.Session, confirming *string) 
 		return false
 	}
 	t := c.Theme()
-	m := agent.PermissionMode{ID: *confirming, Name: *confirming}
+	m := agent.Mode{ID: *confirming, Name: *confirming}
 	for _, l := range s.modesOf(x.Agent) {
 		if l.ID == *confirming {
 			m = l
@@ -263,7 +263,7 @@ func grantText(g agent.Grant) string {
 	return strings.TrimSpace(string(g.Kind) + " " + items)
 }
 
-// modeTexts word the permission modes of the Agents aibo knows, by kind
+// modeTexts word the modes of the Agents aibo knows, by kind
 // and ID; another's says what its adapter does, in English.
 var modeTexts = map[agent.Kind]map[string]func() string{
 	"claude": {
@@ -282,16 +282,16 @@ var modeTexts = map[agent.Kind]map[string]func() string{
 	},
 }
 
-// modeDescription says what a permission mode does.
-func modeDescription(kind agent.Kind, m agent.PermissionMode) string {
+// modeDescription says what a mode does.
+func modeDescription(kind agent.Kind, m agent.Mode) string {
 	if say, ok := modeTexts[kind][m.ID]; ok {
 		return say()
 	}
 	return m.Description
 }
 
-// modeUnavailable says why a permission mode cannot be chosen.
-func modeUnavailable(kind agent.Kind, m agent.PermissionMode) string {
+// modeUnavailable says why a mode cannot be chosen.
+func modeUnavailable(kind agent.Kind, m agent.Mode) string {
 	if kind == "codex" && m.ID == "approve-for-me" {
 		return locales.CodexReviewerOff()
 	}

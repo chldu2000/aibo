@@ -73,7 +73,7 @@ var (
 	ErrNoSuchReference  = errors.New("no such reference")
 	ErrBadRange         = errors.New("the reference's range is not valid")
 	ErrNoSuchApproval   = errors.New("the approval request was answered, or does not exist")
-	ErrNoSuchMode       = errors.New("the Agent has no such permission mode")
+	ErrNoSuchMode       = errors.New("the Agent has no such mode")
 	ErrNoSuchRule       = errors.New("no such rule")
 	errWorkbenchClosing = errors.New("the workbench is closing")
 )
@@ -132,7 +132,7 @@ type Status struct {
 	// reach its model, and why, until it gets on.
 	Retrying *agent.Retrying
 	// Model and Effort are what the Agent last said it uses
-	// (agent.SettingsReported), Mode the permission mode it last said it
+	// (agent.SettingsReported), Mode the mode it last said it
 	// is in (agent.ModeReported); empty until it says.
 	Model, Effort, Mode string
 	// Unread is set when the session ended a turn or asked for approval
@@ -219,7 +219,7 @@ type session struct {
 	since    time.Time
 	retrying *agent.Retrying
 	// reported is the model and the effort the Agent last said it uses;
-	// reportedMode the permission mode.
+	// reportedMode the mode.
 	reported     agent.SettingsReported
 	reportedMode string
 	// lastActive is when the session last did something, for idle

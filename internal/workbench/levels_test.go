@@ -11,10 +11,10 @@ import (
 	"github.com/chldu2000/aibo/internal/workbench"
 )
 
-// A session's permission mode is one of its Agent's own: none at first,
+// A session's mode is one of its Agent's own: none at first,
 // the Agent's default, which it reports; set before it starts or while it
 // runs; changed by the Agent itself; kept after a restart.
-func TestPermissionMode(t *testing.T) {
+func TestMode(t *testing.T) {
 	dir := t.TempDir()
 	sc := newScript()
 	b := open(t, dir, sc.respond)
@@ -47,7 +47,7 @@ func TestPermissionMode(t *testing.T) {
 	if err := b.SetMode(s.ID, fake.ModeAuto); err != nil {
 		t.Fatal(err)
 	}
-	if m := <-b.fake.Modes(); m != fake.ModeAuto {
+	if m := <-b.fake.ModeChanges(); m != fake.ModeAuto {
 		t.Errorf("the session got %q", m)
 	}
 	// The Agent changes it itself, as Claude Code leaving plan mode.

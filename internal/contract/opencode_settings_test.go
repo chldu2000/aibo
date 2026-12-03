@@ -134,7 +134,7 @@ func TestContractOpenCodeLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modes, err := a.(agent.ModeLister).PermissionModes(t.Context())
+	modes, err := a.(agent.ModeLister).Modes(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

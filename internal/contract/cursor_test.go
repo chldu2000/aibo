@@ -149,7 +149,7 @@ func TestContractCursorSettings(t *testing.T) {
 			t.Errorf("a parameterized model value %q: the picker was not asked for", x.ID)
 		}
 	}
-	modes, err := a.PermissionModes(t.Context())
+	modes, err := a.Modes(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

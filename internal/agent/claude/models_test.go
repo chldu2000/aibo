@@ -119,7 +119,7 @@ func TestPlanMode(t *testing.T) {
 
 // Claude Code's modes: "manual" is not one, only another name of default.
 func TestModes(t *testing.T) {
-	ms, _ := New("claude").PermissionModes(context.Background())
+	ms, _ := New("claude").Modes(context.Background())
 	var ids []string
 	for _, m := range ms {
 		ids = append(ids, m.ID)

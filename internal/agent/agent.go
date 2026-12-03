@@ -114,7 +114,7 @@ type StartOptions struct {
 	// MCP is the workbench's MCP server, which the Agent must be given
 	// (as the server named "aibo") so that it can read its references.
 	MCP *MCPServer
-	// Mode is the session's permission mode (PermissionMode.ID); empty
+	// Mode is the session's mode (Mode.ID); empty
 	// is the one marked Default.
 	Mode string
 	// Rules are what the user allowed for the session, from earlier
@@ -142,9 +142,8 @@ type CompactionSupport interface {
 	SupportsCompaction() bool
 }
 
-// PermissionMode is one of an Agent's own permission modes: how much it
-// does without asking, under the Agent's own name (ADR 0003).
-type PermissionMode struct {
+// Mode is one of the session modes defined by an Agent (ADR 0012).
+type Mode struct {
 	// ID is the adapter's own, as StartOptions.Mode and SetMode take it.
 	ID string
 	// Name is as the Agent shows it. Description, in English, says what
@@ -162,7 +161,7 @@ type PermissionMode struct {
 	Unavailable string
 }
 
-// Risk is how much a permission mode lets the Agent do unasked.
+// Risk is how much a mode lets the Agent do unasked.
 type Risk int
 
 const (
@@ -174,13 +173,13 @@ const (
 	Danger
 )
 
-// ModeLister is an Agent that tells its permission modes, in the order
+// ModeLister is an Agent that tells its modes, in the order
 // the Agent shows them.
 type ModeLister interface {
-	PermissionModes(ctx context.Context) ([]PermissionMode, error)
+	Modes(ctx context.Context) ([]Mode, error)
 }
 
-// ListsChanger is an Agent whose models or permission modes can change
+// ListsChanger is an Agent whose models or modes can change
 // as it runs, as an ACP Agent learns them from its sessions: after
 // changed, the workbench reads them again.
 type ListsChanger interface {
@@ -243,7 +242,7 @@ type Session interface {
 	// Compact compacts the Agent's context, as a turn of its own, which
 	// reports Compacted and ends with TurnEnded.
 	Compact(ctx context.Context) error
-	// SetMode changes the permission mode, for the requests to come. The
+	// SetMode changes the mode, for the requests to come. The
 	// Agent then reports it (ModeReported), as it does when it changes
 	// its mode itself.
 	SetMode(ctx context.Context, mode string) error
@@ -298,8 +297,8 @@ func (f FileMention) Name() string {
 // Event is one thing a native session reports.
 type Event interface{ isEvent() }
 
-// ModeReported is the permission mode the Agent says it is in
-// (PermissionMode.ID): as it starts, after SetMode, and when it changes
+// ModeReported is the mode the Agent says it is in
+// (Mode.ID): as it starts, after SetMode, and when it changes
 // mode itself, as Claude Code leaving plan mode once its plan is
 // approved.
 type ModeReported struct {

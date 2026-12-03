@@ -122,19 +122,19 @@ type Decision struct {
 // wait on.
 func (a *Agent) Decisions() <-chan Decision { return a.decisions }
 
-// Modes delivers the permission modes set on running sessions.
-func (a *Agent) Modes() <-chan string { return a.modes }
+// ModeChanges delivers the modes set on running sessions.
+func (a *Agent) ModeChanges() <-chan string { return a.modes }
 
-// The fake's permission modes; ModeAsk is its default.
+// The fake's modes; ModeAsk is its default.
 const (
 	ModeAsk   = "ask"
 	ModeEdits = "edits"
 	ModeAuto  = "auto"
 )
 
-// PermissionModes are the fake's: one of each risk.
-func (a *Agent) PermissionModes(context.Context) ([]agent.PermissionMode, error) {
-	return []agent.PermissionMode{
+// Modes are the fake's: one of each risk.
+func (a *Agent) Modes(context.Context) ([]agent.Mode, error) {
+	return []agent.Mode{
 		{ID: ModeAsk, Name: "Ask", Description: "问过再做", Risk: agent.Safe, Default: true},
 		{ID: ModeEdits, Name: "Edits", Description: "改文件不问", Risk: agent.Caution},
 		{ID: ModeAuto, Name: "Auto", Description: "什么都不问", Risk: agent.Danger},
@@ -322,7 +322,7 @@ func (s *session) Compact(ctx context.Context) error {
 // tell them apart; the default answer reports Compacted.
 const CompactTurn = "\x00compact"
 
-// SetMode records the mode, which Modes delivers, and reports it.
+// SetMode records the mode, which ModeChanges delivers, and reports it.
 func (s *session) SetMode(_ context.Context, mode string) error {
 	s.mu.Lock()
 	s.opts.Mode = mode

@@ -12,20 +12,20 @@ import (
 
 // preset is what one of /permissions' presets sets.
 type preset struct {
-	mode                      agent.PermissionMode
+	mode                      agent.Mode
 	sandbox, policy, reviewer string
 }
 
 // presets are Codex's /permissions, in its order (research/11): Ask for
 // approval is what aibo always set before ADR 0003, its default.
 var presets = []preset{
-	{agent.PermissionMode{ID: "read-only", Name: "Read only", Description: "Read only: changes no files, and asks to", Risk: agent.Safe, ReadOnly: true},
+	{agent.Mode{ID: "read-only", Name: "Read only", Description: "Read only: changes no files, and asks to", Risk: agent.Safe, ReadOnly: true},
 		"read-only", "on-request", "user"},
-	{agent.PermissionMode{ID: "ask-for-approval", Name: "Ask for approval", Description: "Changes and commands in the workspace go unasked; asks outside it, and for the network", Risk: agent.Safe, Default: true},
+	{agent.Mode{ID: "ask-for-approval", Name: "Ask for approval", Description: "Changes and commands in the workspace go unasked; asks outside it, and for the network", Risk: agent.Safe, Default: true},
 		"workspace-write", "on-request", "user"},
-	{agent.PermissionMode{ID: "approve-for-me", Name: "Approve for me", Description: "A model approves what would be asked", Risk: agent.Caution},
+	{agent.Mode{ID: "approve-for-me", Name: "Approve for me", Description: "A model approves what would be asked", Risk: agent.Caution},
 		"workspace-write", "on-request", "auto_review"},
-	{agent.PermissionMode{ID: "full-access", Name: "Full access", Description: "Asks for nothing, outside the workspace too", Risk: agent.Danger},
+	{agent.Mode{ID: "full-access", Name: "Full access", Description: "Asks for nothing, outside the workspace too", Risk: agent.Danger},
 		"danger-full-access", "never", "user"},
 }
 
@@ -59,10 +59,10 @@ func modeOf(policy, reviewer, sandboxType string) string {
 // reviewerFlag is the feature Approve for me needs.
 const reviewerFlag = "guardian_approval"
 
-// PermissionModes are Codex's presets; Approve for me is unavailable
+// Modes are Codex's presets; Approve for me is unavailable
 // while its feature is off.
-func (a *Agent) PermissionModes(ctx context.Context) ([]agent.PermissionMode, error) {
-	var out []agent.PermissionMode
+func (a *Agent) Modes(ctx context.Context) ([]agent.Mode, error) {
+	var out []agent.Mode
 	for _, p := range presets {
 		out = append(out, p.mode)
 	}

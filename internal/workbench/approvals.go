@@ -169,7 +169,7 @@ func (w *Workbench) remember(id string, s *session, rules []agent.Rule) {
 	}
 }
 
-// SetMode sets a session's permission mode, one of its Agent's own, from
+// SetMode sets a session's mode, one of its Agent's own, from
 // its next request on; empty is the one the Agent marks Default.
 func (w *Workbench) SetMode(sessionID, mode string) error {
 	w.mu.Lock()
@@ -201,10 +201,10 @@ func (w *Workbench) SetMode(sessionID, mode string) error {
 	return nil
 }
 
-// PermissionModes returns an Agent's permission modes, if it tells.
-func (w *Workbench) PermissionModes(ctx context.Context, kind agent.Kind) ([]agent.PermissionMode, error) {
+// Modes returns an Agent's modes, if it tells.
+func (w *Workbench) Modes(ctx context.Context, kind agent.Kind) ([]agent.Mode, error) {
 	if l, ok := w.agent(kind).(agent.ModeLister); ok {
-		return l.PermissionModes(ctx)
+		return l.Modes(ctx)
 	}
 	return nil, nil
 }
@@ -216,7 +216,7 @@ func (w *Workbench) hasMode(kind agent.Kind, mode string) bool {
 	if !ok {
 		return true
 	}
-	modes, err := l.PermissionModes(context.Background())
+	modes, err := l.Modes(context.Background())
 	if err != nil {
 		return true // the Agent will say
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/chldu2000/aibo/internal/agent"
 )
 
-// The models, reasoning efforts and permission modes an ACP Agent offers.
+// The models, reasoning efforts and modes an ACP Agent offers.
 // ACP tells them only within a session, and the efforts only for the model
 // a session is on, so the Agent learns them: from a probe session, walked
 // through every model and then deleted, when the Agent can delete
@@ -30,7 +30,7 @@ type catalog struct {
 	mu          sync.Mutex
 	known       bool
 	models      []agent.Model
-	modes       []agent.PermissionMode
+	modes       []agent.Mode
 	defaultMode string
 	// probe is closed when the probe ends; nil before one starts, and
 	// again after one failed, for the next to try.
@@ -93,11 +93,11 @@ func (a *Agent) Models(ctx context.Context) ([]agent.Model, error) {
 	return out, nil
 }
 
-// PermissionModes are the Agent's session modes. ACP tells no risk: the
+// Modes are the Agent's session modes. ACP tells no risk: the
 // configuration's tags do (SetModeTags), and a mode without one is
 // Caution, not read-only. Default is the one the tags name, else the mode
 // of a new session.
-func (a *Agent) PermissionModes(ctx context.Context) ([]agent.PermissionMode, error) {
+func (a *Agent) Modes(ctx context.Context) ([]agent.Mode, error) {
 	if err := a.ready(ctx); err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (a *Agent) PermissionModes(ctx context.Context) ([]agent.PermissionMode, er
 	defer a.lists.mu.Unlock()
 	out := slices.Clone(a.lists.modes)
 	def := a.lists.defaultMode
-	if d := a.lists.configuredDefault(); d != "" && slices.ContainsFunc(out, func(m agent.PermissionMode) bool { return m.ID == d }) {
+	if d := a.lists.configuredDefault(); d != "" && slices.ContainsFunc(out, func(m agent.Mode) bool { return m.ID == d }) {
 		def = d
 	}
 	for i := range out {
@@ -357,7 +357,7 @@ func (a *Agent) record(opts []configOption, modes *legacyModes, fresh, notify bo
 	before := struct {
 		known       bool
 		models      []agent.Model
-		modes       []agent.PermissionMode
+		modes       []agent.Mode
 		defaultMode string
 	}{c.known, c.models, c.modes, c.defaultMode}
 	if o, ok := option(opts, categoryModel); ok {
@@ -407,7 +407,7 @@ func (a *Agent) record(opts []configOption, modes *legacyModes, fresh, notify bo
 	after := struct {
 		known       bool
 		models      []agent.Model
-		modes       []agent.PermissionMode
+		modes       []agent.Mode
 		defaultMode string
 	}{c.known, c.models, c.modes, c.defaultMode}
 	changed := c.changed
@@ -417,11 +417,11 @@ func (a *Agent) record(opts []configOption, modes *legacyModes, fresh, notify bo
 	}
 }
 
-func mode(id, name, description string) agent.PermissionMode {
+func mode(id, name, description string) agent.Mode {
 	if name == "" {
 		name = id
 	}
-	return agent.PermissionMode{ID: id, Name: name, Description: description, Risk: agent.Caution}
+	return agent.Mode{ID: id, Name: name, Description: description, Risk: agent.Caution}
 }
 
 // ModeTag is what the Agent's configuration says of one of its modes,

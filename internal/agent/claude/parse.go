@@ -97,7 +97,7 @@ type envelope struct {
 	// control_response
 	Response json.RawMessage `json:"response"`
 	// system/init
-	PermissionMode string `json:"permissionMode"`
+	Mode string `json:"permissionMode"`
 	// user: the result of its tool_result, as Claude Code keeps it: for a
 	// file changed, its patch (changes)
 	ToolUseResult json.RawMessage `json:"tool_use_result"`
@@ -158,8 +158,8 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 			out := []agent.Event{agent.NativeSessionStarted{ID: e.SessionID}}
 			// The mode as the turn starts: the Agent may have changed it,
 			// leaving plan mode once its plan was approved.
-			if e.PermissionMode != "" {
-				out = append(out, agent.ModeReported{ID: e.PermissionMode})
+			if e.Mode != "" {
+				out = append(out, agent.ModeReported{ID: e.Mode})
 			}
 			return out
 		}

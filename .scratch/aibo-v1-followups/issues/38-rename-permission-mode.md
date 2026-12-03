@@ -18,11 +18,17 @@
 
 ## 步骤
 
-- [ ] 代码改名，`go build ./...` 通过
-- [ ] locales 改文字，重新生成 catalog
-- [ ] 测试里的文字跟着改
-- [ ] 文档改提法
-- [ ] `scripts/check.sh` 通过；`grep -rn "PermissionMode\|权限模式" internal locales docs` 只剩 ADR 0003 和 0012 里的历史提法
+- [x] 代码改名，`go build ./...` 通过
+- [x] locales 改文字，重新生成 catalog
+- [x] 测试里的文字跟着改
+- [x] 文档改提法
+- [x] `scripts/check.sh` 通过；`grep -rn "PermissionMode\|权限模式" internal locales docs` 只剩 ADR 0003 和 0012 里的历史提法
 - [ ] 打开 aibo 看一眼：输入框的模式菜单、会话详情、设置里的“新会话的默认模式”文字都已改
 
 ## Comments
+
+已按 ADR 0012 将代码标识符、界面文案、测试查找文字和指定文档统一为“模式”，并用 `go tool mygo generate` 重新生成语言目录。Agent 协议、模式值和数据库结构照旧。
+
+构建、格式检查、`go vet`、`staticcheck` 和常规测试通过。竞态测试只有 Windows 的 `TestCancelProbeTree` 失败，在未修改的 `HEAD` 上也复现。术语搜索仅命中 ADR 0003、0012 的历史表述和 Claude Code 命令输出样本（`commands.jsonl` 第 1、2 行）。输入框、会话详情和设置的实机检查留给审阅者。
+
+验收（Claude，2026-12-04）：逐项看过 diff，纯改名：协议字段（`permissionMode`、`set_permission_mode`、`bypassPermissions`）、模式 ID、`approval_level` 都没动；`fake.Agent.Modes()` 通道因与新方法重名改为 `ModeChanges()`，`claude.Modes` 变量改为包内的 `modes`（包外无人引用）。在本机完整跑 `scripts/check.sh`（含 `-race`，用 `build/race-toolchain`）通过，`TestCancelProbeTree` 未复现失败，应是 Codex 沙箱里的现象。界面文字由外壳的 Tester 测试覆盖（“模式：Ask”“新会话的默认模式”、会话详情的“模式”），但没有实机打开 aibo 看过。

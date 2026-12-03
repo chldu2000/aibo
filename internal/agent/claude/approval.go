@@ -211,9 +211,9 @@ func response(r canUseTool, optionID, note string) (map[string]any, error) {
 	return nil, errors.New("no such option: " + optionID)
 }
 
-// Modes are Claude Code's permission modes, in the order Shift+Tab goes
-// through them; "manual" is only another name of "default".
-var Modes = []agent.PermissionMode{
+// modes lists Claude Code's modes in Shift+Tab order.
+// "manual" is only another name of "default".
+var modes = []agent.Mode{
 	{ID: "default", Name: "Manual", Description: "Asks before running commands or changing files", Risk: agent.Safe, Default: true},
 	{ID: "acceptEdits", Name: "Accept edits", Description: "Changes files unasked; asks for the rest", Risk: agent.Caution},
 	{ID: "plan", Name: "Plan", Description: "Read only: makes a plan, and acts once you approve it", Risk: agent.Safe, ReadOnly: true},
@@ -223,7 +223,7 @@ var Modes = []agent.PermissionMode{
 }
 
 func knownMode(id string) bool {
-	for _, m := range Modes {
+	for _, m := range modes {
 		if m.ID == id {
 			return true
 		}
@@ -232,7 +232,7 @@ func knownMode(id string) bool {
 }
 
 // ruleArgs are the command line that applies a session's rules again:
-// rules of tools allowed, directories added, and the permission mode a
+// rules of tools allowed, directories added, and the mode a
 // rule may raise the session's to; empty leaves Claude Code's own.
 func ruleArgs(mode string, rules []agent.Rule) (string, []string, []string) {
 	var allowed, dirs []string

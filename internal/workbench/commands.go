@@ -347,10 +347,10 @@ func (w *Workbench) control(id string, c agent.Command, arg string) error {
 	return nil
 }
 
-// modeNamed is the ID of an Agent's permission mode, by its ID or its
+// modeNamed is the ID of an Agent's mode, by its ID or its
 // name in any case.
 func (w *Workbench) modeNamed(kind agent.Kind, name string) (string, error) {
-	modes, err := w.PermissionModes(context.Background(), kind)
+	modes, err := w.Modes(context.Background(), kind)
 	if err != nil {
 		return "", err
 	}

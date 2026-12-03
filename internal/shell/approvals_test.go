@@ -159,12 +159,12 @@ func TestApprovalLevelsRulesAndNotifications(t *testing.T) {
 	mode := func() string { x, _ := wb.Session(front.ID); return x.Mode }
 
 	// The fake's own modes, under its own names.
-	click("权限模式：Ask")
+	click("模式：Ask")
 	click("Edits")
 	if mode() != fake.ModeEdits {
 		t.Fatalf("mode = %q", mode())
 	}
-	click("权限模式：Edits")
+	click("模式：Edits")
 	if p := os.Getenv("AIBO_SCREENSHOT"); p != "" {
 		saveImage(t, tt.Image(), filepath.Join(p, "11-menu.png"))
 	}
@@ -183,7 +183,7 @@ func TestApprovalLevelsRulesAndNotifications(t *testing.T) {
 	if tt.HasText("这个会话里 Agent 的所有操作都不再询问") || tt.HasText("改回每次询问") {
 		t.Errorf("a banner for a dangerous mode: %q", tt.Texts())
 	}
-	for _, l := range []string{"权限模式：Auto", "Auto · 新会话"} {
+	for _, l := range []string{"模式：Auto", "Auto · 新会话"} {
 		if _, ok := tt.Find(l); !ok {
 			t.Errorf("no %q: %q", l, tt.Texts())
 		}
@@ -196,7 +196,7 @@ func TestApprovalLevelsRulesAndNotifications(t *testing.T) {
 		tt.SetDark(false)
 		frame()
 	}
-	click("权限模式：Auto")
+	click("模式：Auto")
 	click("Ask")
 	if mode() != fake.ModeAsk {
 		t.Errorf("after changing back: %q", mode())
@@ -225,7 +225,7 @@ func TestApprovalLevelsRulesAndNotifications(t *testing.T) {
 		<-changes
 	}
 	frame()
-	click("权限模式：Ask")
+	click("模式：Ask")
 	click("撤销 命令 go test ./...")
 	if x, _ := wb.Session(back.ID); len(x.Rules) != 0 {
 		t.Errorf("rules after revoking = %+v", x.Rules)
@@ -338,7 +338,7 @@ func TestLongCommandApprovalCard(t *testing.T) {
 	}
 	frame()
 	revoke := "撤销 " + string([]rune("Bash(" + cmd + ")")[:200]) + "…"
-	for _, open := range []string{"会话详情", "权限模式：Ask"} {
+	for _, open := range []string{"会话详情", "模式：Ask"} {
 		if err := tt.Click(open); err != nil {
 			t.Fatal(err)
 		}

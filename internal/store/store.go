@@ -155,7 +155,7 @@ var migrations = []string{
 	`ALTER TABLE sessions ADD COLUMN read_dirs TEXT;`,
 	// A session's reasoning effort, beside its model.
 	`ALTER TABLE sessions ADD COLUMN reasoning_effort TEXT NOT NULL DEFAULT '';`,
-	// Approval levels become the Agents' own permission modes (ADR 0003):
+	// Approval levels become the Agents' own modes (ADR 0003):
 	// the column keeps its name. Codex's ask and edits were the same.
 	`UPDATE sessions SET approval_level = CASE approval_level
 		WHEN 'ask' THEN 'default' WHEN 'edits' THEN 'acceptEdits' WHEN 'auto' THEN 'bypassPermissions' ELSE approval_level END
@@ -667,7 +667,7 @@ func detailOf(m model.Message) any {
 	return string(b)
 }
 
-// SetApproval sets a session's permission mode and rules.
+// SetApproval sets a session's mode and rules.
 func (s *Store) SetApproval(sessionID string, mode string, rules []agent.Rule) error {
 	_, err := s.db.Exec(`UPDATE sessions SET approval_level = ?, rules = ? WHERE id = ?`, mode, rulesValue(rules), sessionID)
 	return err

@@ -72,7 +72,7 @@ func TestBackupBeforeUpgrade(t *testing.T) {
 }
 
 // The approval levels of sessions before ADR 0003 become each Agent's
-// own permission modes; Codex's ask and edits were the same.
+// own modes; Codex's ask and edits were the same.
 func TestLevelsBecomeModes(t *testing.T) {
 	dir := t.TempDir()
 	// Version 9 is the schema before the modes.

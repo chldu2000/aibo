@@ -150,7 +150,7 @@ func (w *Workbench) forgetLists(kind agent.Kind) {
 	w.listVersions[kind]++
 }
 
-// ListsVersion changes whenever an Agent's models or permission modes may
+// ListsVersion changes whenever an Agent's models or modes may
 // have: when it is configured again, or says they changed. A window that
 // keeps them reads them again.
 func (w *Workbench) ListsVersion(kind agent.Kind) int {

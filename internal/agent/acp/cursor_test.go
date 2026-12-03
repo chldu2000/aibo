@@ -104,7 +104,7 @@ func TestCursorSettingsCapture(t *testing.T) {
 			t.Errorf("%s = %+v", id, m)
 		}
 	}
-	modes, err := a.PermissionModes(t.Context())
+	modes, err := a.Modes(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -48,7 +48,7 @@ type Session struct {
 	Pinned bool
 	// PinPosition is the one-based order within that group.
 	PinPosition int
-	// Mode is the permission mode (agent.PermissionMode.ID), empty for
+	// Mode is the mode (agent.Mode.ID), empty for
 	// the one the Agent marks Default; Rules what the user allowed for the rest
 	// of the session.
 	Mode  string

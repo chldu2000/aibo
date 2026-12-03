@@ -400,18 +400,18 @@ func (s *session) RespondApproval(_ context.Context, id, optionID, note string) 
 	return s.write(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": id, "response": resp}})
 }
 
-// SetMode switches the permission mode of the running session, which
+// SetMode switches the mode of the running session, which
 // Claude Code reports with its next turn (system/init).
 func (s *session) SetMode(_ context.Context, mode string) error {
 	if !knownMode(mode) {
-		return fmt.Errorf("no such permission mode: %s", mode)
+		return fmt.Errorf("no such mode: %s", mode)
 	}
 	return s.control("mode", map[string]any{"subtype": "set_permission_mode", "mode": mode})
 }
 
-// PermissionModes are Claude Code's own (Modes).
-func (a *Agent) PermissionModes(context.Context) ([]agent.PermissionMode, error) {
-	return append([]agent.PermissionMode(nil), Modes...), nil
+// Modes returns Claude Code's modes in Shift+Tab order.
+func (a *Agent) Modes(context.Context) ([]agent.Mode, error) {
+	return append([]agent.Mode(nil), modes...), nil
 }
 
 // settingsReq starts the IDs of get_settings requests, whose answers say

@@ -10,7 +10,7 @@ ACP Agent 用 `available_commands_update` 报告命令。和 Claude、Codex 相�
 
 - 每条命令只有名称、说明和可选的参数提示，没有“是否内置”“来源”这类字段，aibo 分不出哪些是内置命令。
 - ACP 规定客户端把 `/名字 参数` 当作提示词文字发出，由 Agent 执行。只报告能在 ACP 里用的命令，是 Agent 一侧适配器的责任。Claude Code 的 ACP 适配器就主动去掉了 `clear`、`login` 和终端专用的命令；Zed 作为客户端，Agent 报什么就列什么。
-- 模型和权限模式改了，ACP 会用 `config_option_update`、`current_mode_update` 报回来，aibo 的控件不会和 Agent 脱节。
+- 模型和模式改了，ACP 会用 `config_option_update`、`current_mode_update` 报回来，aibo 的控件不会和 Agent 脱节。
 
 ## Decision
 

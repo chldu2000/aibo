@@ -48,9 +48,9 @@ func TestGeneralSettingsWithTwoAgents(t *testing.T) {
 		t.Fatalf("missing %s", label)
 		return ui.Rect{}
 	}
-	first := find("新会话的默认权限模式：Claude Code")
-	second := find("新会话的默认权限模式：Codex")
-	title := find("新会话的默认权限模式")
+	first := find("新会话的默认模式：Claude Code")
+	second := find("新会话的默认模式：Codex")
+	title := find("新会话的默认模式")
 	if title.H > 30 || first.Y == second.Y {
 		t.Errorf("default modes title height %.0f, selector rows at %.0f and %.0f", title.H, first.Y, second.Y)
 	}
@@ -111,16 +111,16 @@ func TestSettingsModal(t *testing.T) {
 	}
 
 	click(keyed("设置", ","))
-	shows("数据目录", dataDir, "新会话的默认权限模式", "有待审批时发系统通知")
+	shows("数据目录", dataDir, "新会话的默认模式", "有待审批时发系统通知")
 	click("打开日志目录")
 	if logsOpened != 1 {
 		t.Errorf("the logs opened %d times", logsOpened)
 	}
-	for i := 0; i < 50 && !tt.HasText("新会话的默认权限模式：假 Agent"); i++ {
+	for i := 0; i < 50 && !tt.HasText("新会话的默认模式：假 Agent"); i++ {
 		time.Sleep(5 * time.Millisecond) // the modes load off the main thread
 		frame()
 	}
-	click("新会话的默认权限模式：假 Agent")
+	click("新会话的默认模式：假 Agent")
 	click("Edits")
 	if got := wb.Settings().DefaultModes[fake.Kind]; got != fake.ModeEdits {
 		t.Errorf("default mode = %q", got)

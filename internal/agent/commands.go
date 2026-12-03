@@ -41,7 +41,7 @@ const (
 	// The workbench's own controls carry these out instead, as the Agent
 	// would not report what they changed: the model (SetModel), the
 	// reasoning effort (SetModel), compacting (Compact), the session's
-	// title, and the permission mode (SetMode).
+	// title, and the mode (SetMode).
 	ByModel   Handling = "model"
 	ByEffort  Handling = "effort"
 	ByCompact Handling = "compact"

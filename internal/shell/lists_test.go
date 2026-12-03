@@ -21,7 +21,7 @@ type learning struct {
 	*fake.Agent
 	mu      sync.Mutex
 	models  []agent.Model
-	modes   []agent.PermissionMode
+	modes   []agent.Mode
 	changed func()
 }
 
@@ -34,7 +34,7 @@ func (a *learning) Models(context.Context) ([]agent.Model, error) {
 	return a.models, nil
 }
 
-func (a *learning) PermissionModes(context.Context) ([]agent.PermissionMode, error) {
+func (a *learning) Modes(context.Context) ([]agent.Mode, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.modes == nil {
@@ -45,7 +45,7 @@ func (a *learning) PermissionModes(context.Context) ([]agent.PermissionMode, err
 
 func (a *learning) OnListsChanged(f func()) { a.mu.Lock(); a.changed = f; a.mu.Unlock() }
 
-func (a *learning) learn(models []agent.Model, modes []agent.PermissionMode) {
+func (a *learning) learn(models []agent.Model, modes []agent.Mode) {
 	a.mu.Lock()
 	a.models, a.modes = models, modes
 	f := a.changed
@@ -108,7 +108,7 @@ func TestMenusFollowLearnedLists(t *testing.T) {
 
 	a.learn(
 		[]agent.Model{{ID: "m0", Name: "M0", Efforts: []string{"low", "default"}, DefaultEffort: "default"}},
-		[]agent.PermissionMode{{ID: "build", Name: "build", Risk: agent.Caution, Default: true}, {ID: "plan", Name: "plan", Risk: agent.Caution}},
+		[]agent.Mode{{ID: "build", Name: "build", Risk: agent.Caution, Default: true}, {ID: "plan", Name: "plan", Risk: agent.Caution}},
 	)
 	until("names the default mode", has(locales.ModeLabel("build")))
 	click(locales.ModelLabel(locales.DefaultModel()))

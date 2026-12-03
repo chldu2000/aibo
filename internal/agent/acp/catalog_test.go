@@ -41,7 +41,7 @@ func modelsText(ms []agent.Model) (out []string) {
 	return out
 }
 
-func modesText(ms []agent.PermissionMode) (out []string) {
+func modesText(ms []agent.Mode) (out []string) {
 	for _, m := range ms {
 		s := m.ID + ":" + m.Name
 		if m.Default {
@@ -68,7 +68,7 @@ func TestProbeLists(t *testing.T) {
 	if got := modelsText(ms); !slices.Equal(got, want) {
 		t.Errorf("models\n got %q\nwant %q", got, want)
 	}
-	modes, err := a.PermissionModes(t.Context())
+	modes, err := a.Modes(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestListsLearnedFromSessions(t *testing.T) {
 	if _, err := a.Models(t.Context()); !errors.Is(err, agent.ErrListsUnknown) {
 		t.Fatalf("before any session: %v", err)
 	}
-	if _, err := a.PermissionModes(t.Context()); !errors.Is(err, agent.ErrListsUnknown) {
+	if _, err := a.Modes(t.Context()); !errors.Is(err, agent.ErrListsUnknown) {
 		t.Fatalf("modes before any session: %v", err)
 	}
 	if got := requests(); len(got) != 0 {
@@ -155,7 +155,7 @@ func TestListsLearnedFromSessions(t *testing.T) {
 	if changed.Load() != before {
 		t.Error("a new current mode was told as a new list")
 	}
-	modes, _ := a.PermissionModes(t.Context())
+	modes, _ := a.Modes(t.Context())
 	if got := modesText(modes); !slices.Equal(got, []string{"build:BUILD:default", "plan:PLAN"}) {
 		t.Errorf("modes %q", got)
 	}
@@ -174,7 +174,7 @@ func TestProbeWithoutDelete(t *testing.T) {
 	if got := modelsText(ms); !slices.Equal(got, []string{"m2:M2:low,high,default:default", "m0:M0::", "m1:M1::"}) {
 		t.Errorf("models %q", got)
 	}
-	modes, _ := a.PermissionModes(t.Context())
+	modes, _ := a.Modes(t.Context())
 	if got := modesText(modes); !slices.Equal(got, []string{"build:BUILD:default", "plan:PLAN"}) {
 		t.Errorf("modes %q", got)
 	}
@@ -204,13 +204,13 @@ func TestResumedSessionKeepsDefault(t *testing.T) {
 		return []configOption{{ID: "mode", Category: "mode", CurrentValue: []byte(`"` + mode + `"`), Options: []byte(`[{"value":"build"},{"value":"plan"}]`)}}
 	}
 	s.configure(opts("plan"), nil, false)
-	modes, _ := a.PermissionModes(context.Background())
+	modes, _ := a.Modes(context.Background())
 	if got := modesText(modes); !slices.Equal(got, []string{"build:build", "plan:plan"}) {
 		t.Errorf("after a resumed session, modes %q", got)
 	}
 	s.configure(opts("build"), nil, true)
 	s.configure(opts("plan"), nil, false)
-	modes, _ = a.PermissionModes(context.Background())
+	modes, _ = a.Modes(context.Background())
 	if got := modesText(modes); !slices.Equal(got, []string{"build:build:default", "plan:plan"}) {
 		t.Errorf("after a new session, modes %q", got)
 	}
@@ -226,7 +226,7 @@ func TestLegacyAgentTellsNoModels(t *testing.T) {
 	if a.TellsModels() {
 		t.Error("an Agent without models tells them")
 	}
-	modes, _ := a.PermissionModes(t.Context())
+	modes, _ := a.Modes(t.Context())
 	if got := modesText(modes); !slices.Equal(got, []string{"code:Code:default", "architect:Architect"}) {
 		t.Errorf("modes %q", got)
 	}
@@ -281,7 +281,7 @@ func TestConfigureCommand(t *testing.T) {
 func TestModeTags(t *testing.T) {
 	a, requests, _ := fakeACP(t, "options")
 	a.SetModeTags(map[string]ModeTag{"plan": {Risk: agent.Safe, ReadOnly: true, Default: true}, "gone": {Risk: agent.Danger}})
-	modes, err := a.PermissionModes(t.Context())
+	modes, err := a.Modes(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
