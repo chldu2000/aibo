@@ -76,9 +76,13 @@ _Avoid_: 斜杠命令, 技能, 指令
 Agent 在执行操作前向用户请求许可；其结果记为对应工具调用的属性。
 _Avoid_: 权限弹窗, permission prompt
 
-**权限模式 (Permission Mode)**:
-会话级的审批策略，用的是会话所属 Agent 自己的模式列表和名字（如 Claude Code 的 Accept edits、Codex 的 Ask for approval），见 ADR 0003。每种模式带风险等级（安全、注意、危险），危险的模式切换前要再确认。ACP Agent 的会话模式（如 OpenCode 的 build、plan）也是权限模式，风险等级来自 Agent 配置，没有标注的为注意。
-_Avoid_: 审批档位, approval level, 沙箱级别
+**模式 (Mode)**:
+会话所属 Agent 自己主要的那个会话级切换，用 Agent 自己的列表和名字（如 Claude Code 的 Accept edits、Plan，Codex 的 Ask for approval，OpenCode 的 build、plan），见 ADR 0003、0012。每种模式带风险等级（安全、注意、危险），危险的模式切换前要再确认；ACP Agent 的风险等级来自 Agent 配置，没有标注的为注意。
+_Avoid_: 权限模式, permission mode, 审批档位, approval level, 沙箱级别
+
+**协作模式 (Collaboration Mode)**:
+Codex 在模式之外的第二个会话级切换，默认或 Plan；改变 Agent 的工作方式，不改变它能做什么。见 ADR 0012。
+_Avoid_: 计划模式（指 Codex 的协作模式时）
 
 **归档 (Archive)**:
 会话从工作区分组中隐藏、但数据与引用都保持有效的状态；移除工作区时其会话转为归档。

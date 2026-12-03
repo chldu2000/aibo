@@ -1,6 +1,6 @@
 # 0003：权限模式用各家 Agent 自己的列表
 
-**Status:** accepted
+**Status:** accepted；“权限模式”的叫法已由 ADR 0012 取代，改称“模式”
 
 ## Context
 
