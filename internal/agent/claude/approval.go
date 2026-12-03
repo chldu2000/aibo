@@ -67,6 +67,11 @@ func approval(id string, r canUseTool) agent.ApprovalRequested {
 	}
 	json.Unmarshal(r.Input, &in)
 	switch r.ToolName {
+	case "AskUserQuestion":
+		a.Action, a.Tool = agent.ActionQuestion, r.ToolName
+		a.Questions = questions(r.Input)
+		a.Options = []agent.ApprovalOption{{ID: optDeny, Kind: agent.Deny, NoNote: true}}
+		return a
 	case "ExitPlanMode":
 		// Plan mode's end: the plan, which Claude Code acts on once it
 		// is approved.
@@ -186,6 +191,9 @@ func grant(s suggestion) agent.Grant {
 // response is the control protocol's answer to a can_use_tool request
 // for the option chosen.
 func response(r canUseTool, optionID, note string) (map[string]any, error) {
+	if r.ToolName == "AskUserQuestion" && optionID != optDeny {
+		return nil, errors.New("no such option for a question: " + optionID)
+	}
 	switch optionID {
 	case optOnce:
 		return map[string]any{"behavior": "allow", "updatedInput": r.Input}, nil
@@ -205,7 +213,11 @@ func response(r canUseTool, optionID, note string) (map[string]any, error) {
 		}
 		return map[string]any{"behavior": "allow", "updatedInput": r.Input, "updatedPermissions": perms}, nil
 	case optDeny, optStop:
-		note = denyNote(note)
+		if r.ToolName == "AskUserQuestion" && optionID == optDeny && note == "" {
+			note = "The user declined to answer."
+		} else {
+			note = denyNote(note)
+		}
 		return map[string]any{"behavior": "deny", "message": note, "interrupt": optionID == optStop}, nil
 	}
 	return nil, errors.New("no such option: " + optionID)

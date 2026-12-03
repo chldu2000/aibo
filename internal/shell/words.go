@@ -45,6 +45,8 @@ var known = []struct {
 	{workbench.ErrNoSuchReference, locales.ErrNoSuchReference, false},
 	{workbench.ErrBadRange, locales.ErrBadRange, true},
 	{workbench.ErrNoSuchApproval, locales.ErrNoSuchApproval, false},
+	{workbench.ErrQuestionUnsupported, locales.ErrQuestionUnsupported, false},
+	{workbench.ErrQuestionIncomplete, locales.ErrQuestionIncomplete, false},
 	{workbench.ErrNoSuchMode, locales.ErrNoSuchMode, false},
 	{workbench.ErrNoSuchRule, locales.ErrNoSuchRule, false},
 	{workbench.ErrWorkspaceMissing, locales.ErrWorkspaceMissing, false},

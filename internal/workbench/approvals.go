@@ -92,25 +92,42 @@ func (w *Workbench) LooseApprovals(sessionID string) []model.Approval {
 	return out
 }
 
+// pendingApproval looks up a live request. w.mu is held.
+func (w *Workbench) pendingApproval(sessionID, approvalID string) (*session, *model.Approval, error) {
+	s, ok := w.sessions[sessionID]
+	if !ok {
+		return nil, nil, ErrNoSuchSession
+	}
+	for _, p := range w.pending(s) {
+		if p.ID == approvalID && s.native != nil {
+			return s, p, nil
+		}
+	}
+	return nil, nil, ErrNoSuchApproval
+}
+
+// recordApproval updates the attached tool message, if it has started.
+// Answers are recorded before sending them: the tool may finish as soon
+// as the Agent receives the answer. w.mu is held.
+func (w *Workbench) recordApproval(sessionID string, s *session, a *model.Approval) *model.Message {
+	for i := range s.msgs {
+		if m := &s.msgs[i]; m.Tool != nil && m.Tool.Approval == a && !m.State.Ended() {
+			w.st.UpdateMessage(sessionID, *m)
+			c := m.Clone()
+			return &c
+		}
+	}
+	return nil
+}
+
 // Approve answers an approval request with one of its options; note,
 // for a denial, tells the Agent why.
 func (w *Workbench) Approve(sessionID, approvalID, optionID, note string) error {
 	w.mu.Lock()
-	s, ok := w.sessions[sessionID]
-	if !ok {
+	s, a, err := w.pendingApproval(sessionID, approvalID)
+	if err != nil {
 		w.mu.Unlock()
-		return ErrNoSuchSession
-	}
-	var a *model.Approval
-	for _, p := range w.pending(s) {
-		if p.ID == approvalID {
-			a = p
-		}
-	}
-	native := s.native
-	w.mu.Unlock()
-	if a == nil || native == nil {
-		return ErrNoSuchApproval
+		return err
 	}
 	idx := -1
 	for i, o := range a.Options {
@@ -119,35 +136,27 @@ func (w *Workbench) Approve(sessionID, approvalID, optionID, note string) error 
 		}
 	}
 	if idx < 0 {
+		w.mu.Unlock()
 		return ErrNoSuchApproval
 	}
+	native := s.native
 	note = strings.TrimSpace(note)
-	// The answer is recorded before the Agent has it: once it has, the
-	// tool call can end at any moment, and an ended message never
-	// changes again.
-	record := func(answer *agent.ApprovalOption, note string) *model.Message {
-		w.mu.Lock()
-		defer w.mu.Unlock()
-		a.Answer, a.Note = answer, note
-		if answer != nil && answer.Kind == agent.AllowSession {
-			w.remember(sessionID, s, answer.Rules)
-		}
-		for i := range s.msgs {
-			if m := &s.msgs[i]; m.Tool != nil && m.Tool.Approval == a && !m.State.Ended() {
-				w.st.UpdateMessage(sessionID, *m)
-				c := m.Clone()
-				return &c
-			}
-		}
-		return nil
-	}
 	opt := a.Options[idx]
-	changed := record(&opt, note)
+	a.Answer, a.Note = &opt, note
+	if opt.Kind == agent.AllowSession {
+		w.remember(sessionID, s, opt.Rules)
+	}
+	changed := w.recordApproval(sessionID, s, a)
+	w.mu.Unlock()
+	w.notify(Change{SessionID: sessionID, Message: changed})
 	if err := native.RespondApproval(context.Background(), approvalID, optionID, note); err != nil {
-		w.notify(Change{SessionID: sessionID, Message: record(nil, "")})
+		w.mu.Lock()
+		a.Answer, a.Note = nil, ""
+		changed = w.recordApproval(sessionID, s, a)
+		w.mu.Unlock()
+		w.notify(Change{SessionID: sessionID, Message: changed})
 		return err
 	}
-	w.notify(Change{SessionID: sessionID, Message: changed})
 	return nil
 }
 

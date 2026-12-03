@@ -16,6 +16,7 @@ import (
 type approvalUI struct {
 	selected agent.ApprovalOption
 	note     string
+	question *questionCardUI
 	// rules is set while the rules the options allow show.
 	rules bool
 }
@@ -34,6 +35,16 @@ func (s *Shell) approvalState(id string) *approvalUI {
 
 // answered is an approval's answer in one line.
 func answered(a *model.Approval) string {
+	if a.Action == agent.ActionQuestion {
+		switch {
+		case a.Expired:
+			return locales.QuestionExpired()
+		case len(a.QuestionAnswers) > 0:
+			return locales.QuestionAnswered()
+		case a.Answer != nil:
+			return locales.QuestionDeclined()
+		}
+	}
 	switch {
 	case a.Expired:
 		return locales.AnswerExpired()
@@ -79,6 +90,8 @@ func approvalTitle(a *model.Approval) string {
 		return locales.ActionMCP(a.Tool)
 	case agent.ActionTool:
 		return locales.ActionTool(a.Tool)
+	case agent.ActionQuestion:
+		return locales.ActionQuestion()
 	}
 	return a.Title
 }
@@ -106,6 +119,10 @@ func (s *Shell) approvalCard(c *ui.Context, sessionID string, a *model.Approval)
 	}
 	key := sessionID + "/" + a.ID
 	st := s.approvalState(key)
+	if a.Action == agent.ActionQuestion {
+		s.questionCard(c, sessionID, key, a, st)
+		return
+	}
 	answer := func(o agent.ApprovalOption, note string) {
 		if err := s.wb.Approve(sessionID, a.ID, o.ID, note); err != nil {
 			s.notice = s.failed(locales.ApproveFailed, err)

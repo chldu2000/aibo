@@ -116,6 +116,7 @@ func New(respond Responder) *Agent {
 // Decision is an answer to an approval request a Responder emitted.
 type Decision struct {
 	ID, OptionID, Note string
+	Answers            map[string][]string
 }
 
 // Decisions delivers the answers to approval requests, for Responders to
@@ -310,6 +311,11 @@ func (s *session) Interrupt(context.Context) error {
 
 func (s *session) RespondApproval(_ context.Context, id, optionID, note string) error {
 	s.decisions <- Decision{ID: id, OptionID: optionID, Note: note}
+	return nil
+}
+
+func (s *session) RespondQuestion(_ context.Context, id string, answers map[string][]string) error {
+	s.decisions <- Decision{ID: id, Answers: answers}
 	return nil
 }
 

@@ -120,7 +120,8 @@ type Shell struct {
 	// of new ones.
 	seen map[string]int
 	// approvals are the approval cards' states, by request ID.
-	approvals map[string]*approvalUI
+	approvals        map[string]*approvalUI
+	nextQuestionCard int
 	// openCards are the reference cards showing their briefs.
 	openCards map[string]bool
 	// thumbs are the attachments' pictures, by file.

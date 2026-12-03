@@ -393,11 +393,23 @@ func (s *session) RespondApproval(_ context.Context, id, optionID, note string) 
 	if err != nil {
 		return err
 	}
-	delete(s.parser.asks, id)
+	if err := s.respondToTool(id, resp); err != nil {
+		return err
+	}
 	if optionID == optStop {
 		s.parser.interrupting = true
 	}
-	return s.write(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": id, "response": resp}})
+	return nil
+}
+
+// respondToTool completes the pending request after writing the reply.
+// s.mu is held.
+func (s *session) respondToTool(id string, resp map[string]any) error {
+	if err := s.write(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": id, "response": resp}}); err != nil {
+		return err
+	}
+	delete(s.parser.asks, id)
+	return nil
 }
 
 // SetMode switches the mode of the running session, which

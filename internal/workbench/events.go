@@ -256,7 +256,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	case agent.ApprovalRequested:
 		w.attention(id, s)
 		a := &model.Approval{ID: e.ID, Action: e.Action, Tool: e.Tool, WriteRoot: e.WriteRoot, Command: e.Command, Cwd: e.Cwd, Reason: e.Reason, Diff: e.Diff, Plan: e.Plan,
-			Paths: e.Paths, Input: e.Input, Options: e.Options, Outside: w.outside(s, e.Paths)}
+			Paths: e.Paths, Input: e.Input, Options: e.Options, Questions: e.Questions, Outside: w.outside(s, e.Paths)}
 		if i, ok := s.items[itemKey("t", e.ToolID)]; ok && !s.msgs[i].State.Ended() && s.msgs[i].Tool != nil {
 			s.msgs[i].Tool.Approval = a
 			touch(i, true)

@@ -842,6 +842,172 @@ func (msgs Messages) ErrNoSuchApproval() string {
 	return Catalog.Format(msgs.locale, "errNoSuchApproval", nil)
 }
 
+// ErrQuestionUnsupported says "This agent cannot accept answers to questions."
+// in the language the app shows.
+func ErrQuestionUnsupported() string { return In(i18n.Locale()).ErrQuestionUnsupported() }
+
+// ErrQuestionUnsupported says "This agent cannot accept answers to questions."
+// in the language of msgs.
+func (msgs Messages) ErrQuestionUnsupported() string {
+	return Catalog.Format(msgs.locale, "errQuestionUnsupported", nil)
+}
+
+// ErrQuestionIncomplete says "Answer each question before submitting."
+// in the language the app shows.
+func ErrQuestionIncomplete() string { return In(i18n.Locale()).ErrQuestionIncomplete() }
+
+// ErrQuestionIncomplete says "Answer each question before submitting."
+// in the language of msgs.
+func (msgs Messages) ErrQuestionIncomplete() string {
+	return Catalog.Format(msgs.locale, "errQuestionIncomplete", nil)
+}
+
+// ActionQuestion says "Questions from the agent"
+// in the language the app shows.
+func ActionQuestion() string { return In(i18n.Locale()).ActionQuestion() }
+
+// ActionQuestion says "Questions from the agent"
+// in the language of msgs.
+func (msgs Messages) ActionQuestion() string {
+	return Catalog.Format(msgs.locale, "actionQuestion", nil)
+}
+
+// QuestionCard says "Question card {card}"
+// in the language the app shows.
+func QuestionCard(card int) string { return In(i18n.Locale()).QuestionCard(card) }
+
+// QuestionCard says "Question card {card}"
+// in the language of msgs.
+func (msgs Messages) QuestionCard(card int) string {
+	return Catalog.Format(msgs.locale, "questionCard", map[string]any{"card": card})
+}
+
+// QuestionSubmit says "Submit"
+// in the language the app shows.
+func QuestionSubmit() string { return In(i18n.Locale()).QuestionSubmit() }
+
+// QuestionSubmit says "Submit"
+// in the language of msgs.
+func (msgs Messages) QuestionSubmit() string {
+	return Catalog.Format(msgs.locale, "questionSubmit", nil)
+}
+
+// QuestionDecline says "Decline"
+// in the language the app shows.
+func QuestionDecline() string { return In(i18n.Locale()).QuestionDecline() }
+
+// QuestionDecline says "Decline"
+// in the language of msgs.
+func (msgs Messages) QuestionDecline() string {
+	return Catalog.Format(msgs.locale, "questionDecline", nil)
+}
+
+// QuestionSubmitLabel says "Submit answers for card {card}"
+// in the language the app shows.
+func QuestionSubmitLabel(card int) string { return In(i18n.Locale()).QuestionSubmitLabel(card) }
+
+// QuestionSubmitLabel says "Submit answers for card {card}"
+// in the language of msgs.
+func (msgs Messages) QuestionSubmitLabel(card int) string {
+	return Catalog.Format(msgs.locale, "questionSubmitLabel", map[string]any{"card": card})
+}
+
+// QuestionDeclineLabel says "Decline questions on card {card}"
+// in the language the app shows.
+func QuestionDeclineLabel(card int) string { return In(i18n.Locale()).QuestionDeclineLabel(card) }
+
+// QuestionDeclineLabel says "Decline questions on card {card}"
+// in the language of msgs.
+func (msgs Messages) QuestionDeclineLabel(card int) string {
+	return Catalog.Format(msgs.locale, "questionDeclineLabel", map[string]any{"card": card})
+}
+
+// QuestionChoiceLabel says "Card {card}, question {question}, option {option}: {label}"
+// in the language the app shows.
+func QuestionChoiceLabel(card int, question int, option int, label string) string {
+	return In(i18n.Locale()).QuestionChoiceLabel(card, question, option, label)
+}
+
+// QuestionChoiceLabel says "Card {card}, question {question}, option {option}: {label}"
+// in the language of msgs.
+func (msgs Messages) QuestionChoiceLabel(card int, question int, option int, label string) string {
+	return Catalog.Format(msgs.locale, "questionChoiceLabel", map[string]any{"card": card, "question": question, "option": option, "label": label})
+}
+
+// QuestionOther says "Type your own"
+// in the language the app shows.
+func QuestionOther() string { return In(i18n.Locale()).QuestionOther() }
+
+// QuestionOther says "Type your own"
+// in the language of msgs.
+func (msgs Messages) QuestionOther() string {
+	return Catalog.Format(msgs.locale, "questionOther", nil)
+}
+
+// QuestionOtherLabel says "Type your own for card {card}, question {question}"
+// in the language the app shows.
+func QuestionOtherLabel(card int, question int) string {
+	return In(i18n.Locale()).QuestionOtherLabel(card, question)
+}
+
+// QuestionOtherLabel says "Type your own for card {card}, question {question}"
+// in the language of msgs.
+func (msgs Messages) QuestionOtherLabel(card int, question int) string {
+	return Catalog.Format(msgs.locale, "questionOtherLabel", map[string]any{"card": card, "question": question})
+}
+
+// QuestionInput says "Your answer"
+// in the language the app shows.
+func QuestionInput() string { return In(i18n.Locale()).QuestionInput() }
+
+// QuestionInput says "Your answer"
+// in the language of msgs.
+func (msgs Messages) QuestionInput() string {
+	return Catalog.Format(msgs.locale, "questionInput", nil)
+}
+
+// QuestionInputLabel says "Answer field for card {card}, question {question}"
+// in the language the app shows.
+func QuestionInputLabel(card int, question int) string {
+	return In(i18n.Locale()).QuestionInputLabel(card, question)
+}
+
+// QuestionInputLabel says "Answer field for card {card}, question {question}"
+// in the language of msgs.
+func (msgs Messages) QuestionInputLabel(card int, question int) string {
+	return Catalog.Format(msgs.locale, "questionInputLabel", map[string]any{"card": card, "question": question})
+}
+
+// QuestionAnswered says "Answers submitted"
+// in the language the app shows.
+func QuestionAnswered() string { return In(i18n.Locale()).QuestionAnswered() }
+
+// QuestionAnswered says "Answers submitted"
+// in the language of msgs.
+func (msgs Messages) QuestionAnswered() string {
+	return Catalog.Format(msgs.locale, "questionAnswered", nil)
+}
+
+// QuestionDeclined says "Questions declined"
+// in the language the app shows.
+func QuestionDeclined() string { return In(i18n.Locale()).QuestionDeclined() }
+
+// QuestionDeclined says "Questions declined"
+// in the language of msgs.
+func (msgs Messages) QuestionDeclined() string {
+	return Catalog.Format(msgs.locale, "questionDeclined", nil)
+}
+
+// QuestionExpired says "Questions unanswered when the turn ended"
+// in the language the app shows.
+func QuestionExpired() string { return In(i18n.Locale()).QuestionExpired() }
+
+// QuestionExpired says "Questions unanswered when the turn ended"
+// in the language of msgs.
+func (msgs Messages) QuestionExpired() string {
+	return Catalog.Format(msgs.locale, "questionExpired", nil)
+}
+
 // ErrNoSuchMode says "This Agent has no such mode."
 // in the language the app shows.
 func ErrNoSuchMode() string { return In(i18n.Locale()).ErrNoSuchMode() }

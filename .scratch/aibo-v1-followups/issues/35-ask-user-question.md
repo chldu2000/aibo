@@ -53,13 +53,22 @@ Codex：`internal/agent/codex/approval.go` 只接了 MCP 的 `mcpServer/elicitat
 - [x] 探测：真实 Claude Code 发起 AskUserQuestion，记录 `can_use_tool` 的输入，并试出能被接受的答案格式
 - [x] 探测：其他模式下是否仍然发来请求；自己输入的回答是否被接受
 - [x] 调查：Codex（`requestUserInput`）和 ACP（`elicitation/create`；opencode、Cursor）的对应机制
-- [ ] `GLOSSARY.md`：加“提问”
-- [ ] `internal/agent`：`ActionQuestion`、`Question`、`QuestionOption`、`QuestionAnswerer`（见上文）
-- [ ] `internal/agent/claude`：识别 `AskUserQuestion`，解析 `questions`；`RespondQuestion` 把答案按问题文字写进 `updatedInput.answers`，多个用 `", "` 拼接；拒绝回 `deny` 加说明
-- [ ] 工作台：转发 `RespondQuestion`，Agent 不支持时报错；提问的记录和已答状态沿用审批
-- [ ] 外壳：渲染问题卡，支持单选、多选，以及“其他”自由输入；提交后卡片收起（参照 32 的已答审批处理）
-- [ ] i18n：卡片文字进 locales
-- [ ] 测试：claude 包的请求解析和回复（testdata 用探测到的真实 JSONL），外壳的选择和提交
-- [ ] 用真实的 Claude Code 实测：提问 → 选择 → Agent 拿到答案继续执行
+- [x] `GLOSSARY.md`：加“提问”
+- [x] `internal/agent`：`ActionQuestion`、`Question`、`QuestionOption`、`QuestionAnswerer`（见上文）
+- [x] `internal/agent/claude`：识别 `AskUserQuestion`，解析 `questions`；`RespondQuestion` 把答案按问题文字写进 `updatedInput.answers`，多个用 `", "` 拼接；拒绝回 `deny` 加说明
+- [x] 工作台：转发 `RespondQuestion`，Agent 不支持时报错；提问的记录和已答状态沿用审批
+- [x] 外壳：渲染问题卡，支持单选、多选，以及“其他”自由输入；提交后卡片收起（参照 32 的已答审批处理）
+- [x] i18n：卡片文字进 locales
+- [x] 测试：claude 包的请求解析和回复（testdata 用探测到的真实 JSONL），外壳的选择和提交
+- [x] 用真实的 Claude Code 实测：提问 → 选择 → Agent 拿到答案继续执行
 
 ## Comments
+
+- Claude Code 的提问走审批流程。适配器保留原始工具输入，提交时按问题文字加上 `answers`。拒绝沿用审批的 `deny`。外壳提供单选、多选和“自己输入”，只显示“提交”和“拒绝”两个操作按钮。已答的卡片按 32 的规则收起。
+- 协议测试重放真实 JSONL 中的选项、自由输入和拒绝。工作台测试验证转发、Agent 不支持时的错误，以及工具调用在提问之前或之后出现时的持久化。MyGO Tester 验证提交和卡片收起。
+- 当前 Windows 沙箱中，普通测试和竞态检测里的 `TestCancelProbeTree` 都在 `process_windows_test.go:59` 报 `probe child still running: wait = 258, <nil>`。`HEAD` 上可以复现，单独对测试进程调用 `taskkill /T /F` 也返回 `ERROR: Access denied`。
+- 将 `STATICCHECK_CACHE` 指到可写的临时目录，并用 `GOFLAGS='-skip=^TestCancelProbeTree$'` 只跳过上述用例后，带竞态工具链的 `scripts/check.sh` 通过。
+- 本次未用真实 Claude Code 运行，留给评审验证。可运行 `AIBO_CONTRACT=1 CGO_ENABLED=0 go test ./internal/agent/claude -run '^TestContractAskUserQuestion$' -v`。
+
+验收（Claude，2026-12-04）：看过 diff，设计和工单一致。改了一处：工作台把校验过的 `recorded`（只含各问题的键）交给 Agent，而不是原样转发调用方给的 `answers`。在本机完整跑 `scripts/check.sh`（含 `-race`）通过，`TestCancelProbeTree` 没有失败，是 Codex 沙箱的问题。用真实 Claude Code 跑 `TestContractAskUserQuestion` 通过：提问 → 自己输入“Moss green” → Claude 复述答案。没有实机打开 aibo 看问题卡的样子。
+留给 37：`Approval.QuestionAnswers` 会写进数据库，`Secret` 问题的回答不能这样记录。

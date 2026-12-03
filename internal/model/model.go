@@ -195,10 +195,13 @@ type Approval struct {
 	Paths     []string
 	Input     json.RawMessage `json:",omitempty"`
 	// Outside is set when it writes outside the session's workspace.
-	Outside bool
-	Options []agent.ApprovalOption
-	// Answer is the option chosen; empty while pending. Note is what the
-	// user said with a denial.
+	Outside   bool
+	Options   []agent.ApprovalOption
+	Questions []agent.Question `json:",omitempty"`
+	// QuestionAnswers records a submitted question's answers.
+	QuestionAnswers map[string][]string `json:",omitempty"`
+	// Answer is the approval option chosen. Note is what the user said
+	// with a denial.
 	Answer *agent.ApprovalOption `json:",omitempty"`
 	Note   string                `json:",omitempty"`
 	// Expired is set when the turn ended before an answer.
@@ -206,7 +209,9 @@ type Approval struct {
 }
 
 // Pending reports whether the request waits for an answer.
-func (a *Approval) Pending() bool { return a != nil && a.Answer == nil && !a.Expired }
+func (a *Approval) Pending() bool {
+	return a != nil && a.Answer == nil && len(a.QuestionAnswers) == 0 && !a.Expired
+}
 
 // MaxToolOutput is the most of a tool call's output kept.
 const MaxToolOutput = 1 << 20
@@ -275,6 +280,17 @@ func (m Message) Clone() Message {
 			}
 			a.Options = append([]agent.ApprovalOption(nil), a.Options...)
 			a.Paths = append([]string(nil), a.Paths...)
+			a.Questions = append([]agent.Question(nil), a.Questions...)
+			for i := range a.Questions {
+				q := &a.Questions[i]
+				q.Options = append([]agent.QuestionOption(nil), q.Options...)
+			}
+			if a.QuestionAnswers != nil {
+				a.QuestionAnswers = make(map[string][]string, len(t.Approval.QuestionAnswers))
+				for key, answers := range t.Approval.QuestionAnswers {
+					a.QuestionAnswers[key] = append([]string(nil), answers...)
+				}
+			}
 			t.Approval = &a
 		}
 		m.Tool = &t

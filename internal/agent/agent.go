@@ -418,8 +418,33 @@ const (
 	PlanCompleted  PlanStatus = "completed"
 )
 
-// ApprovalRequested asks the user to allow what the Agent is about to
-// do. It waits, without a time limit, for RespondApproval.
+// QuestionAnswerer is an optional Session capability. Answers are keyed
+// by Question.Key and contain option values and any free-text answer.
+// Declines go through Session.RespondApproval.
+type QuestionAnswerer interface {
+	RespondQuestion(ctx context.Context, id string, answers map[string][]string) error
+}
+
+// Question is one prompt in an ActionQuestion request.
+type Question struct {
+	Key     string
+	Header  string
+	Text    string
+	Options []QuestionOption
+	Multi   bool
+	Other   bool
+	Secret  bool
+}
+
+// QuestionOption separates the answer sent to the Agent from its display.
+type QuestionOption struct {
+	Value       string
+	Label       string
+	Description string
+}
+
+// ApprovalRequested waits for the user's permission or for answers to
+// the Agent's questions.
 type ApprovalRequested struct {
 	ID string
 	// ToolID is the tool call it gates, which may start after it.
@@ -445,6 +470,8 @@ type ApprovalRequested struct {
 	Input json.RawMessage
 	// Options are the Agent's own answers, in the order to show.
 	Options []ApprovalOption
+	// Questions are the prompts for ActionQuestion.
+	Questions []Question
 }
 
 // ApprovalOption is one answer to an approval request.
@@ -472,11 +499,12 @@ type ApprovalOption struct {
 type Action string
 
 const (
-	ActionCommand Action = "command" // run a command
-	ActionEdit    Action = "edit"    // change files
-	ActionPlan    Action = "plan"    // act on a plan
-	ActionMCP     Action = "mcp"     // call an MCP tool
-	ActionTool    Action = "tool"    // use another tool
+	ActionCommand  Action = "command"  // run a command
+	ActionEdit     Action = "edit"     // change files
+	ActionPlan     Action = "plan"     // act on a plan
+	ActionMCP      Action = "mcp"      // call an MCP tool
+	ActionTool     Action = "tool"     // use another tool
+	ActionQuestion Action = "question" // ask the user for answers
 )
 
 // OptionKind is what an answer does.
