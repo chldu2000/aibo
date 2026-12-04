@@ -14,11 +14,19 @@ import (
 // messageActions float over the corner of the message under the pointer:
 // its number, when no column shows it, and what can be done with it, each
 // labelled with the number, as several messages have the same.
+// The user's messages keep room for them below, as their words keep to
+// the right, where the actions would cover them.
 func (s *Shell) messageActions(c *ui.Context, x model.Session, v *sessionView, m model.Message, number bool) {
 	t := c.Theme()
 	seq := fmt.Sprint(m.Seq)
-	ui.Row(c).Key("actions").Absolute().Top(2).Right(2).Gap(2).Padding(2, 4).Radius(8).AlignItems(ui.Center).
-		Background(t.Surface).Border(1, t.Border).Children(func() {
+	bar := ui.Row(c).Key("actions").Absolute().Right(2).Gap(2).Padding(2, 4).Radius(8).AlignItems(ui.Center).
+		Background(t.Surface).Border(1, t.Border)
+	if m.Kind == model.UserMessage {
+		bar.Bottom(0)
+	} else {
+		bar.Top(2)
+	}
+	bar.Children(func() {
 		if number {
 			ui.Text(c, "#"+seq).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Padding(0, 4)
 		}

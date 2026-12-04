@@ -192,9 +192,9 @@ func (s *Shell) draftAttachments(c *ui.Context, v *sessionView) {
 }
 
 // sentAttachments are the pictures a sent message carried; one opens in
-// the system's viewer.
+// the system's viewer. They keep to the right, with the message.
 func (s *Shell) sentAttachments(c *ui.Context, m model.Message) {
-	ui.Row(c).Gap(6).Wrap().Children(func() {
+	ui.Row(c).Gap(6).Wrap().Justify(ui.End).Children(func() {
 		for _, a := range m.Attachments {
 			w, h := pictureSize(a, 160)
 			b := ui.Box(c).Key("a" + a.File).Radius(8).Clip().Tooltip(a.Name).Label(locales.OpenImage(a.Name)).Children(func() {

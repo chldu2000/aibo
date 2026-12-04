@@ -278,7 +278,7 @@ func (s *Shell) openControl(id string, control agent.Handling) {
 // was said to do as it was sent, and the words after it.
 func sentCommand(c *ui.Context, m model.Message) {
 	t := c.Theme()
-	ui.Row(c).Gap(8).Padding(8, 12).Radius(12).Background(t.Surface).AlignItems(ui.Start).Children(func() {
+	ui.Row(c).Gap(8).Padding(8, 12).Radius(12).Background(userBubble(c)).MaxWidthPercent(bubbleWidth).AlignItems(ui.Start).Children(func() {
 		chip := ui.Row(c).Padding(1, 6).Radius(6).BorderWidth(1).BorderColor(t.Accent).Label(locales.SentCommand(m.Command.Name)).Children(func() {
 			ui.Text(c, "/"+m.Command.Name).Font("Menlo").FontSize(12).Bold().TextColor(t.Accent).NoWrap()
 		})

@@ -284,14 +284,21 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 					s.messageActions(c, x, v, m, !gutter)
 				}
 			}()
-			ui.Column(c).Key("body").Grow(1).MinWidth(0).MaxWidth(820).Gap(6).Children(func() {
+			body := ui.Column(c).Key("body").Grow(1).MinWidth(0).MaxWidth(820).Gap(6)
+			// The user's words keep to the right, above room for their
+			// actions, so that they do not read as the Agent's, nor its
+			// code blocks.
+			if m.Kind == model.UserMessage {
+				body.AlignItems(ui.End).Padding(0, 0, actionsRoom, 0)
+			}
+			body.Children(func() {
 				switch m.Kind {
 				case model.UserMessage:
 					for _, id := range m.Refs {
 						s.referenceCard(c, id)
 					}
 					if len(m.Mentions) > 0 {
-						ui.Row(c).Gap(6).Wrap().Children(func() {
+						ui.Row(c).Gap(6).Wrap().Justify(ui.End).Children(func() {
 							for _, f := range m.Mentions {
 								s.mentionChip(c, x, f, nil)
 							}
@@ -304,7 +311,7 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 					case m.Command != nil:
 						sentCommand(c, m)
 					case m.Text != "":
-						ui.Text(c, m.Text).Selectable().TextColor(t.Text).Padding(8, 12).Radius(12).Background(t.Surface)
+						ui.Text(c, m.Text).Selectable().TextColor(t.Text).Padding(8, 12).Radius(12).Background(userBubble(c)).MaxWidthPercent(bubbleWidth)
 					}
 				case model.ToolCall:
 					s.tool(c, v, fmt.Sprint(m.Seq), fmt.Sprint(m.Seq), m)
@@ -513,6 +520,23 @@ func roundButton(c *ui.Context, symbol, tip string, bg, fg ui.Color) ui.Element 
 		icon(c, symbol).Size(13).Color(fg)
 	})
 }
+
+// userBubble is the face of the user's words: tinted with the accent, as
+// the Agent's code blocks are grey.
+func userBubble(c *ui.Context) ui.Color {
+	t := c.Theme()
+	if t.Dark {
+		return t.Accent.Alpha(0.22)
+	}
+	return t.Accent.Alpha(0.12)
+}
+
+// bubbleWidth is how much of the messages' width, in percent, the
+// user's words take at most.
+const bubbleWidth = 80
+
+// actionsRoom is the room below a user's message for its actions.
+const actionsRoom = 22
 
 // tinted lightens a glass tint in the light appearance, where it is about
 // 45% as strong as in the dark one, so that theme text stays legible.
