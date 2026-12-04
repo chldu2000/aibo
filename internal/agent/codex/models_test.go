@@ -62,7 +62,10 @@ func TestSettingsReported(t *testing.T) {
 		Params json.RawMessage
 	}
 	json.Unmarshal(ls[2], &n)
-	want := []agent.Event{agent.SettingsReported{Model: "gpt-5.6-luna", Effort: "low"}}
+	want := []agent.Event{
+		agent.SettingsReported{Model: "gpt-5.6-luna", Effort: "low"},
+		agent.CollaborationModeReported{ID: "default"},
+	}
 	if got := newThread().handle(n.Method, n.Params); !reflect.DeepEqual(got, want) {
 		t.Errorf("%s: %#v", n.Method, got)
 	}

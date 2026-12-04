@@ -37,7 +37,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	// Anything but another retry, or what it uses: the Agent got on.
 	switch ev.(type) {
-	case agent.Retrying, agent.SettingsReported, agent.ModeReported, agent.CommandsChanged:
+	case agent.Retrying, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged:
 	default:
 		s.retrying = nil
 	}
@@ -49,6 +49,8 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		}
 	case agent.SettingsReported:
 		s.reported = e
+	case agent.CollaborationModeReported:
+		w.collaborationModeReported(id, s, e)
 	case agent.CommandsChanged:
 		w.log.Info("agent commands told", "session", id, "commands", len(e.Commands))
 		w.commandsTold(s, e.Commands)
@@ -263,6 +265,13 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			break
 		}
 		s.loose = append(s.loose, looseApproval{toolID: e.ToolID, a: a})
+	case agent.ApprovalExpired:
+		if _, a, err := w.pendingApproval(id, e.ID); err == nil {
+			a.Expired = true
+			if m := w.recordApproval(id, s, a); m != nil {
+				changed = append(changed, *m)
+			}
+		}
 	case agent.TurnEnded:
 		end := model.Done
 		if e.Interrupted {

@@ -448,6 +448,7 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			}
 			s.modelControls(c, x, running)
 			s.modeControl(c, x)
+			s.collaborationControl(c, x, running)
 			ui.Spacer(c)
 			if running {
 				if roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Clicked() {

@@ -198,7 +198,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 				return err
 			}
 		}
-		if err := native.Send(context.Background(), agent.Turn{Text: text}); err != nil {
+		if err := native.Send(context.Background(), agent.Turn{Text: text, CollaborationMode: info.CollaborationMode}); err != nil {
 			w.fail(id, StepSend, err)
 			return err
 		}

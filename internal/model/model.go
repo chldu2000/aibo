@@ -51,8 +51,10 @@ type Session struct {
 	// Mode is the mode (agent.Mode.ID), empty for
 	// the one the Agent marks Default; Rules what the user allowed for the rest
 	// of the session.
-	Mode  string
-	Rules []agent.Rule
+	Mode string
+	// CollaborationMode is the independent preset chosen for this session.
+	CollaborationMode string
+	Rules             []agent.Rule
 	// ReadDirs are other workspaces the session may read, not write: the
 	// source workspaces of references it received. It keeps them.
 	ReadDirs []string

@@ -101,6 +101,12 @@ func (t *thread) approval(id, method string, params json.RawMessage) (agent.Appr
 
 // result is the answer to an approval request for the option chosen.
 func (k ask) result(optionID string) (any, error) {
+	if k.method == askUserInput {
+		if optionID == "decline" {
+			return userInputResponse(nil), nil
+		}
+		return nil, errors.New("no such option: " + optionID)
+	}
 	if k.method == askElicitation {
 		switch optionID {
 		case "decline", "cancel":

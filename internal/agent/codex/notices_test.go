@@ -49,11 +49,8 @@ func TestRecordedNoticesAreKnown(t *testing.T) {
 		sc := bufio.NewScanner(f)
 		sc.Buffer(nil, 1<<20)
 		for sc.Scan() {
-			var m struct {
-				Method string
-				Params json.RawMessage
-			}
-			if json.Unmarshal(sc.Bytes(), &m) == nil && m.Method != "" {
+			var m message
+			if json.Unmarshal(sc.Bytes(), &m) == nil && m.Method != "" && m.ID == nil {
 				s.notify(m.Method, m.Params)
 			}
 		}

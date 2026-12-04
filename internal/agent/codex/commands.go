@@ -196,6 +196,7 @@ func (s *session) reset() {
 	s.id = res.Thread.ID
 	// The effort goes with the first turn, as on Start.
 	s.effort = s.current.effort
+	s.effective = threadSettings(raw)
 	s.mu.Unlock()
 	s.srv.rekey(s, old, res.Thread.ID)
 	go s.srv.call(context.Background(), "thread/unsubscribe", map[string]any{"threadId": old}, nil)

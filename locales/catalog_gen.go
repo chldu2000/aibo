@@ -4578,6 +4578,80 @@ func (msgs Messages) ModeFailed() string {
 	return Catalog.Format(msgs.locale, "modeFailed", nil)
 }
 
+// CollaborationModes says "Collaboration mode"
+// in the language the app shows.
+func CollaborationModes() string { return In(i18n.Locale()).CollaborationModes() }
+
+// CollaborationModes says "Collaboration mode"
+// in the language of msgs.
+func (msgs Messages) CollaborationModes() string {
+	return Catalog.Format(msgs.locale, "collaborationModes", nil)
+}
+
+// CollaborationModeTip says "Click to change the collaboration mode"
+// in the language the app shows.
+func CollaborationModeTip() string { return In(i18n.Locale()).CollaborationModeTip() }
+
+// CollaborationModeTip says "Click to change the collaboration mode"
+// in the language of msgs.
+func (msgs Messages) CollaborationModeTip() string {
+	return Catalog.Format(msgs.locale, "collaborationModeTip", nil)
+}
+
+// CollaborationModeBusy says "Change the collaboration mode between turns"
+// in the language the app shows.
+func CollaborationModeBusy() string { return In(i18n.Locale()).CollaborationModeBusy() }
+
+// CollaborationModeBusy says "Change the collaboration mode between turns"
+// in the language of msgs.
+func (msgs Messages) CollaborationModeBusy() string {
+	return Catalog.Format(msgs.locale, "collaborationModeBusy", nil)
+}
+
+// CollaborationModeLabel says "Collaboration mode: {mode}"
+// in the language the app shows.
+func CollaborationModeLabel(mode string) string {
+	return In(i18n.Locale()).CollaborationModeLabel(mode)
+}
+
+// CollaborationModeLabel says "Collaboration mode: {mode}"
+// in the language of msgs.
+func (msgs Messages) CollaborationModeLabel(mode string) string {
+	return Catalog.Format(msgs.locale, "collaborationModeLabel", map[string]any{"mode": mode})
+}
+
+// CollaborationModeChoice says "Choose collaboration mode {mode}"
+// in the language the app shows.
+func CollaborationModeChoice(mode string) string {
+	return In(i18n.Locale()).CollaborationModeChoice(mode)
+}
+
+// CollaborationModeChoice says "Choose collaboration mode {mode}"
+// in the language of msgs.
+func (msgs Messages) CollaborationModeChoice(mode string) string {
+	return Catalog.Format(msgs.locale, "collaborationModeChoice", map[string]any{"mode": mode})
+}
+
+// CollaborationModeFailed says "Changing the collaboration mode failed"
+// in the language the app shows.
+func CollaborationModeFailed() string { return In(i18n.Locale()).CollaborationModeFailed() }
+
+// CollaborationModeFailed says "Changing the collaboration mode failed"
+// in the language of msgs.
+func (msgs Messages) CollaborationModeFailed() string {
+	return Catalog.Format(msgs.locale, "collaborationModeFailed", nil)
+}
+
+// ErrNoSuchCollaborationMode says "This Agent has no such collaboration mode"
+// in the language the app shows.
+func ErrNoSuchCollaborationMode() string { return In(i18n.Locale()).ErrNoSuchCollaborationMode() }
+
+// ErrNoSuchCollaborationMode says "This Agent has no such collaboration mode"
+// in the language of msgs.
+func (msgs Messages) ErrNoSuchCollaborationMode() string {
+	return Catalog.Format(msgs.locale, "errNoSuchCollaborationMode", nil)
+}
+
 // Revoke says "Revoke"
 // in the language the app shows.
 func Revoke() string { return In(i18n.Locale()).Revoke() }

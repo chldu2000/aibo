@@ -184,6 +184,7 @@ var migrations = []string{
 		FROM sessions WHERE pinned = 1 AND archived = 0
 	)
 	UPDATE sessions SET pin_position = ranked.position FROM ranked WHERE sessions.id = ranked.id;`,
+	`ALTER TABLE sessions ADD COLUMN collaboration_mode TEXT NOT NULL DEFAULT '';`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -329,14 +330,14 @@ func (s *Store) SetWorkspaceOrder(ids []string) error {
 
 // CreateSession stores a new session, without native sessions or messages.
 func (s *Store) CreateSession(x model.Session) error {
-	_, err := s.db.Exec(`INSERT INTO sessions (id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		x.ID, x.WorkspaceID, string(x.Agent), x.Model, x.Effort, x.Title, x.TitleManual, ms(x.CreatedAt), ms(x.ActiveAt), x.Mode, rulesValue(x.Rules))
+	_, err := s.db.Exec(`INSERT INTO sessions (id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, collaboration_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		x.ID, x.WorkspaceID, string(x.Agent), x.Model, x.Effort, x.Title, x.TitleManual, ms(x.CreatedAt), ms(x.ActiveAt), x.Mode, rulesValue(x.Rules), x.CollaborationMode)
 	return err
 }
 
 // Sessions returns every session, most recently active first.
 func (s *Store) Sessions() ([]model.Session, error) {
-	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs FROM sessions ORDER BY active_at DESC, rowid DESC`)
+	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode FROM sessions ORDER BY active_at DESC, rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -346,7 +347,7 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		var kind string
 		var rules, dirs sql.NullString
 		var created, active sql.NullInt64
-		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs); err != nil {
+		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -748,13 +749,19 @@ func (s *Store) SearchMessages(text string) (map[string]string, error) {
 	return out, rows.Err()
 }
 
-// SetReadDirs sets the other workspaces a session may read.
+// SetCollaborationMode sets the independent preset for the session.
+func (s *Store) SetCollaborationMode(sessionID, mode string) error {
+	_, err := s.db.Exec(`UPDATE sessions SET collaboration_mode = ? WHERE id = ?`, mode, sessionID)
+	return err
+}
+
 // SetModel sets a session's model and reasoning effort.
 func (s *Store) SetModel(sessionID, model, effort string) error {
 	_, err := s.db.Exec(`UPDATE sessions SET model = ?, reasoning_effort = ? WHERE id = ?`, model, effort, sessionID)
 	return err
 }
 
+// SetReadDirs sets the other workspaces a session may read.
 func (s *Store) SetReadDirs(sessionID string, dirs []string) error {
 	b, err := json.Marshal(dirs)
 	if err != nil {

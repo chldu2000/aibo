@@ -23,6 +23,9 @@ func TestBackupBeforeUpgrade(t *testing.T) {
 	}
 	db, _ := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
 	db.Exec(`INSERT INTO workspaces (id, path, created_at) VALUES ('w', '/p', 0)`)
+	if _, err := db.Exec(`INSERT INTO sessions (id, workspace_id, agent, created_at, active_at) VALUES ('s', 'w', 'codex', 0, 0)`); err != nil {
+		t.Fatal(err)
+	}
 	db.Close()
 
 	st, err := store.Open(dir)
@@ -50,9 +53,15 @@ func TestBackupBeforeUpgrade(t *testing.T) {
 	if n != 1 || v != store.SchemaVersion()-1 {
 		t.Errorf("backup has %d workspaces at version %d", n, v)
 	}
+	if err := old.QueryRow(`SELECT count(*) FROM sessions WHERE id = 's'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("backup has %d matching sessions, error = %v", n, err)
+	}
 	// The upgraded one works.
 	if _, err := st.Workspaces(); err != nil {
 		t.Errorf("after the upgrade: %v", err)
+	}
+	if sessions, err := st.Sessions(); err != nil || len(sessions) != 1 || sessions[0].ID != "s" || sessions[0].CollaborationMode != "" {
+		t.Errorf("upgraded sessions = %+v, error = %v", sessions, err)
 	}
 
 	// An up-to-date database is not backed up again.

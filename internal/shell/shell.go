@@ -114,8 +114,10 @@ type Shell struct {
 	// level is the approval control's popover.
 	// modes are the modes each Agent told; modeMenu the
 	// composer's popover of them.
-	modes    map[agent.Kind]*modes
-	modeMenu modeState
+	modes              map[agent.Kind]*modes
+	modeMenu           modeState
+	collaborationModes map[agent.Kind]*collaborationModes
+	collaborationMenu  string
 	// seen counts each session's approval requests last seen, to notify
 	// of new ones.
 	seen map[string]int

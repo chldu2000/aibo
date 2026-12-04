@@ -115,12 +115,16 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	}
 	json.Unmarshal(raw, &res)
 	s.id = res.Thread.ID
-	srv.attach(s)
+	s.effective = threadSettings(raw)
 	s.events <- agent.NativeSessionStarted{ID: s.id}
-	s.events <- threadSettings(raw)
+	s.events <- s.effective
 	if m := threadMode(raw); m != "" {
 		s.events <- agent.ModeReported{ID: m}
 	}
+	if m := resumedCollaborationMode(raw); m != "" {
+		s.events <- agent.CollaborationModeReported{ID: m, Resumed: true}
+	}
+	srv.attach(s)
 	return s, nil
 }
 
@@ -387,6 +391,14 @@ func (s *server) request(id json.RawMessage, method string, params json.RawMessa
 	s.mu.Lock()
 	sess := s.sessions[p.ThreadID]
 	s.mu.Unlock()
+	if method == askUserInput {
+		if sess != nil {
+			sess.askUserInput(id, params)
+		} else {
+			s.log.Warn("user input requested for a detached thread", "thread", p.ThreadID)
+		}
+		return
+	}
 	if sess != nil && sess.ask(id, method, params) {
 		return
 	}
@@ -443,9 +455,10 @@ type session struct {
 	mode, model, effort string
 	// cwd is the workspace; start the thread's thread/start params, and
 	// current the settings since, which a new thread ("/clear") takes.
-	cwd     string
-	start   map[string]any
-	current settings
+	cwd       string
+	start     map[string]any
+	current   settings
+	effective agent.SettingsReported
 }
 
 // ask passes an approval request to the user; ok is false for requests
@@ -467,7 +480,7 @@ func (s *session) ask(rpcID json.RawMessage, method string, params json.RawMessa
 		action := s.prepareForm(&a, &k)
 		if action != "" {
 			s.mu.Unlock()
-			s.answerForm(rpcID, agent.ElicitationResult{Action: action})
+			s.sendAnswer(rpcID, agent.ElicitationResult{Action: action})
 			return true
 		}
 	}
@@ -494,10 +507,17 @@ func (s *session) notify(method string, params json.RawMessage) {
 		s.mu.Unlock()
 		return
 	}
+	if method == "serverRequest/resolved" {
+		s.resolveUserInput(params)
+		s.mu.Unlock()
+		return
+	}
 	evs := s.parse.handle(method, params)
 	var forms []json.RawMessage
 	for _, e := range evs {
-		switch e.(type) {
+		switch e := e.(type) {
+		case agent.SettingsReported:
+			s.effective = e
 		case agent.TurnEnded:
 			s.running, s.turn = false, ""
 			s.interrupting = false
@@ -545,6 +565,9 @@ func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 			s.note = ""
 		}
 		method, params = "turn/start", s.turnParams(withFiles(text, turn.Files), turn.Images)
+		if turn.CollaborationMode != "" {
+			params["collaborationMode"] = s.collaborationForTurn(turn.CollaborationMode, params)
+		}
 		if item, ok := skillInput(turn.Command); ok {
 			params["input"] = append(params["input"].([]any), item)
 		}
@@ -573,6 +596,9 @@ func (s *session) Interrupt(ctx context.Context) error {
 	turn := s.turn
 	s.interrupting = s.running
 	forms := s.takeForms()
+	for id := range s.asks {
+		s.expireUserInput(id)
+	}
 	s.mu.Unlock()
 	err := s.cancelForms(forms)
 	if turn == "" {
@@ -654,11 +680,11 @@ func (s *session) RespondApproval(_ context.Context, id, optionID, note string) 
 		return err
 	}
 	delete(s.asks, id)
-	if note != "" && (optionID == "decline" || optionID == "cancel") {
+	if k.method != askUserInput && note != "" && (optionID == "decline" || optionID == "cancel") {
 		s.note = note
 	}
 	s.mu.Unlock()
-	return s.srv.send(map[string]any{"id": k.rpcID, "result": result})
+	return s.sendAnswer(k.rpcID, result)
 }
 
 // Compact runs thread/compact/start: a turn of its own, with a

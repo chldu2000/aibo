@@ -59,23 +59,24 @@ type Options struct {
 // Errors of the workbench's operations, which the shell words for the
 // user.
 var (
-	ErrNotDirectory     = errors.New("not a folder")
-	ErrWorkspaceExists  = errors.New("the folder is a workspace already")
-	ErrNoSuchWorkspace  = errors.New("no such workspace")
-	ErrNoSuchSession    = errors.New("no such session")
-	ErrUnknownAgent     = errors.New("no such Agent")
-	ErrTurnRunning      = errors.New("the Agent is replying")
-	ErrEmptyMessage     = errors.New("the message is empty")
-	ErrNothingToRef     = errors.New("the session has no message to reference")
-	ErrSlashCommand     = errors.New("the Agent's own slash commands are not supported")
-	ErrNothingToCompact = errors.New("the session has nothing to compact")
-	ErrNeedsRecovery    = errors.New("the native session cannot be resumed: recover it first")
-	ErrNoSuchReference  = errors.New("no such reference")
-	ErrBadRange         = errors.New("the reference's range is not valid")
-	ErrNoSuchApproval   = errors.New("the approval request was answered, or does not exist")
-	ErrNoSuchMode       = errors.New("the Agent has no such mode")
-	ErrNoSuchRule       = errors.New("no such rule")
-	errWorkbenchClosing = errors.New("the workbench is closing")
+	ErrNotDirectory            = errors.New("not a folder")
+	ErrWorkspaceExists         = errors.New("the folder is a workspace already")
+	ErrNoSuchWorkspace         = errors.New("no such workspace")
+	ErrNoSuchSession           = errors.New("no such session")
+	ErrUnknownAgent            = errors.New("no such Agent")
+	ErrTurnRunning             = errors.New("the Agent is replying")
+	ErrEmptyMessage            = errors.New("the message is empty")
+	ErrNothingToRef            = errors.New("the session has no message to reference")
+	ErrSlashCommand            = errors.New("the Agent's own slash commands are not supported")
+	ErrNothingToCompact        = errors.New("the session has nothing to compact")
+	ErrNeedsRecovery           = errors.New("the native session cannot be resumed: recover it first")
+	ErrNoSuchReference         = errors.New("no such reference")
+	ErrBadRange                = errors.New("the reference's range is not valid")
+	ErrNoSuchApproval          = errors.New("the approval request was answered, or does not exist")
+	ErrNoSuchMode              = errors.New("the Agent has no such mode")
+	ErrNoSuchCollaborationMode = errors.New("the Agent has no such collaboration mode")
+	ErrNoSuchRule              = errors.New("no such rule")
+	errWorkbenchClosing        = errors.New("the workbench is closing")
 )
 
 // Failure is why a session's turn failed (Status.Error): what aibo was
@@ -135,6 +136,7 @@ type Status struct {
 	// (agent.SettingsReported), Mode the mode it last said it
 	// is in (agent.ModeReported); empty until it says.
 	Model, Effort, Mode string
+	CollaborationMode   string
 	// Unread is set when the session ended a turn or asked for approval
 	// while no window showed it, until one does (Viewing).
 	Unread bool
@@ -220,8 +222,9 @@ type session struct {
 	retrying *agent.Retrying
 	// reported is the model and the effort the Agent last said it uses;
 	// reportedMode the mode.
-	reported     agent.SettingsReported
-	reportedMode string
+	reported                  agent.SettingsReported
+	reportedMode              string
+	reportedCollaborationMode string
 	// lastActive is when the session last did something, for idle
 	// disconnection.
 	lastActive time.Time
@@ -576,7 +579,7 @@ func (w *Workbench) Status(id string) Status {
 	}
 	return Status{Connected: s.native != nil, Running: s.running, Error: s.err, Approvals: len(w.pending(s)),
 		ResumeFailed: s.resumeFailed, ReadOnly: s.readOnly, NeedsLogin: s.needsLogin, Since: s.since, Retrying: s.retrying,
-		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, Unread: s.unread}
+		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread}
 }
 
 // Messages returns a session's messages in order.

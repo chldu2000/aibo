@@ -268,7 +268,7 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 		// Sent with a space before it: words, not a command.
 		send = " " + text
 	}
-	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(briefs, send), Files: t.files, Images: t.images, Command: cmd}); err != nil {
+	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(briefs, send), Files: t.files, Images: t.images, Command: cmd, CollaborationMode: t.info.CollaborationMode}); err != nil {
 		w.fail(id, StepSend, err)
 		return err
 	}

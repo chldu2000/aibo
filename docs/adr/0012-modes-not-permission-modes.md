@@ -30,4 +30,5 @@ ACP 协议里的 session mode 也只是“Agent 的模式”，含义由 Agent �
 ## Consequences
 
 - 加第二个开关的 Agent 只有 Codex。以后别的 Agent 再有类似的独立切换，照协作模式的做法加，而不是并进模式。
+- 在输入框的模式旁边选择 Codex 的协作模式。会话记住选择，两轮之间可以切换。Plan 中 Codex 提问时，问题卡会把答案交回当前轮。Codex 交付的计划显示为普通回复。要开始实施，切回 Default 后发送下一条消息。
 - 只读的判断仍看 `ReadOnly`。Codex 的协作模式不改沙箱，plan 下是否只读由当时的模式决定。

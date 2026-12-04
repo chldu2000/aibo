@@ -179,6 +179,17 @@ type ModeLister interface {
 	Modes(ctx context.Context) ([]Mode, error)
 }
 
+// CollaborationMode is an Agent's independent session preset (ADR 0012).
+type CollaborationMode struct {
+	ID, Name string
+	Default  bool
+}
+
+// CollaborationModeLister is an Agent that offers collaboration presets.
+type CollaborationModeLister interface {
+	CollaborationModes(ctx context.Context) ([]CollaborationMode, error)
+}
+
 // ListsChanger is an Agent whose models or modes can change
 // as it runs, as an ACP Agent learns them from its sessions: after
 // changed, the workbench reads them again.
@@ -269,6 +280,8 @@ type Turn struct {
 	// Agent told it: the adapter puts it first, the Agent's own way, and
 	// Text is what follows it (ADR 0008).
 	Command *Command
+	// CollaborationMode is the session's selected preset, if any.
+	CollaborationMode string
 }
 
 // Image is an image a turn carries: a file the workbench keeps, of a type
@@ -302,6 +315,18 @@ type Event interface{ isEvent() }
 // mode itself, as Claude Code leaving plan mode once its plan is
 // approved.
 type ModeReported struct {
+	ID string
+}
+
+// CollaborationModeReported says which preset the native session uses.
+// Resumed reports the setting before the next turn applies any saved choice.
+type CollaborationModeReported struct {
+	ID      string
+	Resumed bool
+}
+
+// ApprovalExpired withdraws a pending approval or question.
+type ApprovalExpired struct {
 	ID string
 }
 
@@ -567,20 +592,22 @@ type Retrying struct {
 	Message      string
 }
 
-func (NativeSessionStarted) isEvent() {}
-func (SettingsReported) isEvent()     {}
-func (ModeReported) isEvent()         {}
-func (ReplyDelta) isEvent()           {}
-func (ThinkingDelta) isEvent()        {}
-func (ReplyDone) isEvent()            {}
-func (ToolStarted) isEvent()          {}
-func (ToolUpdated) isEvent()          {}
-func (ToolFinished) isEvent()         {}
-func (ToolOutputDelta) isEvent()      {}
-func (PlanUpdated) isEvent()          {}
-func (ApprovalRequested) isEvent()    {}
-func (Compacted) isEvent()            {}
-func (NotLoggedIn) isEvent()          {}
-func (TurnEnded) isEvent()            {}
-func (Failed) isEvent()               {}
-func (Retrying) isEvent()             {}
+func (NativeSessionStarted) isEvent()      {}
+func (SettingsReported) isEvent()          {}
+func (ModeReported) isEvent()              {}
+func (CollaborationModeReported) isEvent() {}
+func (ApprovalExpired) isEvent()           {}
+func (ReplyDelta) isEvent()                {}
+func (ThinkingDelta) isEvent()             {}
+func (ReplyDone) isEvent()                 {}
+func (ToolStarted) isEvent()               {}
+func (ToolUpdated) isEvent()               {}
+func (ToolFinished) isEvent()              {}
+func (ToolOutputDelta) isEvent()           {}
+func (PlanUpdated) isEvent()               {}
+func (ApprovalRequested) isEvent()         {}
+func (Compacted) isEvent()                 {}
+func (NotLoggedIn) isEvent()               {}
+func (TurnEnded) isEvent()                 {}
+func (Failed) isEvent()                    {}
+func (Retrying) isEvent()                  {}
