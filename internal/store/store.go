@@ -185,6 +185,9 @@ var migrations = []string{
 	)
 	UPDATE sessions SET pin_position = ranked.position FROM ranked WHERE sessions.id = ranked.id;`,
 	`ALTER TABLE sessions ADD COLUMN collaboration_mode TEXT NOT NULL DEFAULT '';`,
+	// Latest Agent context usage, in tokens.
+	`ALTER TABLE sessions ADD COLUMN context_used INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE sessions ADD COLUMN context_size INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -337,7 +340,7 @@ func (s *Store) CreateSession(x model.Session) error {
 
 // Sessions returns every session, most recently active first.
 func (s *Store) Sessions() ([]model.Session, error) {
-	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode FROM sessions ORDER BY active_at DESC, rowid DESC`)
+	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size FROM sessions ORDER BY active_at DESC, rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -347,7 +350,7 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		var kind string
 		var rules, dirs sql.NullString
 		var created, active sql.NullInt64
-		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode); err != nil {
+		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -405,10 +408,28 @@ func (s *Store) Touch(sessionID string, t time.Time) error {
 }
 
 // AddNativeSession appends a native session to a session's history,
-// making it the current one.
+// making it the current one and clearing the previous native session's usage.
 func (s *Store) AddNativeSession(sessionID, nativeID string, t time.Time) error {
-	_, err := s.db.Exec(`INSERT INTO native_sessions (session_id, idx, native_id, started_at)
-		VALUES (?, (SELECT count(*) FROM native_sessions WHERE session_id = ?), ?, ?)`, sessionID, sessionID, nativeID, ms(t))
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`UPDATE sessions SET context_used = 0, context_size = 0
+		WHERE id = ? AND (context_used != 0 OR context_size != 0)
+		AND (SELECT native_id FROM native_sessions WHERE session_id = ? ORDER BY idx DESC LIMIT 1) != ''`, sessionID, sessionID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO native_sessions (session_id, idx, native_id, started_at)
+		VALUES (?, (SELECT count(*) FROM native_sessions WHERE session_id = ?), ?, ?)`, sessionID, sessionID, nativeID, ms(t)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// SetContextUsage stores the latest used tokens and context window.
+func (s *Store) SetContextUsage(sessionID string, used, size int) error {
+	_, err := s.db.Exec(`UPDATE sessions SET context_used = ?, context_size = ? WHERE id = ?`, used, size, sessionID)
 	return err
 }
 

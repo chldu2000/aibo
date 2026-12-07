@@ -71,7 +71,7 @@ func TestCollaborationModesFromCapture(t *testing.T) {
 		notice := probeMessage(t, lines[tc.line+1])
 		sc.srv.notify(notice.Method, notice.Params)
 		checkReported(tc.mode, false)
-		s.notify("turn/completed", json.RawMessage(`{"turn":{"id":"T","status":"completed"}}`))
+		s.notify(s.id, "turn/completed", json.RawMessage(`{"turn":{"id":"T","status":"completed"}}`))
 		next(t, s)
 	}
 	if err := s.SetModel(t.Context(), "other-model", "high"); err != nil {

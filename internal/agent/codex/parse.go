@@ -195,6 +195,20 @@ func (t *thread) handle(method string, params json.RawMessage) []agent.Event {
 		return nil
 	}
 	switch method {
+	case "thread/tokenUsage/updated":
+		var p struct {
+			TokenUsage struct {
+				Last               struct{ InputTokens, OutputTokens int }
+				ModelContextWindow int
+			}
+		}
+		if json.Unmarshal(params, &p) == nil {
+			u := p.TokenUsage
+			usage := agent.ContextUsage{Used: u.Last.InputTokens + u.Last.OutputTokens, Size: u.ModelContextWindow}
+			if usage != (agent.ContextUsage{}) {
+				return []agent.Event{usage}
+			}
+		}
 	case "thread/settings/updated":
 		var p struct {
 			Settings struct {

@@ -60,7 +60,8 @@ func TestBackupBeforeUpgrade(t *testing.T) {
 	if _, err := st.Workspaces(); err != nil {
 		t.Errorf("after the upgrade: %v", err)
 	}
-	if sessions, err := st.Sessions(); err != nil || len(sessions) != 1 || sessions[0].ID != "s" || sessions[0].CollaborationMode != "" {
+	if sessions, err := st.Sessions(); err != nil || len(sessions) != 1 || sessions[0].ID != "s" || sessions[0].CollaborationMode != "" ||
+		sessions[0].ContextUsed != 0 || sessions[0].ContextSize != 0 {
 		t.Errorf("upgraded sessions = %+v, error = %v", sessions, err)
 	}
 

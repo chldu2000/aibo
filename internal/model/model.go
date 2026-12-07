@@ -39,8 +39,12 @@ type Session struct {
 	// first; the last is the current one. Empty until the Agent reports
 	// one.
 	NativeIDs []string
-	CreatedAt time.Time
-	ActiveAt  time.Time
+	// ContextUsed and ContextSize are the latest reported token counts.
+	// Zero means unknown.
+	ContextUsed int
+	ContextSize int
+	CreatedAt   time.Time
+	ActiveAt    time.Time
 	// Archived hides the session from its workspace's group; it can still
 	// be read, searched and referenced.
 	Archived bool

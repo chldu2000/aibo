@@ -70,8 +70,14 @@ func (s *session) update(raw json.RawMessage, active int) {
 	case "available_commands_update":
 		s.tellCommands(raw)
 		return
-	case "session_info_update", "usage_update", "user_message_chunk":
-		// Usage, metadata and user echoes are not timeline messages.
+	case "usage_update":
+		var usage agent.ContextUsage
+		if json.Unmarshal(raw, &usage) == nil && usage != (agent.ContextUsage{}) {
+			s.emit(usage)
+		}
+		return
+	case "session_info_update", "user_message_chunk":
+		// Metadata and user echoes are not timeline messages.
 		return
 	case "plan", "agent_message_chunk", "agent_thought_chunk":
 	default:

@@ -155,6 +155,9 @@ func TestContractOpenCode(t *testing.T) {
 	if native.NativeID() == "" {
 		t.Fatal("no native session ID")
 	}
+	if native.ContextUsed <= 0 || native.ContextSize <= 0 {
+		t.Errorf("context usage = %d / %d", native.ContextUsed, native.ContextSize)
+	}
 	other := newSession(registry.OpenCode)
 	e.run(other, "Call your aibo read_reference MCP tool for ref_id "+ref.ID+". Report the result.", agent.Deny)
 	if strings.Contains(latest(other), "amber-otter-59") {

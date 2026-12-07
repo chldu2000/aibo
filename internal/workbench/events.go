@@ -37,7 +37,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	// Anything but another retry, or what it uses: the Agent got on.
 	switch ev.(type) {
-	case agent.Retrying, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged:
+	case agent.Retrying, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage:
 	default:
 		s.retrying = nil
 	}
@@ -68,9 +68,21 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	case agent.NativeSessionStarted:
 		if e.ID != "" && e.ID != s.info.NativeID() {
 			if err := w.st.AddNativeSession(id, e.ID, now); err == nil {
+				if s.info.NativeID() != "" {
+					s.info.ContextUsed, s.info.ContextSize = 0, 0
+				}
 				s.info.NativeIDs = append(s.info.NativeIDs, e.ID)
 			}
 		}
+	case agent.ContextUsage:
+		used, size := s.info.ContextUsed, s.info.ContextSize
+		if e.Used > 0 {
+			used = e.Used
+		}
+		if e.Size > 0 {
+			size = e.Size
+		}
+		w.setContextUsage(s, used, size)
 	case agent.ReplyDelta:
 		if e.Parent != "" {
 			w.child(s, e.Parent, now, touch, func(p *model.Message) {
@@ -291,6 +303,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		// The NativeSessionStarted that follows records the new native
 		// session.
 		w.log.Info("agent context reset", "session", id)
+		w.setContextUsage(s, 0, 0)
 		w.addMarker(id, s, model.Marker{Kind: model.Reset, At: now})
 	case agent.Compacted:
 		w.log.Info("context compacted", "session", id, "trigger", e.Trigger, "before", e.PreTokens, "after", e.PostTokens)
@@ -328,6 +341,19 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	if len(changed) == 0 {
 		w.notify(Change{SessionID: id})
 	}
+}
+
+// setContextUsage updates the session only when the reported counts change.
+// The caller holds w.mu.
+func (w *Workbench) setContextUsage(s *session, used, size int) {
+	if used == s.info.ContextUsed && size == s.info.ContextSize {
+		return
+	}
+	if err := w.st.SetContextUsage(s.info.ID, used, size); err != nil {
+		w.log.Warn("saving context usage", "session", s.info.ID, "error", err)
+		return
+	}
+	s.info.ContextUsed, s.info.ContextSize = used, size
 }
 
 // item returns the index of the turn's item key, appending m (streaming)

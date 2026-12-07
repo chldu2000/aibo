@@ -34,6 +34,9 @@ type parser struct {
 	plans map[string]bool
 	// child counts a subagent's messages, to key them.
 	child int
+	// model is the main conversation's model, used to select its window
+	// from the result's per-model usage.
+	model string
 	// interrupting is set when the turn was asked to stop.
 	interrupting bool
 	// loggedOut is set when the turn found Claude Code signed out.
@@ -78,6 +81,9 @@ type envelope struct {
 	Result         string   `json:"result"`
 	Errors         []string `json:"errors"`
 	TerminalReason string   `json:"terminal_reason"`
+	ModelUsage     map[string]struct {
+		ContextWindow int `json:"contextWindow"`
+	} `json:"modelUsage"`
 	// system/compact_boundary
 	CompactMetadata struct {
 		Trigger    string `json:"trigger"`
@@ -97,7 +103,8 @@ type envelope struct {
 	// control_response
 	Response json.RawMessage `json:"response"`
 	// system/init
-	Mode string `json:"permissionMode"`
+	Mode  string `json:"permissionMode"`
+	Model string `json:"model"`
 	// user: the result of its tool_result, as Claude Code keeps it: for a
 	// file changed, its patch (changes)
 	ToolUseResult json.RawMessage `json:"tool_use_result"`
@@ -131,6 +138,12 @@ type block struct {
 type message struct {
 	ID      string          `json:"id"`
 	Content json.RawMessage `json:"content"`
+	Model   string          `json:"model"`
+	Usage   struct {
+		Input         int `json:"input_tokens"`
+		CacheCreation int `json:"cache_creation_input_tokens"`
+		CacheRead     int `json:"cache_read_input_tokens"`
+	} `json:"usage"`
 }
 
 func (p *parser) reply() string { return fmt.Sprintf("%s#%d", p.msg, p.seg) }
@@ -155,6 +168,9 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 	switch e.Type {
 	case "system":
 		if e.Subtype == "init" && e.SessionID != "" {
+			if e.Model != "" {
+				p.model = e.Model
+			}
 			out := []agent.Event{agent.NativeSessionStarted{ID: e.SessionID}}
 			// The mode as the turn starts: the Agent may have changed it,
 			// leaving plan mode once its plan was approved.
@@ -194,6 +210,7 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 	case "conversation_reset":
 		// "/clear": the system/init of the turn that follows names the
 		// new native session (its new_conversation_id does not).
+		p.model = ""
 		return []agent.Event{agent.ContextReset{}}
 	case "rate_limit_event":
 		// Its plan's limits; a limit hit fails the turn, which says so.
@@ -316,6 +333,14 @@ func (p *parser) assistant(e envelope, raw []byte) []agent.Event {
 		p.printed[m.ID] = true
 	}
 	var out []agent.Event
+	if parent == "" {
+		if m.Model != "" && m.Model != "<synthetic>" {
+			p.model = m.Model
+		}
+		if used := m.Usage.Input + m.Usage.CacheCreation + m.Usage.CacheRead; used > 0 {
+			out = append(out, agent.ContextUsage{Used: used})
+		}
+	}
 	if parent == "" && m.ID != p.msg {
 		// Not streamed (or the stream lost its start): key by this message.
 		p.msg, p.seg = m.ID, 0
@@ -436,6 +461,9 @@ func (p *parser) result(e envelope) []agent.Event {
 		p.loggedOut = false
 		// NotLoggedIn said so: the session shows how to sign in.
 		return []agent.Event{agent.TurnEnded{}}
+	}
+	if size := e.ModelUsage[p.model].ContextWindow; size > 0 {
+		out = append(out, agent.ContextUsage{Size: size})
 	}
 	if e.IsError && !interrupted {
 		msg := e.Result

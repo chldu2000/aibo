@@ -125,6 +125,9 @@ func TestContractTwoThreadsCommandAndResume(t *testing.T) {
 		}
 	}
 	first, _ := e.Session(a.ID)
+	if first.ContextUsed <= 0 || first.ContextSize <= 0 {
+		t.Errorf("context usage = %d / %d", first.ContextUsed, first.ContextSize)
+	}
 	e.Close()
 
 	// After a restart (a new app-server), the first message resumes the

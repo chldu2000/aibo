@@ -1,7 +1,7 @@
 // Package fake is a scripted Agent: tests and the demo build drive the
 // workbench with it instead of a real Agent. A Responder writes each
-// turn's events; everything else (native session IDs, turn endings,
-// interrupts) behaves as an adapter must.
+// turn's events, including ContextUsage. Native session IDs, turn endings
+// and interrupts behave as they do in an adapter.
 package fake
 
 import (

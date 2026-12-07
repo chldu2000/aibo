@@ -37,8 +37,11 @@ func TestOpenCodeFrames(t *testing.T) {
 	var tool string
 	var asked, finished, done, ended bool
 	var reply string
+	var usage agent.ContextUsage
 	for ev := range s.events {
 		switch e := ev.(type) {
+		case agent.ContextUsage:
+			usage = e
 		case agent.ToolStarted:
 			tool = e.ToolID
 		case agent.ApprovalRequested:
@@ -55,6 +58,9 @@ func TestOpenCodeFrames(t *testing.T) {
 	}
 	if tool == "" || !asked || !finished || reply != "probe-allow" || !ended {
 		t.Fatalf("tool=%s asked=%v finished=%v reply=%q ended=%v", tool, asked, finished, reply, ended)
+	}
+	if want := (agent.ContextUsage{Used: 15516, Size: 200000}); usage != want {
+		t.Errorf("usage = %+v, want %+v", usage, want)
 	}
 }
 

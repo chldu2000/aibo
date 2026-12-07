@@ -16,6 +16,7 @@ var knownNotices = map[string]bool{
 	"item/started": true, "item/completed": true, "turn/plan/updated": true,
 	"error": true, "turn/completed": true,
 	"item/commandExecution/outputDelta": true,
+	"thread/tokenUsage/updated":         true,
 	// What item/completed says whole: patches, plans.
 	"item/fileChange/outputDelta":  true,
 	"item/fileChange/patchUpdated": true, "item/plan/delta": true,
@@ -27,7 +28,7 @@ var knownNotices = map[string]bool{
 	// turn/completed tell already.
 	"thread/started": true, "thread/status/changed": true, "thread/readState/changed": true,
 	"thread/name/updated": true, "turn/started": true, "turn/moderationMetadata": true,
-	"thread/tokenUsage/updated": true, "serverRequest/resolved": true,
+	"serverRequest/resolved": true,
 	// The app-server's own state, which aibo does not show.
 	"mcpServer/startupStatus/updated": true, "remoteControl/status/changed": true,
 	"skills/changed": true, "app/list/updated": true,

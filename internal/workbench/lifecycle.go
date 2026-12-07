@@ -54,6 +54,7 @@ func (w *Workbench) Recover(id string, r Recovery) error {
 		return err
 	}
 	s.info.NativeIDs = append(s.info.NativeIDs, "")
+	s.info.ContextUsed, s.info.ContextSize = 0, 0
 	w.addMarker(id, s, model.Marker{Kind: model.Reset, At: w.now()})
 	s.resumeFailed, s.readOnly = nil, false
 	hasMessages := len(s.msgs) > 0

@@ -863,5 +863,17 @@
   "detailsSession": "Session",
   "detailsRuntime": "Runtime",
   "detailProcess": "Process",
+  "detailContext": "Context",
+  "contextUnknown": "Unknown",
+  "contextWindowOnly": "Unknown / {size}",
+  "contextUsage": "{used} / {size} ({percent}%)",
+  "@contextUsage": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "size": { "type": "String" },
+      "percent": { "type": "int" }
+    }
+  },
+  "contextUsageProgress": "Context usage",
   "copyNativeID": "Copy the native session ID"
 }

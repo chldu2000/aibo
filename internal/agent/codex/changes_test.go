@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,6 +23,7 @@ func TestEditChanges(t *testing.T) {
 	p := newThread()
 	var started *agent.ToolStarted
 	var finished *agent.ToolFinished
+	var usage []agent.ContextUsage
 	sc := bufio.NewScanner(f)
 	sc.Buffer(nil, 1<<20)
 	for sc.Scan() {
@@ -37,6 +39,8 @@ func TestEditChanges(t *testing.T) {
 		}
 		for _, e := range p.handle(n.Method, n.Params) {
 			switch e := e.(type) {
+			case agent.ContextUsage:
+				usage = append(usage, e)
 			case agent.ToolStarted:
 				if e.Name == "apply_patch" {
 					started = &e
@@ -47,6 +51,12 @@ func TestEditChanges(t *testing.T) {
 				}
 			}
 		}
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if want := []agent.ContextUsage{{Used: 20270, Size: 258400}, {Used: 20369, Size: 258400}}; !slices.Equal(usage, want) {
+		t.Errorf("usage = %+v, want %+v", usage, want)
 	}
 	if started == nil || finished == nil {
 		t.Fatalf("started %v, finished %v", started, finished)

@@ -109,6 +109,9 @@ func TestContractToolCallAndResume(t *testing.T) {
 	if first.NativeID() == "" {
 		t.Fatal("no native session recorded")
 	}
+	if first.ContextUsed <= 0 || first.ContextSize <= 0 {
+		t.Errorf("context usage = %d / %d", first.ContextUsed, first.ContextSize)
+	}
 	e.Close()
 
 	// After a restart, the first message resumes the native session.

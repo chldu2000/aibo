@@ -94,13 +94,21 @@ func TestRecoverFreshWithoutReference(t *testing.T) {
 	sc := newScript()
 	b := open(t, dir, sc.respond)
 	_, s := newSession(t, b)
-	converse(t, b, sc, s.ID, "一", "回复")
+	if err := b.Send(s.ID, "hello"); err != nil {
+		t.Fatal(err)
+	}
+	sc.emit(agent.ContextUsage{Used: 20000, Size: 200000})
+	sc.endTurn()
+	b.idle(t, s.ID)
 	b.Close()
 	b2 := open(t, dir, newScript().respond)
 	defer b2.Close()
 	b2.fake.FailResumes("lost")
 	b2.Send(s.ID, "二")
 	b2.Recover(s.ID, workbench.Fresh)
+	if x, _ := b2.Session(s.ID); x.ContextUsed != 0 || x.ContextSize != 0 {
+		t.Errorf("recovered context usage = %d / %d", x.ContextUsed, x.ContextSize)
+	}
 	if d := b2.Drafts(s.ID); len(d) != 0 {
 		t.Errorf("drafts = %+v", d)
 	}

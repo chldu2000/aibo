@@ -426,7 +426,7 @@ func (s *server) notify(method string, params json.RawMessage) {
 	sess := s.sessions[p.ThreadID]
 	s.mu.Unlock()
 	if sess != nil {
-		sess.notify(method, params)
+		sess.notify(p.ThreadID, method, params)
 	}
 }
 
@@ -501,9 +501,10 @@ func (s *session) ask(rpcID json.RawMessage, method string, params json.RawMessa
 
 func (s *session) Events() <-chan agent.Event { return s.events }
 
-func (s *session) notify(method string, params json.RawMessage) {
+func (s *session) notify(threadID, method string, params json.RawMessage) {
 	s.mu.Lock()
-	if s.closed {
+	// The thread may have changed since the server looked it up.
+	if s.closed || threadID != s.id {
 		s.mu.Unlock()
 		return
 	}

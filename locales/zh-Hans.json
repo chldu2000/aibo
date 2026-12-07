@@ -603,5 +603,10 @@
   "detailsSession": "会话",
   "detailsRuntime": "运行",
   "detailProcess": "进程",
+  "detailContext": "上下文",
+  "contextUnknown": "未知",
+  "contextWindowOnly": "未知 / {size}",
+  "contextUsage": "{used} / {size}（{percent}%）",
+  "contextUsageProgress": "上下文占用",
   "copyNativeID": "复制原生会话 ID"
 }

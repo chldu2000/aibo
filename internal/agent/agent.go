@@ -318,6 +318,12 @@ type ModeReported struct {
 	ID string
 }
 
+// ContextUsage reports the Agent's current token usage and context window.
+// Zero means the Agent did not report that field in this update.
+type ContextUsage struct {
+	Used, Size int
+}
+
 // CollaborationModeReported says which preset the native session uses.
 // Resumed reports the setting before the next turn applies any saved choice.
 type CollaborationModeReported struct {
@@ -595,6 +601,7 @@ type Retrying struct {
 func (NativeSessionStarted) isEvent()      {}
 func (SettingsReported) isEvent()          {}
 func (ModeReported) isEvent()              {}
+func (ContextUsage) isEvent()              {}
 func (CollaborationModeReported) isEvent() {}
 func (ApprovalExpired) isEvent()           {}
 func (ReplyDelta) isEvent()                {}

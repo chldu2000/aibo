@@ -396,6 +396,7 @@ func (s *Shell) details(c *ui.Context, x model.Session) {
 					ui.Text(c, state).FontSize(12).TextColor(t.Text).Grow(1).Shrink(1).MinWidth(0)
 				})
 			})
+			kv(locales.DetailContext(), func() { detailContext(c, x.ContextUsed, x.ContextSize) })
 		})
 	})
 }

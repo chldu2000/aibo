@@ -6114,6 +6114,58 @@ func (msgs Messages) DetailProcess() string {
 	return Catalog.Format(msgs.locale, "detailProcess", nil)
 }
 
+// DetailContext says "Context"
+// in the language the app shows.
+func DetailContext() string { return In(i18n.Locale()).DetailContext() }
+
+// DetailContext says "Context"
+// in the language of msgs.
+func (msgs Messages) DetailContext() string {
+	return Catalog.Format(msgs.locale, "detailContext", nil)
+}
+
+// ContextUnknown says "Unknown"
+// in the language the app shows.
+func ContextUnknown() string { return In(i18n.Locale()).ContextUnknown() }
+
+// ContextUnknown says "Unknown"
+// in the language of msgs.
+func (msgs Messages) ContextUnknown() string {
+	return Catalog.Format(msgs.locale, "contextUnknown", nil)
+}
+
+// ContextWindowOnly says "Unknown / {size}"
+// in the language the app shows.
+func ContextWindowOnly(size string) string { return In(i18n.Locale()).ContextWindowOnly(size) }
+
+// ContextWindowOnly says "Unknown / {size}"
+// in the language of msgs.
+func (msgs Messages) ContextWindowOnly(size string) string {
+	return Catalog.Format(msgs.locale, "contextWindowOnly", map[string]any{"size": size})
+}
+
+// ContextUsage says "{used} / {size} ({percent}%)"
+// in the language the app shows.
+func ContextUsage(used string, size string, percent int) string {
+	return In(i18n.Locale()).ContextUsage(used, size, percent)
+}
+
+// ContextUsage says "{used} / {size} ({percent}%)"
+// in the language of msgs.
+func (msgs Messages) ContextUsage(used string, size string, percent int) string {
+	return Catalog.Format(msgs.locale, "contextUsage", map[string]any{"used": used, "size": size, "percent": percent})
+}
+
+// ContextUsageProgress says "Context usage"
+// in the language the app shows.
+func ContextUsageProgress() string { return In(i18n.Locale()).ContextUsageProgress() }
+
+// ContextUsageProgress says "Context usage"
+// in the language of msgs.
+func (msgs Messages) ContextUsageProgress() string {
+	return Catalog.Format(msgs.locale, "contextUsageProgress", nil)
+}
+
 // CopyNativeID says "Copy the native session ID"
 // in the language the app shows.
 func CopyNativeID() string { return In(i18n.Locale()).CopyNativeID() }

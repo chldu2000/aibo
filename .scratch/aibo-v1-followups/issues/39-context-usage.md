@@ -48,13 +48,21 @@
 
 ## 步骤
 
-- [ ] `agent` 层事件 + fake Agent
-- [ ] 三个适配器解析，各配 testdata 测试（Codex 用 `last` 不用 `total`；Claude 排除子 Agent）
-- [ ] 迁移 + store 读写测试
-- [ ] 工作台转发、上下文重置时清空，配测试
-- [ ] 会话详情显示，配外壳测试（有上限、无上限、未知三种）
-- [ ] GLOSSARY
-- [ ] `scripts/check.sh` 通过
+- [x] `agent` 层事件 + fake Agent
+- [x] 三个适配器解析，各配 testdata 测试（Codex 用 `last` 不用 `total`；Claude 排除子 Agent）
+- [x] 迁移 + store 读写测试
+- [x] 工作台转发、上下文重置时清空，配测试
+- [x] 会话详情显示，配外壳测试（有上限、无上限、未知三种）
+- [x] GLOSSARY
+- [x] `scripts/check.sh` 通过
 - [ ] 实机分别用 Claude Code、Codex、一个 ACP Agent 看数字是否合理，压缩后是否下降，重启 aibo 后是否还在
 
 ## Comments
+
+三个适配器通过 `agent.ContextUsage` 上报。工作台分别合并已用量和上限，仅在数值变化时写库，并通过现有会话变更通知刷新详情。上下文压缩后的上报覆盖旧值。上下文重置或更换原生会话时清空内存和数据库中的值。详情的“运行”一节在“进程”后显示“上下文”，Agent 停止后仍可从库中读取。仅已知上限时显示“未知 / 上限”，此时无法计算进度。中英文目录已重新生成。
+
+回放测试使用现有 ACP 和 Codex 抓取记录，并从 Claude 的 `claude_switch.jsonl` 复制实际的 assistant 和 result 帧。Claude 的旧子 Agent 抓取没有 assistant 用量字段，测试补入了同样结构的用量，验证子 Agent 的用量和模型均不会影响主线。另有迁移前备份、存储往返、假 Agent 更新与重置，以及重新打开数据库后的详情显示测试。
+
+格式、vet、Staticcheck 和文件长度检查通过。Staticcheck 使用沙箱可写的临时缓存。完整 `scripts/check.sh` 在已知的 Windows `TestCancelProbeTree` 处失败，子进程未在测试期限内退出。单独运行时，常规套件和脚本覆盖的 race 套件均在排除该测试后通过。未运行需要登录的真实 Agent 契约测试，也未在桌面应用中验证三个真实 Agent 的占用数值、压缩后的变化或重启恢复。GLOSSARY 词条由用户补充。
+
+验收（Claude，2026-12-07）：逐项看过 diff，符合“已定”各条：Codex 取 `last` 不取 `total`；Claude 只计主线 assistant，上限按主线模型从 `result.modelUsage` 取；ACP、Claude 的费用均未解析；迁移只追加并有 `OpenVersion` 测试；原生会话更换、上下文重置、恢复时内存和库里都清零。另有两处超出工单、但合理的改动：Codex `session.notify` 多传 thread ID，丢弃换 thread 后迟到的旧 thread 通知；上限已知、已用量未知时显示“未知 / 200k”。在本机完整跑 `scripts/check.sh`（含 `-race`）通过，`TestCancelProbeTree` 未复现失败。契约测试（`AIBO_CONTRACT=1`）：带新断言的 Claude `TestContractToolCallAndResume`、Codex `TestContractTwoThreadsCommandAndResume`、`TestContractOpenCode` 均通过；Claude `TestContractModelAndEffort`、Codex `TestContractSidebarCommandStream`、`internal/contract` 的 `Approvals`/`Discovery`/`SignedOut` 失败，在未改动的 HEAD 上同样失败，与本次无关。GLOSSARY 已补“上下文占用”。未验证：Claude 的 1M 上下文模型下 `modelUsage` 的键是否与 assistant 的 `model` 一致（录到的样本里都一致；若不一致，上限会显示为未知）；实机界面未打开看过。

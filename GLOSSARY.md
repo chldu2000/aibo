@@ -64,6 +64,10 @@ _Avoid_: compact, 摘要化, 截断
 Agent 上下文被完全清空、改由一个新的原生会话继续的情况；aibo 在会话中以上下文重置标记记下其位置，会话本身照常延续。
 _Avoid_: 重开会话, 会话迁移
 
+**上下文占用 (Context Usage)**:
+Agent 上下文当前占用的 token 数及其上限，以 Agent 最近一次上报为准；上下文重置后归为未知，直到新的原生会话上报。
+_Avoid_: 用量, token 消耗, usage
+
 **原生会话 (Native Session)**:
 Agent 自己保存的会话（如 Claude 的 session、Codex 的 thread）。一个会话同一时刻只对应一个原生会话，历史上可以先后对应多个；aibo 只记录其 ID。
 _Avoid_: 底层会话, Agent 会话
