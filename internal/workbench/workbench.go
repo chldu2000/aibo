@@ -54,6 +54,10 @@ type Options struct {
 	// Log is the diagnostic log, which the Agents write to as well
 	// (agent.LogSetter); nil writes none.
 	Log *slog.Logger
+	// TrackMemory keeps the size of the messages' content as they change,
+	// for MemoryStats.ContentBytes: set only while the memory profiler
+	// samples. Unset, nothing is measured or kept per message.
+	TrackMemory bool
 }
 
 // Errors of the workbench's operations, which the shell words for the
@@ -165,6 +169,8 @@ type Workbench struct {
 	loggedOut func(agent.Kind)
 	done      chan struct{} // closed when the workbench closes
 	pumps     sync.WaitGroup
+	// trackMemory is Options.TrackMemory, fixed for the workbench's life.
+	trackMemory bool
 
 	mu sync.Mutex
 	// viewing is the session each window shows, by window (Viewing).
@@ -192,6 +198,10 @@ type session struct {
 	turns      []model.Marker  // the turns' ends, stored as markers
 	unread     bool
 	loaded     bool
+	// sizes are msgs' content sizes, content their sum (MemoryStats):
+	// measure keeps them as messages change, only with trackMemory set.
+	sizes   []int
+	content int
 
 	native agent.Session // nil while not connected
 	// starting is closed once a native session being started has, or
@@ -281,6 +291,7 @@ func Open(o Options) (*Workbench, error) {
 	}
 	w := &Workbench{log: log, st: st, agents: slices.Clone(o.Agents), now: o.Now, budgets: settings.Budgets, idle: settings.IdleTimeout, settings: settings, ready: o.Ready, loggedOut: o.OnNotLoggedIn, done: make(chan struct{}), sessions: map[string]*session{}, viewing: map[string]string{}, refs: map[string]*model.Reference{}, listeners: map[int]func(Change){}}
 	w.watchWorkspace = o.WatchWorkspace
+	w.trackMemory = o.TrackMemory
 	for _, a := range o.Agents {
 		w.watchLists(a)
 	}
@@ -614,6 +625,7 @@ func (w *Workbench) load(id string, s *session) error {
 		return err
 	}
 	s.msgs, s.markers, s.turns, s.loaded = msgs, nil, nil, true
+	w.measureAll(s)
 	for _, m := range markers {
 		if m.Kind == model.TurnEnded {
 			s.turns = append(s.turns, m)

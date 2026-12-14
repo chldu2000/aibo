@@ -156,6 +156,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 		log.Warn("process did not start", "error", err.Error())
 		return nil, fmt.Errorf("%w: %w", agent.ErrStartFailed, err)
 	}
+	agent.ProcessStarted(Kind, cmd)
 	s.log = log.With("pid", cmd.Process.Pid)
 	s.log.Info("process started", "resume", opts.ResumeID != "", "model", opts.Model, "mode", opts.Mode)
 	go s.read(stdout)
@@ -537,6 +538,7 @@ func (a *Agent) Models(ctx context.Context) ([]agent.Model, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
+	agent.ProcessStarted(Kind, cmd)
 	defer func() {
 		stdin.Close()
 		cmd.Process.Kill()

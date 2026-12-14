@@ -81,7 +81,7 @@ type session struct {
 	declined map[string]bool
 }
 
-func launch(cmd *exec.Cmd, log *slog.Logger) (*session, error) {
+func launch(kind agent.Kind, cmd *exec.Cmd, log *slog.Logger) (*session, error) {
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -97,6 +97,7 @@ func launch(cmd *exec.Cmd, log *slog.Logger) (*session, error) {
 		out.Close()
 		return nil, err
 	}
+	agent.ProcessStarted(kind, cmd)
 	s := &session{
 		cmd: cmd, stdin: in, stdout: out, log: log.With("pid", cmd.Process.Pid),
 		events: make(chan agent.Event, 128), stopping: make(chan struct{}), done: make(chan struct{}), commands: commandsTold{ch: make(chan struct{})},

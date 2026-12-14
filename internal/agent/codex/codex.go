@@ -216,6 +216,7 @@ func startServer(ctx context.Context, path string, env []string, log *slog.Logge
 		log.Warn("app-server did not start", "error", err.Error())
 		return nil, fmt.Errorf("%w: %w", agent.ErrStartFailed, err)
 	}
+	agent.ProcessStarted(Kind, cmd)
 	s.log = log.With("pid", cmd.Process.Pid)
 	s.log.Info("app-server started")
 	go s.read(stdout)

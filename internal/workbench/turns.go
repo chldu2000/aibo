@@ -254,6 +254,7 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 		}
 	}
 	s.msgs = append(s.msgs, m)
+	w.measure(s, len(s.msgs)-1)
 	if title := commandText(cmd, text); s.info.Title == "" && !s.info.TitleManual && title != "" {
 		s.info.Title = defaultTitle(title)
 		w.st.SetTitle(id, s.info.Title, false)

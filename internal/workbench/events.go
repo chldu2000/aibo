@@ -325,6 +325,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	sort.Ints(idx)
 	for _, i := range idx {
+		w.measure(s, i)
 		m := s.msgs[i]
 		if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
 			w.st.UpdateMessage(id, m)
@@ -371,6 +372,7 @@ func (w *Workbench) item(id string, s *session, key string, m model.Message) (i 
 	}
 	m.Seq = seq
 	s.msgs = append(s.msgs, m)
+	w.measure(s, len(s.msgs)-1)
 	s.items[key] = len(s.msgs) - 1
 	s.lastFlush = w.now()
 	return len(s.msgs) - 1, true, true

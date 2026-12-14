@@ -1,0 +1,13 @@
+package workbench
+
+// MeasuredSizes is how many message sizes the workbench keeps for the
+// session, and their sum: what the memory tracking costs (memory.go).
+func MeasuredSizes(w *Workbench, id string) (sizes, content int) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	s, ok := w.sessions[id]
+	if !ok {
+		return 0, 0
+	}
+	return cap(s.sizes), s.content
+}

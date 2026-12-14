@@ -142,7 +142,7 @@ func (a *Agent) launch(dir string) (*session, error) {
 	agent.BoundProcess(cmd)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
-	s, err := launch(cmd, log)
+	s, err := launch(a.kind, cmd, log)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", agent.ErrStartFailed, err)
 	}
