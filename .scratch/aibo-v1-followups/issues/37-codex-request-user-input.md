@@ -2,7 +2,7 @@
 
 **What to build:** Codex 会话能用 Codex 的 plan 协作模式；在这个模式下 Codex 用 `item/tool/requestUserInput` 提问时，aibo 显示问题卡，把回答交回 Codex。
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** 35（共用提问的请求类型和问题卡）（已完成）
 

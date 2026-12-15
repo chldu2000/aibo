@@ -2,7 +2,7 @@
 
 **What to build:** aibo 声明支持 ACP 的 form 模式 elicitation。ACP Agent 用 `elicitation/create` 向用户要信息时（如 opencode 的 question 工具），aibo 按请求里的 JSON Schema 显示表单，用户填好后把内容交回 Agent。Codex 的 MCP elicitation 改用同一个表单。
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Blocked by:** 35（共用提问的请求类型和问题卡）
 

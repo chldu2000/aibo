@@ -2,7 +2,7 @@
 
 **What to build:** Agent 向用户提问时（Claude Code 的 AskUserQuestion），aibo 把问题和选项显示成可选的列表。用户选好或填写后，答案交回 Agent。
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 现状：aibo 没有专门处理这类提问，只把它当成一个普通工具的审批请求。
 
