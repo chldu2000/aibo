@@ -196,12 +196,7 @@ func New(wb *workbench.Workbench, o Options) *Shell {
 		o.Notify = nil
 	}
 	s.viewer = fmt.Sprintf("%p", s)
-	s.unsubscribe = wb.Subscribe(func(c workbench.Change) {
-		s.mu.Lock()
-		s.pending = append(s.pending, c)
-		s.mu.Unlock()
-		o.Wake()
-	})
+	s.unsubscribe = wb.Subscribe(s.enqueueChange)
 	if _, err := wb.Pref(collapsedPref, &s.side.collapsed); err != nil {
 		s.notice = s.say(err)
 	}
@@ -278,6 +273,27 @@ func (s *Shell) Reveal(sessionID string, from, to int) {
 		return
 	}
 	s.goTo(sessionID, from, to)
+}
+
+func (s *Shell) enqueueChange(c workbench.Change) {
+	s.mu.Lock()
+	// Replies are complete snapshots. The previous snapshot already
+	// requested a frame, and apply drains the queue under this lock.
+	if n := len(s.pending); n > 0 && streamingReply(c.Message) {
+		last := s.pending[n-1]
+		if last.SessionID == c.SessionID && streamingReply(last.Message) && last.Message.Seq == c.Message.Seq {
+			s.pending[n-1] = c
+			s.mu.Unlock()
+			return
+		}
+	}
+	s.pending = append(s.pending, c)
+	s.mu.Unlock()
+	s.opts.Wake()
+}
+
+func streamingReply(m *model.Message) bool {
+	return m != nil && m.Kind == model.AgentReply && m.State == model.Streaming
 }
 
 // apply applies the changes the workbench reported since the last frame.

@@ -3,7 +3,7 @@ module github.com/chldu2000/aibo
 go 1.27.3
 
 require (
-	github.com/egoist/mygo v0.10.1-0.20261119165701-641de1523c72
+	github.com/egoist/mygo v0.11.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	golang.org/x/image v0.46.0
 	golang.org/x/sys v0.49.0

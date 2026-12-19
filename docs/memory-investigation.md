@@ -72,6 +72,19 @@ PowerShell 在告警、失败或不可比时返回非零。若需区分退出码
 
 首版对所有长回复关闭逐字动画，在 20 块组触发峰值告警，因此缩小到实际合并的回复。上表为调整后的单轮结果，无阈值告警。使用重复字符的渲染探针，未测试真实多段 Markdown、交互手感或长时间会话。仍需多轮确认稳定性。
 
+### 2026-12-20 MyGO 稳定版升级与 Shell 队列
+
+在 aibo `fefba01` 上仅更换 MyGO，固定 `x/sys v0.49.0`。Windows stream 探针发送 200 KiB 重复文本，400 次分块，约 4 秒。每组独立运行三次，表中为中位数。
+
+| MyGO | 到 final 累计分配增量 MiB | start 到 final 私有内存峰值 MiB | idle 存活堆 MiB | LayoutMS |
+| --- | ---: | ---: | ---: | ---: |
+| 641de1523c72 | 660.58 | 246.86 | 41.45 | 4056 |
+| v0.11.1 | 651.91 | 216.13 | 41.33 | 4057 |
+
+私有内存峰值范围从 242.62–252.19 降到 215.25–218.11 MiB。其余指标变化落在采样波动内。LayoutMS 包含发送时间。此探针绕过 Workbench 订阅，不能衡量下述队列优化。
+
+在 v0.11.1 上运行 `go test ./internal/shell -run '^$' -bench PendingReplies -count 3`。每批连续入队同一回复的 16 个预生成快照，模拟 UI 尚未取走更新。合并相邻快照后，每批 Wake 请求从 16 降到 1，队列分配从 744 B 降到 24 B，耗时中位数从 343.9 ns 降到 177.4 ns。该基准使用计数回调，未计入消息创建、窗口实际唤醒或渲染成本。
+
 ## 读取结果
 
 每次新建 `build/memprof-investigation/<类型>-<GUID>/`。mygo.txt 记录依赖版本，runs.csv 逐次列出结果，summary.csv 按组列中位数，字节列均以 B 为单位。各进程有自己的 data、[采样记录和堆快照](memory-profiling.md)、probe.json 与 regions-before/after.json。窗口以第二次进入 View 确认首轮布局已执行，记录客户区物理尺寸和 DPI。尺寸不一致时不给出汇总。
