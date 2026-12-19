@@ -1,5 +1,6 @@
 #requires -Version 7
-param([ValidateRange(1,100)][int]$Repeat=3,[int]$TimeoutSec=0,[string]$ReportDir,[switch]$SkipLargeLayouts,[switch]$SkipHeldText)
+param([ValidateRange(1,100)][int]$Repeat=3,[int]$TimeoutSec=0,[string]$ReportDir,[switch]$SkipLargeLayouts,[switch]$SkipHeldText,
+    [ValidateRange(1,100)][int]$Sessions=1)
 . "$PSScriptRoot/memprof-probe.ps1"
 . "$PSScriptRoot/memprof-hotspots.ps1"
 if ($ReportDir) {
@@ -8,13 +9,17 @@ if ($ReportDir) {
 } else {
     $suite = New-ProbeSuite retention -SkipLargeLayouts:$SkipLargeLayouts -SkipHeldText:$SkipHeldText
     if (!$TimeoutSec) { $TimeoutSec = 60 + 60*$Repeat }
-    $dir = Invoke-MemoryProbe $suite retention $Repeat -TimeoutSec $TimeoutSec
+    $dir = Invoke-MemoryProbe $suite retention $Repeat -TimeoutSec $TimeoutSec -Sessions $Sessions
 }
 $meta = Get-Content "$dir/meta.json" -Raw | ConvertFrom-Json
 $info = Get-Content "$dir/probe.json" -Raw | ConvertFrom-Json
 $marks = @(Import-Csv "$dir/phases.csv" | Where-Object kind -eq snapshot)
 $samples = Import-Csv "$dir/samples.csv"
 $steps = 'open','switch','detached','closed','idle','reopen'
+if ($Sessions -gt 1) {
+    $steps = @(1..$Sessions | ForEach-Object { "open$_" }) + @('switch','idle')
+}
+if ($info.Bytes -ne 204800*$Sessions) { throw 'Session count mismatch' }
 if ($meta.status -ne 'complete' -or $meta.pid -ne $info.PID -or $meta.run_id -ne $info.RunID -or
     $marks.Count -ne $Repeat*$steps.Count) { throw 'Incomplete retention experiment' }
 $prev = $null
@@ -29,7 +34,8 @@ $rows = foreach ($round in 1..$Repeat) {
             $sample.seq -ne $mark.sample_seq -or !$sample.wb_sessions_loaded -or !$sample.wb_content_bytes) { throw "Missing sample $name" }
         $p = Get-LayoutProfile $dir $name
         $row = [ordered]@{ Round=$round; Step=$step; Loaded=$sample.wb_sessions_loaded; Messages=$sample.wb_messages
-            Content=$sample.wb_content_bytes; Private=$sample.proc_private_bytes; Live=$p.Live; Glyph=$p.Glyph
+            Content=$sample.wb_content_bytes; Private=$sample.proc_private_bytes; WorkingSet=$sample.proc_working_set_bytes; Live=$p.Live; Glyph=$p.Glyph
+            IdleUnreleased=[long]$sample.go_heap_idle_bytes - [long]$sample.go_heap_released_bytes
             ParagraphFlat=$p.ParagraphFlat; ParagraphCum=$p.ParagraphCum; Status=$p.Status }
         foreach ($key in 'Live','Glyph','ParagraphFlat','ParagraphCum') {
             $row["${key}Delta"] = if ($prev -and $null -ne $prev.$key -and $null -ne $p.$key) { $p.$key - $prev.$key }

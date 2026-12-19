@@ -51,7 +51,31 @@ func retentionView(view func(*ui.Context)) func(*ui.Context) {
 const longID = "retention_long"
 const emptyID = "retention_empty"
 
+func retentionCount() (int, error) {
+	raw := os.Getenv("AIBO_MEMPROF_SESSIONS")
+	if raw == "" {
+		return 1, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > 100 {
+		return 0, fmt.Errorf("invalid retention session count")
+	}
+	return n, nil
+}
+
+func retentionReply(i int) (string, string) {
+	if i == 1 {
+		return longID, strings.Repeat("x", responseSize)
+	}
+	key := fmt.Sprintf("%03d", i)
+	return longID + key, strings.Repeat(key+"x", responseSize/4)
+}
+
 func seedRetention(dir string) error {
+	count, err := retentionCount()
+	if err != nil {
+		return err
+	}
 	ws := filepath.Join(dir, "workspace")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -72,14 +96,22 @@ func seedRetention(dir string) error {
 	if err := db.AddWorkspace(model.Workspace{ID: "ws", Path: ws, CreatedAt: at}); err != nil {
 		return err
 	}
-	for _, id := range []string{longID, emptyID} {
+	for i := 1; i <= count+1; i++ {
+		id, body := emptyID, ""
+		if i <= count {
+			id, body = retentionReply(i)
+		}
 		if err := db.CreateSession(model.Session{ID: id, WorkspaceID: "ws", Agent: agent.Kind(memprof.SeedAgent), Title: id, CreatedAt: at, ActiveAt: at}); err != nil {
 			return err
 		}
+		if body != "" {
+			if _, err := db.AppendMessage(id, model.Message{Kind: model.AgentReply, Text: body, State: model.Done, CreatedAt: at, FinishedAt: at}); err != nil {
+				return err
+			}
+		}
 		at = at.Add(time.Hour)
 	}
-	_, err = db.AppendMessage(longID, model.Message{Kind: model.AgentReply, Text: strings.Repeat("x", responseSize), State: model.Done, CreatedAt: at, FinishedAt: at})
-	return err
+	return nil
 }
 
 func runRetention(a *app, p *memprof.Session, info memprof.ProbeInfo) error {
@@ -87,11 +119,36 @@ func runRetention(a *app, p *memprof.Session, info memprof.ProbeInfo) error {
 	if err != nil || rounds < 1 || rounds > 100 {
 		return fmt.Errorf("invalid rounds")
 	}
-	info.Bytes = responseSize
-	info.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Repeat("x", responseSize))))
+	count, err := retentionCount()
+	if err != nil {
+		return err
+	}
+	info.Bytes = count * responseSize
+	h := sha256.New()
+	type target struct{ id, digest string }
+	targets := make([]target, count)
+	for j := range targets {
+		id, body := retentionReply(j + 1)
+		h.Write([]byte(body))
+		targets[j] = target{id, fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}
+	}
+	info.SHA256 = fmt.Sprintf("%x", h.Sum(nil))
 	for i := 1; i <= rounds; i++ {
-		for _, step := range []string{"open", "switch", "detached", "closed", "idle", "reopen"} {
-			if err := retentionStep(a, step, info.SHA256); err != nil {
+		steps := []string{"open", "switch", "detached", "closed", "idle", "reopen"}
+		if count > 1 {
+			steps = []string{"switch", "idle"}
+			for j, t := range targets {
+				if err := retentionStep(a, "open", t.id, t.digest); err != nil {
+					return fmt.Errorf("open %s: %w", t.id, err)
+				}
+				if _, err := memprof.TakeSnapshot(p.Sampler, fmt.Sprintf("r%d-open%d", i, j+1), true, p.Build); err != nil {
+					return err
+				}
+			}
+		}
+		last := targets[count-1]
+		for _, step := range steps {
+			if err := retentionStep(a, step, last.id, last.digest); err != nil {
 				return fmt.Errorf("%s: %w", step, err)
 			}
 			if _, err := memprof.TakeSnapshot(p.Sampler, fmt.Sprintf("r%d-%s", i, step), true, p.Build); err != nil {
@@ -106,7 +163,7 @@ func runRetention(a *app, p *memprof.Session, info memprof.ProbeInfo) error {
 	return os.WriteFile(filepath.Join(p.Sampler.Dir(), "probe.json"), b, 0600)
 }
 
-func retentionStep(a *app, step, digest string) error {
+func retentionStep(a *app, step, replyID, digest string) error {
 	if step == "idle" {
 		time.Sleep(30 * time.Second)
 	}
@@ -117,24 +174,24 @@ func retentionStep(a *app, step, digest string) error {
 	case "open", "reopen", "switch":
 		id := emptyID
 		if mainLong {
-			id = longID
+			id = replyID
 		}
 		if err := (shellDriver{a}).Open(ctx, id); err != nil {
 			return err
 		}
 	case "detached":
-		mygo.RunOnMain(func() { a.openWindow(longID) })
+		mygo.RunOnMain(func() { a.openWindow(replyID) })
 	case "closed":
 		mygo.RunOnMain(func() {
-			if w := a.own[longID]; w != nil {
+			if w := a.own[replyID]; w != nil {
 				w.Close()
 			}
 		})
 	}
 	if err := waitUntil(ctx, step, func() (bool, error) {
 		var attached bool
-		mygo.RunOnMain(func() { attached = a.own[longID] != nil })
-		return attached == (step == "detached") && a.wb.Showing(emptyID) == !mainLong && a.wb.Showing(longID) == (mainLong || attached), nil
+		mygo.RunOnMain(func() { attached = a.own[replyID] != nil })
+		return attached == (step == "detached") && a.wb.Showing(emptyID) == !mainLong && a.wb.Showing(replyID) == (mainLong || attached), nil
 	}); err != nil {
 		return err
 	}
@@ -150,7 +207,7 @@ func retentionStep(a *app, step, digest string) error {
 				before = retentionViews.frames[idx]
 				w := a.win.Load()
 				if idx == 1 {
-					w = a.own[longID]
+					w = a.own[replyID]
 				}
 				if w != nil {
 					w.Invalidate()
@@ -166,7 +223,7 @@ func retentionStep(a *app, step, digest string) error {
 		}
 	}
 	if mainLong || step == "detached" {
-		ms, err := a.wb.Messages(longID)
+		ms, err := a.wb.Messages(replyID)
 		if err != nil {
 			return err
 		}

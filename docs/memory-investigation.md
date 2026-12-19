@@ -135,6 +135,20 @@ go test -tags memprof ./cmd/aibo -run TestRetentionFixture
 
 两种可选开关只影响当前实验目录下复制的 MyGO 和独立 modfile，保留编译条件以供复核。SkipLargeLayouts 在 internal/text/layout.go 的 LayoutFrom 中只允许估算大小不超过 8 MiB 的布局进入文本系统缓存。SkipHeldText 在 ui/layoutcache.go 中跳过将至少 204800 字节的文本布局写入节点的两个复用槽。这些开关不保证所有引用立即消失，跳过复用也可能增加重新排版的成本。
 
+### 2026-12-20 多会话连续切换
+
+运行 `pwsh scripts/memprof-retention.ps1 -Sessions 10 -Repeat 3`。当 Sessions 大于 1 时，只使用主窗口，每轮依次打开同一组不同的长会话（每条 200 KiB，已完成的合成 ASCII 回复，逐条校验摘要），再切到空会话并空闲 30 秒。每步强制 GC 拍快照。用相同的 Sessions 和 Repeat 加上 `-ReportDir <实验目录>` 可重建 runs.csv。默认 Sessions 为 1，仍执行独立窗口实验。
+
+MyGO v0.11.1，1164×771，96 DPI。同一进程共 36 张快照。每轮第一个会话的 Glyph 为 10.94 MiB，第 2 至 10 个均为 21.88 MiB。首轮完成后工作台保持加载 11 个会话、10 条消息、2,048,000 B 正文。下表为回到空会话并静置 30 秒的结果，单位 MiB。
+
+| 轮次 | 私有内存 | 工作集 | pprof 存活堆估计 | Glyph | 空闲未归还堆 |
+|---|---:|---:|---:|---:|---:|
+| 1 | 158.32 | 132.20 | 14.71 | 未采到 | 20.73 |
+| 2 | 161.03 | 135.36 | 26.92 | 10.94 | 10.95 |
+| 3 | 187.96 | 162.41 | 14.11 | 未采到 | 49.70 |
+
+Glyph 属于存活堆估计的一部分，未采到不等于零。IdleUnreleased 为 Go HeapIdle 减 HeapReleased。第三轮相对第二轮私有内存增加约 27 MiB，同时空闲未归还堆增加约 39 MiB、HeapAlloc 下降约 12 MiB。本次未观察到 Glyph 随会话数线性增长。实验没有覆盖复杂 Markdown 或多个独立窗口。
+
 ### 2026-12-19 视图保留结果
 
 三组各一个进程，每组 18 张有效快照。每张都记录到两个已加载会话、一条消息和 204800 B 内容。默认组 Glyph 估计值如下，单位 MiB。

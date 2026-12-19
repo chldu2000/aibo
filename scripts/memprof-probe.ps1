@@ -55,7 +55,7 @@ function New-ProbeSuite([string]$Name, [switch]$SkipLargeLayouts, [switch]$SkipH
     return $dir
 }
 
-function Invoke-MemoryProbe($Suite, $Kind, $Iteration, $Bytes = 0, $TimeoutSec = 60, $Resize = 0) {
+function Invoke-MemoryProbe($Suite, $Kind, $Iteration, $Bytes = 0, $TimeoutSec = 60, $Resize = 0, $Sessions = 1) {
     $id = "$Kind-$Bytes-$Iteration"
     $dir = Join-Path $Suite $id
     New-Item -ItemType Directory -Path "$dir/data" | Out-Null
@@ -77,7 +77,10 @@ function Invoke-MemoryProbe($Suite, $Kind, $Iteration, $Bytes = 0, $TimeoutSec =
     if ($Kind -eq 'stream') { $start.Environment['AIBO_MEMPROF_INTERVAL'] = '100ms' }
     if ($Resize) { $start.Environment['AIBO_MEMPROF_RESIZE'] = "$Resize" }
     if ($Kind -in 'aibo-empty','retention') { $start.Environment['AIBO_MEMPROF_SCENARIO'] = 'cold-start' }
-    if ($Kind -eq 'retention') { $start.Environment['AIBO_MEMPROF_ROUNDS'] = "$Iteration" }
+    if ($Kind -eq 'retention') {
+        $start.Environment['AIBO_MEMPROF_ROUNDS'] = "$Iteration"
+        $start.Environment['AIBO_MEMPROF_SESSIONS'] = "$Sessions"
+    }
     $proc = [Diagnostics.Process]::Start($start)
     try {
         $err = $proc.StandardError.ReadToEndAsync()
