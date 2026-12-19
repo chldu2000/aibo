@@ -65,14 +65,32 @@ func (s *Shell) reply(c *ui.Context, v *sessionView, m model.Message) {
 		})
 		v.open.thinking[m.Seq] = o
 	}
-	switch {
-	case m.Text == "":
-	case m.CommandOutput:
-		commandOutput(c, m)
-	case m.State == model.Streaming:
-		markdown.Stream(c, m.Text, &s.md)
-	default:
-		markdown.View(c, m.Text, &s.md)
+	if m.CommandOutput {
+		if m.Text != "" {
+			commandOutput(c, m)
+		}
+		return
+	}
+	text, wait := v.streamFrame(m, c.Now())
+	if wait > 0 {
+		c.After(wait)
+	}
+	if text == "" {
+		return
+	}
+	opts := &s.md
+	if v.frame.seq == m.Seq && v.frame.batched {
+		// Animating the intermediate words would lay out the paragraph
+		// again on each animation frame, defeating the batching above.
+		if s.longMD.Reveal == nil {
+			s.longMD.Reveal = &markdown.Reveal{Unit: markdown.AtOnce, Fade: -1}
+		}
+		opts = &s.longMD
+	}
+	if m.State == model.Streaming {
+		markdown.Stream(c, text, opts)
+	} else {
+		markdown.View(c, text, opts)
 	}
 }
 

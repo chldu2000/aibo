@@ -87,6 +87,7 @@ type Shell struct {
 	views   map[string]*sessionView
 	notice  string // an error to show, until dismissed
 	md      markdown.Options
+	longMD  markdown.Options
 	// copied is the copy control last clicked, which says so for a moment.
 	copied copied
 	// pull is the @ panel of the open session.
@@ -140,6 +141,7 @@ type Shell struct {
 
 // sessionView is what the shell keeps of an open session.
 type sessionView struct {
+	frame  replyFrame
 	msgs   []model.Message
 	loaded bool
 	list   ui.ListState
@@ -298,6 +300,10 @@ func (s *Shell) apply() {
 
 // upsert puts m in place of the message with its Seq, or at the end.
 func (v *sessionView) upsert(m model.Message) {
+	// An offscreen row may never draw its final frame.
+	if v.frame.seq == m.Seq && m.State != model.Streaming {
+		v.frame = replyFrame{}
+	}
 	for i := len(v.msgs) - 1; i >= 0; i-- {
 		if v.msgs[i].Seq == m.Seq {
 			v.msgs[i] = m
