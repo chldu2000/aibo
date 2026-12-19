@@ -11,6 +11,53 @@ go test ./internal/memprof -run 'Test(WalkRegions|QueryRegions)' -v
 
 前两条默认每组运行三次，支持 `-Repeat 1` 快速验证和 `-TimeoutSec 90` 调整单进程超时（默认 60 秒）。窗口组每次就绪后等待 15 秒，一轮约两分钟。脚本只清理自己启动的进程。超时或异常时停止，保留当次目录和 failure.txt，避免把缺样当成成功。普通构建不启用这些探针。
 
+## 一键调查及基线比较
+
+在仓库根目录用 PowerShell 7 运行。脚本每次新建一个带随机标识的目录，依次执行 window、resize、text、stream、retention。各组复用下面的独立脚本，resize 和 retention 在同一进程内连续操作，其余每次独立启动进程。运行中保持桌面可见，不要操作测试窗口。
+
+```powershell
+# 默认每组 3 轮。先跑一轮验证环境可改用 -Repeat 1
+$base = & ./scripts/memprof-investigate.ps1 -Repeat 3
+# 同一台机器、相同显示条件，切换到待测版本后
+pwsh scripts/memprof-investigate.ps1 -Repeat 3 -Baseline "$base"
+# 只测文本和流式路径，自选结果父目录
+pwsh scripts/memprof-investigate.ps1 -Scenario text,stream -OutDir build/check-memory
+# 不启动窗口，按目录中 plan.json 的原始设置重建报告
+pwsh scripts/memprof-investigate.ps1 -ReportDir <候选目录> -Baseline <基线目录>
+```
+
+打开结果根目录的 **report.html** 查看各组图表、每轮值、范围、中位数、相邻条件的中位数差和相对基线的绝对变化。点击进程链接查看原有时间曲线和首尾堆差异。summary.json 保留实验条件和构建信息，summary.csv 每项指标一行，内存原值以 B 计。investigation.zip 用白名单收录汇总、进程报告、采样、阶段和堆快照。解压后可以离线打开，不含 data、日志、程序和依赖副本。脚本重建报告会更新该目录的汇总文件和归档，原始采样不变。
+
+两个目录要求实验选择、版本、轮数、平台、输入、客户区与 DPI、GC 和采样设置一致。修改输入、时序或采样语义时同步递增入口脚本的 Version。构建版本与 MyGO 版本仅展示，允许比较不同版本。窗口缩放按实际尺寸核对。表中相邻差按各组实验顺序计算，文本两条路径、两种窗口分别重新起算。
+
+| 状态 | 解读 |
+|---|---|
+| complete / observed | 本次采集完整，未指定基线 |
+| compared | 已对齐比较，仅对有阈值的指标报警 |
+| unsampled | 至少一轮未采到对应热点，统计只用有效轮次，不进行基线判定 |
+| warn | 增加量严格超过现有默认绝对和相对阈值。私有提交 16 MiB 和 10%，工作集 32 MiB 和 15%，Go Sys 16 MiB 和 10% |
+| failed / incomplete | 执行失败、必要指标缺失或原始记录不完整。检查 plan.json 和进程目录，保留其他组结果 |
+| incomparable | 实验条件不同，不能据此判断回归 |
+
+PowerShell 在告警、失败或不可比时返回非零。若需区分退出码，可运行 `go run ./cmd/aibo-memprof investigation -baseline <基线目录> <候选目录>` 查看打印的状态。直接编译的工具退出码依次为 0（完整或已比较）、1（告警）、2（不完整或不可比）、3（工具错误）。累计分配和存活堆应分别解释。热点可能受采样噪声和界面合帧影响，单轮结果仅用于检查流程，正式回归建议至少三轮并复跑基线。
+
+当 Private Bytes 明显上升而 Go 指标变化很小时，先用 VMMap 对照相同阶段的 Heap、Private Data、Image 和 Mapped File。若差异可重复且区域分类无法归因，再用 WPR 记录 VirtualAlloc 或堆分配调用栈并在 WPA 检查。当前报告不能确定原生内存持有者，也不能从 pprof 分配栈直接识别保留 Glyph 的引用链。
+
+### 2026-12-20 完整流程复测
+
+在同一台 Windows amd64 机器上，以 2042ad1 加本次未提交的汇总工具、MyGO 641de1523c72、96 DPI 运行全套实验两遍，每遍各一轮。首遍记录为基线，第二遍以首遍目录为 `-Baseline`。两个目录分别为 `investigation-ca666b8b0d524106a4bd274ffef0e5a3` 和 `investigation-42c2ed4a75424239970266ed115946cd`。本地产物位于 build/memprof-investigation 下，不随源码提交。
+
+| 指标（MiB） | 基线 | 复测 |
+|---|---:|---:|
+| 空工作台私有提交 | 128.52 | 128.36 |
+| 空工作台最大化后私有提交 | 129.89 | 129.82 |
+| 200 KiB 完成态回复 Glyph | 10.94 | 10.94 |
+| 400 块回复累计分配 | 2255.93 | 2340.14 |
+| 400 块回复空闲 Glyph | 32.81 | 21.88 |
+| 关闭独立窗口并空闲后 Glyph | 21.88 | 21.88 |
+
+复测为 compared，335 项完成比较，21 项因缺少热点样本标记为 unsampled，没有触发已配置的阈值。每个归档均核对了 31 个进程报告链接。流式回复的空闲 Glyph 波动达到一份长文本字形数组的量级，尚不能据此推断优化收益。窗口创建的固定开销与字形数组的引用来源仍待定位。
+
 ## 读取结果
 
 每次新建 `build/memprof-investigation/<类型>-<GUID>/`。mygo.txt 记录依赖版本，runs.csv 逐次列出结果，summary.csv 按组列中位数，字节列均以 B 为单位。各进程有自己的 data、[采样记录和堆快照](memory-profiling.md)、probe.json 与 regions-before/after.json。窗口以第二次进入 View 确认首轮布局已执行，记录客户区物理尺寸和 DPI。尺寸不一致时不给出汇总。

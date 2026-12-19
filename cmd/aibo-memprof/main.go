@@ -32,6 +32,7 @@ import (
 const usage = `usage: aibo-memprof <command> [flags] [args]
 
 commands:
+  investigation   summarize and compare Windows memory investigation suites
   seed      write the memory scenarios' fixed data to a new data directory
   snapshot  take a heap snapshot of a profiling instance of aibo
   diff      compare two heap snapshots (new - base)
@@ -45,7 +46,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(3)
 	}
-	cmds := map[string]func([]string) (int, error){"seed": seedCmd, "snapshot": snapshotCmd, "diff": diffCmd, "report": reportCmd, "compare": compareCmd}
+	cmds := map[string]func([]string) (int, error){
+		"seed": seedCmd, "snapshot": snapshotCmd, "diff": diffCmd,
+		"report": reportCmd, "compare": compareCmd, "investigation": investigationCmd,
+	}
 	run, ok := cmds[os.Args[1]]
 	if !ok {
 		fmt.Fprintln(os.Stderr, usage)
@@ -59,6 +63,16 @@ func main() {
 		}
 	}
 	os.Exit(code)
+}
+
+func investigationCmd(args []string) (int, error) {
+	fs := flag.NewFlagSet("investigation", flag.ContinueOnError)
+	base := fs.String("baseline", "", "baseline investigation directory")
+	dirs, err := parse(fs, args, 1, "<investigation directory>")
+	if err != nil {
+		return 3, err
+	}
+	return memprof.WriteInvestigation(dirs[0], *base)
 }
 
 // parse parses a command's flags, wanting n arguments (-1 for any).

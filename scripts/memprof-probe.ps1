@@ -6,6 +6,7 @@ function New-ProbeSuite([string]$Name, [switch]$SkipLargeLayouts, [switch]$SkipH
     if (!$IsWindows) { throw 'These probes require Windows.' }
     $repo = Split-Path $PSScriptRoot
     $dir = Join-Path $repo "build/memprof-investigation/$Name-$([guid]::NewGuid().ToString('N'))"
+    if ($env:AIBO_INVESTIGATION_SUITE) { $dir = $env:AIBO_INVESTIGATION_SUITE }
     New-Item -ItemType Directory -Path $dir | Out-Null
     Write-Host $dir
     Push-Location $repo
