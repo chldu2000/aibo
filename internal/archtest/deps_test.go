@@ -36,6 +36,7 @@ var allowed = map[string][]string{
 	"internal/contract":     nil, // tests only
 	"internal/archtest":     nil, // tests only
 	"cmd/aibo":              {"*"},
+	"cmd/aibo-memprobe":     {"internal/memprof"},
 	// The memory profiler's tool: it writes the scenarios' data to a new
 	// data directory with the store, and reads runs.
 	"cmd/aibo-memprof": {"internal/agent", "internal/memprof", "internal/model", "internal/store"},

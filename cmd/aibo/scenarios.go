@@ -38,6 +38,9 @@ func markColdStart(s *memprof.Session) {
 // runScenarios runs the memory scenarios once the window shows, then
 // quits. It runs on the main thread, and returns at once.
 func (a *app) runScenarios(p *memprof.Session) {
+	if finishProbe(a, p) {
+		return
+	}
 	if p == nil {
 		log.Print("memory scenarios: set " + memprof.EnvDir + " too")
 		return

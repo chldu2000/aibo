@@ -69,6 +69,9 @@ type app struct {
 
 func main() {
 	prof := startProfiling()
+	if profilingBuild && startProbe(prof) {
+		return
+	}
 	// One aibo at a time: a second launch shows the first one's window. A
 	// profiling build's isolated run, on a data directory of its own, runs
 	// beside it.
@@ -498,11 +501,15 @@ func newShellWindow(sh *shell.Shell, title string, width, height int) *mygo.Wind
 	if runtime.GOOS == "windows" {
 		vibrancy = mygo.VibrancyMica
 	}
+	view := sh.View
+	if profilingBuild {
+		view = probeView(view)
+	}
 	w := mygo.NewWindow(mygo.WindowOptions{
 		Title: title, Width: width, Height: height,
 		TitleBarStyle: mygo.TitleBarHiddenInset, HideWindowButtons: customControls,
 		Transparent: true, Vibrancy: vibrancy,
-		Content: ui.View(sh.View),
+		Content: ui.View(view),
 	})
 	if customControls {
 		sh.SetWindowControls(w)

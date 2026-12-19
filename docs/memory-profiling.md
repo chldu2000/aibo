@@ -1,5 +1,7 @@
 # 内存分析
 
+要拆分空窗口、Windows 内存区域及文本排版开销，见[内存对照实验](memory-investigation.md)。
+
 给开发者看 aibo 用了多少内存、用在哪里、两个版本之间有没有变多。所有功能默认关闭；开启方式和取舍见 [ADR 0013](adr/0013-memory-profiling-is-opt-in-twice.md)。代码在 `internal/memprof`，接线在 `cmd/aibo/memprof.go`、`cmd/aibo/heap_profile.go`（分析构建）和 `cmd/aibo-memprof`（命令行工具）。
 
 ## 最快的用法
