@@ -218,6 +218,7 @@ type session struct {
 	// items maps the running turn's replies, tool calls and plans, by
 	// the keys of itemKey, to indexes in msgs.
 	items     map[string]int
+	streams   map[int]*messageStream // streaming buffers by parent message sequence, under mu
 	lastFlush time.Time
 	// resumeFailed is the Agent's error when the native session could not
 	// be resumed, until the user chooses what to do (Recover); readOnly

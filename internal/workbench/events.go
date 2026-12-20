@@ -87,13 +87,14 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if e.Parent != "" {
 			w.child(s, e.Parent, now, touch, func(p *model.Message) {
 				c := childItem(p, "r:"+e.ReplyID, model.AgentReply, now)
-				c.Text += e.Text
+				appendDelta(&s.stream(p.Seq).child(c.AgentID).body, &c.Text, e.Text)
 			})
 			break
 		}
 		if i, created, ok := w.item(id, s, itemKey("r", e.ReplyID), model.Message{Kind: model.AgentReply, Text: e.Text, Raw: e.Raw, CommandOutput: e.CommandOutput, CreatedAt: now}); ok {
 			if !created {
-				s.msgs[i].Text += e.Text
+				m := &s.msgs[i]
+				appendDelta(&s.stream(m.Seq).body, &m.Text, e.Text)
 				if len(e.Raw) > 0 {
 					s.msgs[i].Raw = e.Raw
 				}
@@ -104,12 +105,13 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if e.Parent != "" {
 			w.child(s, e.Parent, now, touch, func(p *model.Message) {
 				c := childItem(p, "r:"+e.ReplyID, model.AgentReply, now)
-				c.Thinking += e.Text
+				appendDelta(&s.stream(p.Seq).child(c.AgentID).thinking, &c.Thinking, e.Text)
 			})
 			break
 		}
 		if i, _, ok := w.item(id, s, itemKey("r", e.ReplyID), model.Message{Kind: model.AgentReply, CreatedAt: now}); ok {
-			s.msgs[i].Thinking += e.Text
+			m := &s.msgs[i]
+			appendDelta(&s.stream(m.Seq).thinking, &m.Thinking, e.Text)
 			touch(i, false)
 		}
 	case agent.ReplyDone:
@@ -120,6 +122,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 					c.Text = e.Text
 				}
 				c.State, c.FinishedAt = model.Done, now
+				if stream := s.streams[p.Seq]; stream != nil {
+					stream.children[c.AgentID].finish(c)
+					delete(stream.children, c.AgentID)
+				}
 			})
 			break
 		}
@@ -175,6 +181,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 				t.Input = e.Input
 			}
 			if e.Output != nil {
+				if stream := s.streams[s.msgs[i].Seq]; stream != nil {
+					stream.body.Reset()
+				}
 				t.Output = *e.Output
 				t.Truncated = len(t.Output) > model.MaxToolOutput
 				if t.Truncated {
@@ -198,7 +207,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			chunk = strings.ToValidUTF8(chunk[:room], "")
 			t.Truncated = true
 		}
-		t.Output += chunk
+		appendDelta(&s.stream(s.msgs[i].Seq).body, &t.Output, chunk)
 		touch(i, false)
 	case agent.ToolFinished:
 		finish := func(m *model.Message) {
@@ -326,6 +335,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	sort.Ints(idx)
 	for _, i := range idx {
 		w.measure(s, i)
+		if m := &s.msgs[i]; m.State.Ended() {
+			s.streams[m.Seq].finish(m)
+			delete(s.streams, m.Seq)
+		}
 		m := s.msgs[i]
 		if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
 			w.st.UpdateMessage(id, m)
@@ -423,6 +436,7 @@ func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []m
 				ch.State, ch.FinishedAt = m.State, now
 			}
 		}
+		s.streams[m.Seq].finish(m)
 		w.st.UpdateMessage(id, *m)
 		changed = append(changed, m.Clone())
 	}
@@ -435,6 +449,7 @@ func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []m
 	}
 	w.finishRun(id, s)
 	s.items, s.loose = nil, nil
+	s.streams = nil
 	return changed
 }
 
