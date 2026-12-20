@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -114,6 +116,8 @@ func seedRetention(dir string) error {
 	return nil
 }
 
+type retentionTarget struct{ id, digest string }
+
 func runRetention(a *app, p *memprof.Session, info memprof.ProbeInfo) error {
 	rounds, err := strconv.Atoi(os.Getenv("AIBO_MEMPROF_ROUNDS"))
 	if err != nil || rounds < 1 || rounds > 100 {
@@ -125,14 +129,30 @@ func runRetention(a *app, p *memprof.Session, info memprof.ProbeInfo) error {
 	}
 	info.Bytes = count * responseSize
 	h := sha256.New()
-	type target struct{ id, digest string }
-	targets := make([]target, count)
+	targets := make([]retentionTarget, count)
 	for j := range targets {
 		id, body := retentionReply(j + 1)
 		h.Write([]byte(body))
-		targets[j] = target{id, fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}
+		targets[j] = retentionTarget{id, fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}
 	}
 	info.SHA256 = fmt.Sprintf("%x", h.Sum(nil))
+	if policy := os.Getenv("AIBO_MEMPROF_RELEASE"); policy != "" {
+		err = measureRelease(a, p, targets, rounds, policy)
+	} else {
+		err = measureRetention(a, p, targets, rounds)
+	}
+	if err != nil {
+		return err
+	}
+	b, err := json.Marshal(info)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(p.Sampler.Dir(), "probe.json"), b, 0600)
+}
+
+func measureRetention(a *app, p *memprof.Session, targets []retentionTarget, rounds int) error {
+	count := len(targets)
 	for i := 1; i <= rounds; i++ {
 		steps := []string{"open", "switch", "detached", "closed", "idle", "reopen"}
 		if count > 1 {
@@ -156,11 +176,59 @@ func runRetention(a *app, p *memprof.Session, info memprof.ProbeInfo) error {
 			}
 		}
 	}
-	b, err := json.Marshal(info)
-	if err != nil {
+	return nil
+}
+
+// Use marks rather than heap profiles: a forced GC at each switch would
+// change the scavenger's workload before the policy under test runs.
+func measureRelease(a *app, p *memprof.Session, targets []retentionTarget, rounds int, policy string) error {
+	mark := func(name string, elapsed time.Duration) error {
+		_, err := p.Sampler.Mark(memprof.PhaseMark, name, strconv.FormatInt(elapsed.Microseconds(), 10))
 		return err
 	}
-	return os.WriteFile(filepath.Join(p.Sampler.Dir(), "probe.json"), b, 0600)
+	open := func(name string, t retentionTarget) error {
+		start := time.Now()
+		if err := retentionStep(a, "open", t.id, t.digest); err != nil {
+			return err
+		}
+		return mark(name, time.Since(start))
+	}
+	if err := mark("start", 0); err != nil {
+		return err
+	}
+	for i := 1; i <= rounds; i++ {
+		for j, t := range targets {
+			if err := open(fmt.Sprintf("r%d-open%d", i, j+1), t); err != nil {
+				return err
+			}
+		}
+	}
+	if err := retentionStep(a, "switch", targets[len(targets)-1].id, ""); err != nil {
+		return err
+	}
+	idle := time.Now()
+	for _, seconds := range []int{0, 30, 60, 120} {
+		time.Sleep(time.Until(idle.Add(time.Duration(seconds) * time.Second)))
+		if err := mark(fmt.Sprintf("idle%d", seconds), 0); err != nil {
+			return err
+		}
+		if seconds == 30 {
+			start := time.Now()
+			switch policy {
+			case "default":
+			case "gc":
+				runtime.GC()
+			case "free":
+				debug.FreeOSMemory()
+			default:
+				return fmt.Errorf("invalid release policy %q", policy)
+			}
+			if err := mark("after", time.Since(start)); err != nil {
+				return err
+			}
+		}
+	}
+	return open("resume", targets[0])
 }
 
 func retentionStep(a *app, step, replyID, digest string) error {
