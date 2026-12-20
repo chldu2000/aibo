@@ -9,5 +9,5 @@ func MeasuredSizes(w *Workbench, id string) (sizes, content int) {
 	if !ok {
 		return 0, 0
 	}
-	return cap(s.sizes), s.content
+	return cap(s.sizes), int(s.content.content())
 }

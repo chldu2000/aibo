@@ -2,9 +2,28 @@ package workbench
 
 import "github.com/chldu2000/aibo/internal/model"
 
+// MessageBytes counts logical payload lengths, including nested messages.
+// Raw events may duplicate content and are counted separately.
+type MessageBytes struct {
+	TextBytes, ThinkingBytes, ToolInputBytes, ToolOutputBytes, RawBytes int64
+}
+
+func (b MessageBytes) content() int64 {
+	return b.TextBytes + b.ThinkingBytes + b.ToolInputBytes + b.ToolOutputBytes
+}
+
+func (b *MessageBytes) replace(old, next MessageBytes) {
+	b.TextBytes += next.TextBytes - old.TextBytes
+	b.ThinkingBytes += next.ThinkingBytes - old.ThinkingBytes
+	b.ToolInputBytes += next.ToolInputBytes - old.ToolInputBytes
+	b.ToolOutputBytes += next.ToolOutputBytes - old.ToolOutputBytes
+	b.RawBytes += next.RawBytes - old.RawBytes
+}
+
 // MemoryStats are counts of what the workbench holds in memory, for the
 // memory profiler: aggregates only, never what was said.
 type MemoryStats struct {
+	MessageBytes
 	// LoadedSessions are the sessions whose messages are in memory (read
 	// from the database, or new this launch). Each session counts once.
 	LoadedSessions int
@@ -45,8 +64,9 @@ func (w *Workbench) MemoryStats() MemoryStats {
 		}
 		m.LoadedSessions++
 		m.Messages += len(s.msgs)
-		m.ContentBytes += int64(s.content)
+		m.MessageBytes.replace(MessageBytes{}, s.content)
 	}
+	m.ContentBytes = m.content()
 	return m
 }
 
@@ -68,16 +88,17 @@ func (w *Workbench) Showing(id string) bool {
 	return false
 }
 
-// contentSize is a message's content in bytes, as MemoryStats counts it.
-func contentSize(m *model.Message) int {
-	n := len(m.Text) + len(m.Thinking)
+func (b *MessageBytes) count(m *model.Message) {
+	b.TextBytes += int64(len(m.Text))
+	b.ThinkingBytes += int64(len(m.Thinking))
+	b.RawBytes += int64(len(m.Raw))
 	if m.Tool != nil {
-		n += len(m.Tool.Input) + len(m.Tool.Output)
+		b.ToolInputBytes += int64(len(m.Tool.Input))
+		b.ToolOutputBytes += int64(len(m.Tool.Output))
 	}
 	for i := range m.Children {
-		n += contentSize(&m.Children[i])
+		b.count(&m.Children[i])
 	}
-	return n
 }
 
 // measure counts message i's content again, after it changed or was added;
@@ -88,10 +109,11 @@ func (w *Workbench) measure(s *session, i int) {
 		return
 	}
 	for len(s.sizes) < len(s.msgs) {
-		s.sizes = append(s.sizes, 0)
+		s.sizes = append(s.sizes, MessageBytes{})
 	}
-	n := contentSize(&s.msgs[i])
-	s.content += n - s.sizes[i]
+	var n MessageBytes
+	n.count(&s.msgs[i])
+	s.content.replace(s.sizes[i], n)
 	s.sizes[i] = n
 }
 
@@ -101,7 +123,7 @@ func (w *Workbench) measureAll(s *session) {
 	if !w.trackMemory {
 		return
 	}
-	s.sizes, s.content = make([]int, len(s.msgs)), 0
+	s.sizes, s.content = make([]MessageBytes, len(s.msgs)), MessageBytes{}
 	for i := range s.msgs {
 		w.measure(s, i)
 	}

@@ -16,28 +16,42 @@ import (
 // none is open.
 var profiledBench atomic.Pointer[workbench.Workbench]
 
+var workbenchColumns = []memprof.Column{
+	{Name: "wb_sessions_loaded", Unit: memprof.UnitCount},
+	{Name: "wb_messages", Unit: memprof.UnitCount},
+	{Name: "wb_content_bytes", Unit: memprof.UnitBytes},
+	{Name: "wb_active_agents", Unit: memprof.UnitCount},
+	{Name: "wb_running_turns", Unit: memprof.UnitCount},
+	{Name: "wb_text_bytes", Unit: memprof.UnitBytes},
+	{Name: "wb_thinking_bytes", Unit: memprof.UnitBytes},
+	{Name: "wb_tool_input_bytes", Unit: memprof.UnitBytes},
+	{Name: "wb_tool_output_bytes", Unit: memprof.UnitBytes},
+	{Name: "wb_raw_bytes", Unit: memprof.UnitBytes},
+}
+
 // workbenchProbe samples the workbench's counts (workbench.MemoryStats).
 var workbenchProbe = memprof.FuncProbe{
-	Cols: []memprof.Column{
-		{Name: "wb_sessions_loaded", Unit: memprof.UnitCount},
-		{Name: "wb_messages", Unit: memprof.UnitCount},
-		{Name: "wb_content_bytes", Unit: memprof.UnitBytes},
-		{Name: "wb_active_agents", Unit: memprof.UnitCount},
-		{Name: "wb_running_turns", Unit: memprof.UnitCount},
-	},
+	Cols: workbenchColumns,
 	Fn: func(dst []string) {
 		wb := profiledBench.Load()
 		if wb == nil {
 			return
 		}
-		s := wb.MemoryStats()
-		for i, v := range []int64{int64(s.LoadedSessions), int64(s.Messages), s.ContentBytes, int64(s.ActiveAgents), int64(s.RunningTurns)} {
-			dst[i] = strconv.FormatInt(v, 10)
-		}
-		if !s.ContentTracked {
-			dst[2] = "" // not measured: unknown, not zero
-		}
+		writeWorkbenchStats(dst, wb.MemoryStats())
 	},
+}
+
+func writeWorkbenchStats(dst []string, s workbench.MemoryStats) {
+	for i, v := range [...]int64{
+		int64(s.LoadedSessions), int64(s.Messages), s.ContentBytes, int64(s.ActiveAgents), int64(s.RunningTurns),
+		s.TextBytes, s.ThinkingBytes, s.ToolInputBytes, s.ToolOutputBytes, s.RawBytes,
+	} {
+		if !s.ContentTracked && workbenchColumns[i].Unit == memprof.UnitBytes {
+			dst[i] = "" // not measured: unknown, not zero
+			continue
+		}
+		dst[i] = strconv.FormatInt(v, 10)
+	}
 }
 
 // startProfiling starts the memory profiler when the environment asks

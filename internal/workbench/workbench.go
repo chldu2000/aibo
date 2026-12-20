@@ -200,8 +200,8 @@ type session struct {
 	loaded     bool
 	// sizes are msgs' content sizes, content their sum (MemoryStats):
 	// measure keeps them as messages change, only with trackMemory set.
-	sizes   []int
-	content int
+	sizes   []MessageBytes
+	content MessageBytes
 
 	native agent.Session // nil while not connected
 	// starting is closed once a native session being started has, or

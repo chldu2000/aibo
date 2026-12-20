@@ -14,14 +14,19 @@ import (
 
 // recount counts a session's content from its messages, as MemoryStats
 // says it does.
-func recount(msgs []model.Message) int64 {
+func recount(msgs []model.Message, want *workbench.MemoryStats) int64 {
 	var n int64
 	for _, m := range msgs {
 		n += int64(len(m.Text) + len(m.Thinking))
+		want.TextBytes += int64(len(m.Text))
+		want.ThinkingBytes += int64(len(m.Thinking))
+		want.RawBytes += int64(len(m.Raw))
 		if m.Tool != nil {
+			want.ToolInputBytes += int64(len(m.Tool.Input))
+			want.ToolOutputBytes += int64(len(m.Tool.Output))
 			n += int64(len(m.Tool.Input) + len(m.Tool.Output))
 		}
-		n += recount(m.Children)
+		n += recount(m.Children, want)
 	}
 	return n
 }
@@ -38,7 +43,7 @@ func checkStats(t *testing.T, b *bench, want workbench.MemoryStats, ids ...strin
 			t.Fatal(err)
 		}
 		msgs += len(m)
-		bytes += recount(m)
+		bytes += recount(m, &want)
 	}
 	want.Messages, want.ContentBytes, want.ContentTracked = msgs, bytes, true
 	if got := b.MemoryStats(); got != want {
@@ -66,8 +71,8 @@ func TestMemoryStats(t *testing.T) {
 	if err := b.Send(x.ID, "hello"); err != nil {
 		t.Fatal(err)
 	}
-	sc.emit(agent.ReplyDelta{ReplyID: "r", Text: "héllo "}, agent.ThinkingDelta{ReplyID: "r", Text: "hmm"})
-	b.waitFor(t, "the reply", func() bool { return b.MemoryStats().Messages == 2 })
+	sc.emit(agent.ReplyDelta{ReplyID: "r", Text: "héllo ", Raw: json.RawMessage(`{"delta":"hello"}`)}, agent.ThinkingDelta{ReplyID: "r", Text: "hmm"})
+	b.waitFor(t, "the thinking", func() bool { return b.MemoryStats().ThinkingBytes == 3 })
 	checkStats(t, b, workbench.MemoryStats{LoadedSessions: 1, ActiveAgents: 1, RunningTurns: 1}, x.ID)
 
 	sc.emit(agent.ReplyDelta{ReplyID: "r", Text: "world"},
@@ -77,11 +82,11 @@ func TestMemoryStats(t *testing.T) {
 		agent.ReplyDelta{ReplyID: "cr", Parent: "t", Text: "child words"},
 		agent.ToolFinished{ToolID: "t", Output: strings.Repeat("o", 100)},
 		agent.PlanUpdated{PlanID: "p", Items: []agent.PlanItem{{Text: "step one"}}},
-		agent.ReplyDone{ReplyID: "r", Text: "hello world, whole"})
+		agent.ReplyDone{ReplyID: "r", Text: "hello world, whole", Raw: json.RawMessage(`{"done":true}`)})
 	sc.endTurn()
 	b.idle(t, x.ID)
 	checkStats(t, b, workbench.MemoryStats{LoadedSessions: 1, ActiveAgents: 1}, x.ID)
-	if s := b.MemoryStats(); s.ContentBytes < 100 || s.Messages != 4 {
+	if s := b.MemoryStats(); s.ContentBytes < 100 || s.Messages != 4 || s.RawBytes != 13 || s.ToolOutputBytes != 100 {
 		t.Fatalf("after the turn: %+v", s)
 	}
 	_, y := newSession(t, b)
