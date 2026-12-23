@@ -56,7 +56,7 @@ function New-ProbeSuite([string]$Name, [switch]$SkipLargeLayouts, [switch]$SkipH
 }
 
 function Invoke-MemoryProbe($Suite, $Kind, $Iteration, $Bytes = 0, $TimeoutSec = 60, $Resize = 0, $Sessions = 1,
-    [ValidateSet('','default','free','gc','96MiB','64MiB')][string]$Release = '') {
+    [ValidateSet('','default','free','gc','96MiB','64MiB')][string]$Release = '', [switch]$AgeHistory) {
     $id = "$Kind-$Bytes-$Iteration"
     if ($Release) { $id = "release-$Release" }
     $dir = Join-Path $Suite $id
@@ -91,6 +91,7 @@ function Invoke-MemoryProbe($Suite, $Kind, $Iteration, $Bytes = 0, $TimeoutSec =
     if ($Kind -eq 'retention') {
         $start.Environment['AIBO_MEMPROF_ROUNDS'] = "$Iteration"
         $start.Environment['AIBO_MEMPROF_SESSIONS'] = "$Sessions"
+        $start.Environment['AIBO_MEMPROF_AGE_HISTORY'] = [int]$AgeHistory.IsPresent
     }
     $proc = [Diagnostics.Process]::Start($start)
     try {

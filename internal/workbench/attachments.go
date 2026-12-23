@@ -124,6 +124,10 @@ func (w *Workbench) DiscardAttachment(a model.Attachment) error {
 	session, _, _ := strings.Cut(a.File, "/")
 	w.mu.Lock()
 	if s, ok := w.sessions[session]; ok {
+		if err := w.load(session, s); err != nil {
+			w.mu.Unlock()
+			return err
+		}
 		for _, m := range s.msgs {
 			for _, x := range m.Attachments {
 				if x.File == a.File {

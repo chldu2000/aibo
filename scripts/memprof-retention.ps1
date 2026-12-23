@@ -1,6 +1,6 @@
 #requires -Version 7
 param([ValidateRange(1,100)][int]$Repeat=3,[int]$TimeoutSec=0,[string]$ReportDir,[switch]$SkipLargeLayouts,[switch]$SkipHeldText,
-    [ValidateRange(1,100)][int]$Sessions=1)
+    [ValidateRange(1,100)][int]$Sessions=1,[switch]$AgeHistory)
 . "$PSScriptRoot/memprof-probe.ps1"
 . "$PSScriptRoot/memprof-hotspots.ps1"
 if ($ReportDir) {
@@ -9,12 +9,15 @@ if ($ReportDir) {
 } else {
     $suite = New-ProbeSuite retention -SkipLargeLayouts:$SkipLargeLayouts -SkipHeldText:$SkipHeldText
     if (!$TimeoutSec) { $TimeoutSec = 60 + 60*$Repeat }
-    $dir = Invoke-MemoryProbe $suite retention $Repeat -TimeoutSec $TimeoutSec -Sessions $Sessions
+    $dir = Invoke-MemoryProbe $suite retention $Repeat -TimeoutSec $TimeoutSec -Sessions $Sessions -AgeHistory:$AgeHistory
+    if ($AgeHistory) { '61 seconds per switch' | Set-Content "$dir/age-history.txt" }
 }
 $meta = Get-Content "$dir/meta.json" -Raw | ConvertFrom-Json
 $info = Get-Content "$dir/probe.json" -Raw | ConvertFrom-Json
 $marks = @(Import-Csv "$dir/phases.csv" | Where-Object kind -eq snapshot)
 $samples = Import-Csv "$dir/samples.csv"
+$aged = Test-Path "$dir/age-history.txt"
+if ($AgeHistory -and !$aged) { throw 'Expected an aged history run' }
 $steps = 'open','switch','detached','closed','idle','reopen'
 if ($Sessions -gt 1) {
     $steps = @(1..$Sessions | ForEach-Object { "open$_" }) + @('switch','idle')
@@ -32,6 +35,15 @@ $rows = foreach ($round in 1..$Repeat) {
         $name = '{0:D3}-{1}' -f $i,$mark.name
         if ($mark.name -ne "r$round-$step" -or $mark.detail -ne "$name.pb.gz (gc)" -or
             $sample.seq -ne $mark.sample_seq -or !$sample.wb_sessions_loaded -or !$sample.wb_content_bytes) { throw "Missing sample $name" }
+        if ($aged -and $Sessions -gt 1) {
+            $opened = if ($step -match '^open(\d+)$') { [int]$Matches[1] } else { 0 }
+            $loaded = if ($round -eq 1 -and $opened) { [Math]::Min(6, $opened+1) } else { [Math]::Min(6, $Sessions+1) }
+            $messages = if ($opened -gt 5) { 6 } else { $loaded-1 }
+            if ([int]$sample.wb_sessions_loaded -ne $loaded -or [int]$sample.wb_messages -ne $messages -or
+                [long]$sample.wb_text_bytes -ne 204800*$messages -or $sample.wb_text_bytes -ne $sample.wb_content_bytes) {
+                throw "Unexpected history cache at $name"
+            }
+        }
         $p = Get-LayoutProfile $dir $name
         $row = [ordered]@{ Round=$round; Step=$step; Loaded=$sample.wb_sessions_loaded; Messages=$sample.wb_messages
             Content=$sample.wb_content_bytes; Private=$sample.proc_private_bytes; WorkingSet=$sample.proc_working_set_bytes; Live=$p.Live; Glyph=$p.Glyph

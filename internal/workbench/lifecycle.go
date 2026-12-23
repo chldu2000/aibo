@@ -210,6 +210,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 // finishRun also retires a superseded connection when the turn fails
 // before the Agent can emit TurnEnded. The caller holds w.mu.
 func (w *Workbench) finishRun(id string, s *session) {
+	w.history.check = true
 	s.running, s.commandSeq = false, 0
 	if s.restart && s.native != nil {
 		go w.detach(id, s).Close()
@@ -223,6 +224,7 @@ func (w *Workbench) finishRun(id string, s *session) {
 func (w *Workbench) detach(id string, s *session) agent.Session {
 	n := s.native
 	s.native = nil
+	s.backgroundCommands = nil
 	w.commandsGone(id, s)
 	w.mcp.Revoke(id)
 	return n

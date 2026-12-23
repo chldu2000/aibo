@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"sync/atomic"
+	"time"
 
 	"github.com/chldu2000/aibo/internal/agent"
 	"github.com/chldu2000/aibo/internal/memprof"
@@ -15,6 +16,9 @@ import (
 // profiledBench is the workbench the memory profiler counts, nil while
 // none is open.
 var profiledBench atomic.Pointer[workbench.Workbench]
+
+// Set only by the isolated retention probe, before opening the workbench.
+var probeNow func() time.Time
 
 var workbenchColumns = []memprof.Column{
 	{Name: "wb_sessions_loaded", Unit: memprof.UnitCount},

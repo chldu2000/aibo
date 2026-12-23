@@ -2,7 +2,6 @@ package shell
 
 import (
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/chldu2000/aibo/internal/agent"
@@ -39,12 +38,16 @@ func (s *Shell) sessionRow(c *ui.Context, x model.Session) ui.Element {
 	}
 	// The last words, read only for the row under the pointer.
 	if row.Hovered() {
-		if w := s.wb.LastWords(x.ID); w != "" {
-			row.Tooltip(oneLine(strings.ReplaceAll(strings.TrimSpace(w), "\n", " "), 160))
+		if s.side.previewID != x.ID {
+			s.side.previewID = x.ID
+			s.side.previewText = oneLine(s.wb.LastWords(x.ID), 160)
+		}
+		if s.side.previewText != "" {
+			row.Tooltip(s.side.previewText)
 		}
 	}
 	if row.Clicked() {
-		s.current = x.ID
+		s.selectSession(x.ID)
 	}
 	row.ContextMenu(func(m *ui.Menu) { s.sessionMenu(m, x) })
 	return row

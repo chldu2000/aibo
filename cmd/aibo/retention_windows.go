@@ -13,6 +13,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/chldu2000/aibo/internal/agent"
@@ -231,6 +232,12 @@ func measureRelease(a *app, p *memprof.Session, targets []retentionTarget, round
 	return open("resume", targets[0])
 }
 
+var retentionOffset atomic.Int64
+
+func retentionNow() time.Time {
+	return time.Now().Add(time.Duration(retentionOffset.Load()))
+}
+
 func retentionStep(a *app, step, replyID, digest string) error {
 	if step == "idle" {
 		time.Sleep(30 * time.Second)
@@ -240,6 +247,9 @@ func retentionStep(a *app, step, replyID, digest string) error {
 	mainLong := step == "open" || step == "reopen"
 	switch step {
 	case "open", "reopen", "switch":
+		if probeNow != nil {
+			retentionOffset.Add(int64(61 * time.Second))
+		}
 		id := emptyID
 		if mainLong {
 			id = replyID

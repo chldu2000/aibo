@@ -158,6 +158,9 @@ func (a *app) start() {
 			o.WatchWorkspace = watchWorkspace
 			// Message sizes are measured only while the profiler samples.
 			o.TrackMemory = a.prof != nil
+			if profilingBuild {
+				o.Now = probeNow
+			}
 			if l, lerr := diag.Open(dir, nil); lerr == nil {
 				a.diag, o.Log = l, l.Logger
 				l.Logger.Info("aibo started", "data", dir)

@@ -231,6 +231,7 @@ func New(wb *workbench.Workbench, o Options) *Shell {
 			return a.CreatedAt.Compare(b.CreatedAt)
 		}).ID
 	}
+	wb.SelectSession(s.viewer, s.current)
 	return s
 }
 
@@ -248,6 +249,12 @@ func (s *Shell) Close() {
 	s.watchPanel("")
 	s.wb.Viewing(s.viewer, "")
 	s.unsubscribe()
+	s.wb.SelectSession(s.viewer, "")
+}
+
+func (s *Shell) selectSession(id string) {
+	s.current = id
+	s.wb.SelectSession(s.viewer, id)
 }
 
 // goTo shows a session, messages from..to highlighted (none when zero).
@@ -263,7 +270,7 @@ func (s *Shell) goTo(sessionID string, from, to int) {
 		s.reveal(sessionID, from, to)
 		return
 	}
-	s.current = sessionID
+	s.selectSession(sessionID)
 }
 
 // Reveal shows a session at messages from..to, highlighted, as for a
@@ -306,6 +313,15 @@ func (s *Shell) apply() {
 		fn()
 	}
 	for _, c := range pending {
+		if c.SessionID == s.side.previewID && c.Message != nil {
+			s.side.previewID, s.side.previewText = "", ""
+		}
+		if c.Unloaded {
+			if v := s.views[c.SessionID]; v != nil {
+				// Keep the list position, selection and unsent composer state.
+				v.msgs, v.loaded, v.frame = nil, false, replyFrame{}
+			}
+		}
 		if v, ok := s.views[c.SessionID]; ok && v.loaded && c.Message != nil {
 			v.upsert(*c.Message)
 		}

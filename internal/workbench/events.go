@@ -25,6 +25,20 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		w.mu.Unlock()
 		return
 	}
+	// A connected Agent can still send events after history eviction.
+	if !s.loaded {
+		switch ev.(type) {
+		case agent.ReplyDelta, agent.ThinkingDelta, agent.ReplyDone, agent.ToolStarted,
+			agent.ToolUpdated, agent.ToolOutputDelta, agent.ToolFinished, agent.PlanUpdated,
+			agent.ApprovalRequested, agent.Compacted, agent.ContextReset:
+			if err := w.load(id, s); err != nil {
+				s.err = &Failure{StepSave, err}
+				w.mu.Unlock()
+				w.notify(Change{SessionID: id})
+				return
+			}
+		}
+	}
 	if s.items == nil {
 		s.items = map[string]int{}
 	}
@@ -256,6 +270,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			break
 		}
 		finish(&s.msgs[i])
+		if s.backgroundCommands[i] {
+			delete(s.backgroundCommands, i)
+			w.history.check = true
+		}
 		if len(e.Raw) > 0 {
 			s.msgs[i].Raw = e.Raw
 		}
@@ -341,7 +359,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		}
 		m := s.msgs[i]
 		if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
-			w.st.UpdateMessage(id, m)
+			w.saveMessage(id, s, m)
 			if !m.State.Ended() {
 				s.lastFlush = now
 			}
@@ -431,13 +449,19 @@ func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []m
 			// A tool call the turn ended without: it never finished.
 			m.State = model.Interrupted
 		}
+		if m.Tool != nil && m.Tool.NativeThread != "" && !m.Tool.Done {
+			if s.backgroundCommands == nil {
+				s.backgroundCommands = make(map[int]bool)
+			}
+			s.backgroundCommands[i] = true
+		}
 		for c := range m.Children {
 			if ch := &m.Children[c]; !ch.State.Ended() {
 				ch.State, ch.FinishedAt = m.State, now
 			}
 		}
 		s.streams[m.Seq].finish(m)
-		w.st.UpdateMessage(id, *m)
+		w.saveMessage(id, s, *m)
 		changed = append(changed, m.Clone())
 	}
 	sort.Slice(changed, func(i, j int) bool { return changed[i].Seq < changed[j].Seq })

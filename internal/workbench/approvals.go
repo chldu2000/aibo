@@ -112,7 +112,7 @@ func (w *Workbench) pendingApproval(sessionID, approvalID string) (*session, *mo
 func (w *Workbench) recordApproval(sessionID string, s *session, a *model.Approval) *model.Message {
 	for i := range s.msgs {
 		if m := &s.msgs[i]; m.Tool != nil && m.Tool.Approval == a && !m.State.Ended() {
-			w.st.UpdateMessage(sessionID, *m)
+			w.saveMessage(sessionID, s, *m)
 			c := m.Clone()
 			return &c
 		}

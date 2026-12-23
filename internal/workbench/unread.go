@@ -45,8 +45,12 @@ func (w *Workbench) LastWords(id string) string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	s, ok := w.sessions[id]
-	if !ok || w.load(id, s) != nil {
+	if !ok {
 		return ""
+	}
+	if !s.loaded {
+		words, _ := w.st.LastWords(id)
+		return words
 	}
 	for i := len(s.msgs) - 1; i >= 0; i-- {
 		m := s.msgs[i]

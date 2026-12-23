@@ -414,6 +414,7 @@ func (w *Workbench) pump(id string, native agent.Session) {
 	w.mcp.Revoke(id)
 	w.log.Warn("native session ended by itself", "session", id, "running", s.running)
 	changed := w.endTurn(id, s, model.Interrupted)
+	s.backgroundCommands = nil
 	w.mu.Unlock()
 	for _, m := range changed {
 		w.notify(Change{SessionID: id, Message: &m})

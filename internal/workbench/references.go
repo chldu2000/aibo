@@ -246,6 +246,7 @@ func (w *Workbench) DeleteSession(id string) error {
 		return err
 	}
 	delete(w.sessions, id)
+	w.history.forget(id)
 	for rid, r := range w.refs {
 		if r.TargetID == id {
 			delete(w.refs, rid)

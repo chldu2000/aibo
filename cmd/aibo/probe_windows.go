@@ -64,6 +64,9 @@ func startProbe(p *memprof.Session) bool {
 			log.Fatal("expected isolated scenario")
 		}
 		if probeKind == "retention" {
+			if os.Getenv("AIBO_MEMPROF_AGE_HISTORY") == "1" {
+				probeNow = retentionNow
+			}
 			if err := seedRetention(os.Getenv("AIBO_DATA_DIR")); err != nil {
 				log.Fatal(err)
 			}
