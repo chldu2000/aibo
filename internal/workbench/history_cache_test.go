@@ -6,8 +6,56 @@ import (
 	"time"
 
 	"github.com/chldu2000/aibo/internal/agent"
+	"github.com/chldu2000/aibo/internal/model"
 	"github.com/chldu2000/aibo/internal/workbench"
 )
+
+func TestLateBackgroundResultSurvivesEviction(t *testing.T) {
+	b, sc, ids, advance := historyBench(t)
+	id := ids[0]
+	b.SelectSession("main", id)
+	if err := b.Send(id, "run"); err != nil {
+		t.Fatal(err)
+	}
+	sc.emit(agent.ToolStarted{NativeThread: "thread", ToolID: "cmd", Name: "shell"},
+		agent.ToolOutputDelta{ToolID: "cmd", Text: "partial"}, agent.TurnEnded{})
+	b.idle(t, id)
+	for _, other := range ids[1:7] {
+		b.SelectSession("main", other)
+	}
+	advance(6 * time.Minute)
+	b.SelectSession("main", ids[7])
+	if b.MemoryStats().Messages != 2 {
+		t.Fatal("evicted before the background command finished")
+	}
+	exit := 7
+	finished := make(chan struct{}, 1)
+	defer b.Subscribe(func(c workbench.Change) {
+		if c.SessionID == id && c.Message != nil && c.Message.Tool != nil && c.Message.Tool.Done {
+			finished <- struct{}{}
+		}
+	})()
+	sc.emit(agent.ToolFinished{NativeThread: "thread", ToolID: "cmd", Output: "final",
+		ExitCode: &exit, IsError: true, Raw: []byte(`{"result":7}`)})
+	sc.endTurn()
+	select {
+	case <-finished:
+	case <-time.After(5 * time.Second):
+		t.Fatal("missing background result")
+	}
+	if b.MemoryStats().Messages != 0 {
+		t.Error("completed history still pinned")
+	}
+	reopened := open(t, b.dir, newScript().respond)
+	defer reopened.Close()
+	for _, w := range []*bench{b, reopened} {
+		m := w.messages(t, id)[1]
+		if m.State != model.Done || !m.Tool.Done || m.Tool.Output != "final" || !m.Tool.IsError ||
+			m.Tool.ExitCode == nil || *m.Tool.ExitCode != exit || string(m.Raw) != `{"result":7}` {
+			t.Fatalf("lost background result: %+v", m)
+		}
+	}
+}
 
 func historyBench(t *testing.T) (*bench, *script, []string, func(time.Duration)) {
 	t.Helper()

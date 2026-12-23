@@ -43,6 +43,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		s.items = map[string]int{}
 	}
 	var changed []model.Message
+	lateTool := -1
 	// touched marks message i as changed; flush writes it now rather than
 	// at the next flush.
 	touched := map[int]bool{}
@@ -256,7 +257,11 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			break
 		}
 		i, ok := s.items[itemKey("t", e.ToolID)]
-		if !ok && e.NativeThread != "" {
+		if ok && e.NativeThread != "" {
+			t := s.msgs[i].Tool
+			ok = t != nil && t.NativeThread == e.NativeThread && t.NativeItem == e.ToolID
+		}
+		if !ok && e.NativeThread != "" && e.ToolID != "" {
 			// Background commands can complete after turn/completed.
 			for j := len(s.msgs) - 1; j >= 0; j-- {
 				t := s.msgs[j].Tool
@@ -266,8 +271,14 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 				}
 			}
 		}
-		if !ok || (s.msgs[i].State.Ended() && (e.NativeThread == "" || s.msgs[i].Tool == nil || s.msgs[i].Tool.Done)) {
+		if !ok {
 			break
+		}
+		if m := &s.msgs[i]; m.State.Ended() {
+			if m.State != model.Interrupted || e.NativeThread == "" || e.ToolID == "" || m.Tool.Done {
+				break
+			}
+			lateTool = i
 		}
 		finish(&s.msgs[i])
 		if s.backgroundCommands[i] {
@@ -358,7 +369,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			delete(s.streams, m.Seq)
 		}
 		m := s.msgs[i]
-		if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
+		if i == lateTool {
+			w.checkMessageWrite(id, s, m.Seq, w.st.FinishBackgroundTool(id, m))
+		} else if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
 			w.saveMessage(id, s, m)
 			if !m.State.Ended() {
 				s.lastFlush = now

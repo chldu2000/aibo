@@ -104,9 +104,13 @@ func (w *Workbench) trimHistories() []string {
 
 // A failed write can leave the only complete copy in memory.
 func (w *Workbench) saveMessage(id string, s *session, m model.Message) {
-	if err := w.st.UpdateMessage(id, m); err != nil {
+	w.checkMessageWrite(id, s, m.Seq, w.st.UpdateMessage(id, m))
+}
+
+func (w *Workbench) checkMessageWrite(id string, s *session, seq int, err error) {
+	if err != nil {
 		s.unsaved = true
-		w.log.Warn("saving message", "session", id, "seq", m.Seq, "error", err)
+		w.log.Warn("saving message", "session", id, "seq", seq, "error", err)
 	}
 }
 
