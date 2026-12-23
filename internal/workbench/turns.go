@@ -254,6 +254,7 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 		}
 	}
 	s.msgs = append(s.msgs, m)
+	w.measure(s, len(s.msgs)-1)
 	if title := commandText(cmd, text); s.info.Title == "" && !s.info.TitleManual && title != "" {
 		s.info.Title = defaultTitle(title)
 		w.st.SetTitle(id, s.info.Title, false)
@@ -413,6 +414,7 @@ func (w *Workbench) pump(id string, native agent.Session) {
 	w.mcp.Revoke(id)
 	w.log.Warn("native session ended by itself", "session", id, "running", s.running)
 	changed := w.endTurn(id, s, model.Interrupted)
+	s.backgroundCommands = nil
 	w.mu.Unlock()
 	for _, m := range changed {
 		w.notify(Change{SessionID: id, Message: &m})

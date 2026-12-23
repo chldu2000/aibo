@@ -25,10 +25,25 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		w.mu.Unlock()
 		return
 	}
+	// A connected Agent can still send events after history eviction.
+	if !s.loaded {
+		switch ev.(type) {
+		case agent.ReplyDelta, agent.ThinkingDelta, agent.ReplyDone, agent.ToolStarted,
+			agent.ToolUpdated, agent.ToolOutputDelta, agent.ToolFinished, agent.PlanUpdated,
+			agent.ApprovalRequested, agent.Compacted, agent.ContextReset:
+			if err := w.load(id, s); err != nil {
+				s.err = &Failure{StepSave, err}
+				w.mu.Unlock()
+				w.notify(Change{SessionID: id})
+				return
+			}
+		}
+	}
 	if s.items == nil {
 		s.items = map[string]int{}
 	}
 	var changed []model.Message
+	lateTool := -1
 	// touched marks message i as changed; flush writes it now rather than
 	// at the next flush.
 	touched := map[int]bool{}
@@ -87,13 +102,14 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if e.Parent != "" {
 			w.child(s, e.Parent, now, touch, func(p *model.Message) {
 				c := childItem(p, "r:"+e.ReplyID, model.AgentReply, now)
-				c.Text += e.Text
+				appendDelta(&s.stream(p.Seq).child(c.AgentID).body, &c.Text, e.Text)
 			})
 			break
 		}
 		if i, created, ok := w.item(id, s, itemKey("r", e.ReplyID), model.Message{Kind: model.AgentReply, Text: e.Text, Raw: e.Raw, CommandOutput: e.CommandOutput, CreatedAt: now}); ok {
 			if !created {
-				s.msgs[i].Text += e.Text
+				m := &s.msgs[i]
+				appendDelta(&s.stream(m.Seq).body, &m.Text, e.Text)
 				if len(e.Raw) > 0 {
 					s.msgs[i].Raw = e.Raw
 				}
@@ -104,12 +120,13 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if e.Parent != "" {
 			w.child(s, e.Parent, now, touch, func(p *model.Message) {
 				c := childItem(p, "r:"+e.ReplyID, model.AgentReply, now)
-				c.Thinking += e.Text
+				appendDelta(&s.stream(p.Seq).child(c.AgentID).thinking, &c.Thinking, e.Text)
 			})
 			break
 		}
 		if i, _, ok := w.item(id, s, itemKey("r", e.ReplyID), model.Message{Kind: model.AgentReply, CreatedAt: now}); ok {
-			s.msgs[i].Thinking += e.Text
+			m := &s.msgs[i]
+			appendDelta(&s.stream(m.Seq).thinking, &m.Thinking, e.Text)
 			touch(i, false)
 		}
 	case agent.ReplyDone:
@@ -120,6 +137,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 					c.Text = e.Text
 				}
 				c.State, c.FinishedAt = model.Done, now
+				if stream := s.streams[p.Seq]; stream != nil {
+					stream.children[c.AgentID].finish(c)
+					delete(stream.children, c.AgentID)
+				}
 			})
 			break
 		}
@@ -175,6 +196,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 				t.Input = e.Input
 			}
 			if e.Output != nil {
+				if stream := s.streams[s.msgs[i].Seq]; stream != nil {
+					stream.body.Reset()
+				}
 				t.Output = *e.Output
 				t.Truncated = len(t.Output) > model.MaxToolOutput
 				if t.Truncated {
@@ -198,7 +222,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			chunk = strings.ToValidUTF8(chunk[:room], "")
 			t.Truncated = true
 		}
-		t.Output += chunk
+		appendDelta(&s.stream(s.msgs[i].Seq).body, &t.Output, chunk)
 		touch(i, false)
 	case agent.ToolFinished:
 		finish := func(m *model.Message) {
@@ -233,7 +257,11 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			break
 		}
 		i, ok := s.items[itemKey("t", e.ToolID)]
-		if !ok && e.NativeThread != "" {
+		if ok && e.NativeThread != "" {
+			t := s.msgs[i].Tool
+			ok = t != nil && t.NativeThread == e.NativeThread && t.NativeItem == e.ToolID
+		}
+		if !ok && e.NativeThread != "" && e.ToolID != "" {
 			// Background commands can complete after turn/completed.
 			for j := len(s.msgs) - 1; j >= 0; j-- {
 				t := s.msgs[j].Tool
@@ -243,10 +271,20 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 				}
 			}
 		}
-		if !ok || (s.msgs[i].State.Ended() && (e.NativeThread == "" || s.msgs[i].Tool == nil || s.msgs[i].Tool.Done)) {
+		if !ok {
 			break
 		}
+		if m := &s.msgs[i]; m.State.Ended() {
+			if m.State != model.Interrupted || e.NativeThread == "" || e.ToolID == "" || m.Tool.Done {
+				break
+			}
+			lateTool = i
+		}
 		finish(&s.msgs[i])
+		if s.backgroundCommands[i] {
+			delete(s.backgroundCommands, i)
+			w.history.check = true
+		}
 		if len(e.Raw) > 0 {
 			s.msgs[i].Raw = e.Raw
 		}
@@ -325,9 +363,16 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	sort.Ints(idx)
 	for _, i := range idx {
+		w.measure(s, i)
+		if m := &s.msgs[i]; m.State.Ended() {
+			s.streams[m.Seq].finish(m)
+			delete(s.streams, m.Seq)
+		}
 		m := s.msgs[i]
-		if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
-			w.st.UpdateMessage(id, m)
+		if i == lateTool {
+			w.checkMessageWrite(id, s, m.Seq, w.st.FinishBackgroundTool(id, m))
+		} else if touched[i] || m.State.Ended() || now.Sub(s.lastFlush) >= flushEvery {
+			w.saveMessage(id, s, m)
 			if !m.State.Ended() {
 				s.lastFlush = now
 			}
@@ -371,6 +416,7 @@ func (w *Workbench) item(id string, s *session, key string, m model.Message) (i 
 	}
 	m.Seq = seq
 	s.msgs = append(s.msgs, m)
+	w.measure(s, len(s.msgs)-1)
 	s.items[key] = len(s.msgs) - 1
 	s.lastFlush = w.now()
 	return len(s.msgs) - 1, true, true
@@ -416,12 +462,19 @@ func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []m
 			// A tool call the turn ended without: it never finished.
 			m.State = model.Interrupted
 		}
+		if m.Tool != nil && m.Tool.NativeThread != "" && !m.Tool.Done {
+			if s.backgroundCommands == nil {
+				s.backgroundCommands = make(map[int]bool)
+			}
+			s.backgroundCommands[i] = true
+		}
 		for c := range m.Children {
 			if ch := &m.Children[c]; !ch.State.Ended() {
 				ch.State, ch.FinishedAt = m.State, now
 			}
 		}
-		w.st.UpdateMessage(id, *m)
+		s.streams[m.Seq].finish(m)
+		w.saveMessage(id, s, *m)
 		changed = append(changed, m.Clone())
 	}
 	sort.Slice(changed, func(i, j int) bool { return changed[i].Seq < changed[j].Seq })
@@ -433,6 +486,7 @@ func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []m
 	}
 	w.finishRun(id, s)
 	s.items, s.loose = nil, nil
+	s.streams = nil
 	return changed
 }
 

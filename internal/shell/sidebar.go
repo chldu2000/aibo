@@ -18,8 +18,9 @@ import (
 
 // sidebarUI is the sidebar's state.
 type sidebarUI struct {
-	query        string
-	showArchived bool
+	previewID, previewText string
+	query                  string
+	showArchived           bool
 	// renaming is the session being renamed, with its new title; deleting
 	// the one whose deletion waits for confirmation.
 	renaming, newTitle string
@@ -443,7 +444,7 @@ func (s *Shell) searchResults(c *ui.Context) {
 			row.Background(t.SurfaceHover)
 		}
 		if row.Clicked() {
-			s.current = x.ID
+			s.selectSession(x.ID)
 		}
 	}
 }
@@ -555,7 +556,7 @@ func (s *Shell) deleteDialog(c *ui.Context) {
 						s.notice = s.say(err)
 
 					} else if s.current == id {
-						s.current = ""
+						s.selectSession("")
 					}
 					open = false
 				}

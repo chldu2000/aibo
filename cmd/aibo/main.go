@@ -11,7 +11,8 @@
 // app of `go tool mygo dev`, "aibo Dev", keeps its own data and runs beside
 // the released aibo. AIBO_DATA_DIR replaces the data directory (and the
 // config file's choice), for development. AIBO_DEMO=1 adds a scripted Agent. The
-// Agents are found by package agents.
+// Agents are found by package agents. AIBO_MEMPROF_DIR samples memory
+// (docs/memory-profiling.md).
 package main
 
 import (
@@ -30,6 +31,7 @@ import (
 	"github.com/chldu2000/aibo/internal/agents"
 	"github.com/chldu2000/aibo/internal/appdata"
 	"github.com/chldu2000/aibo/internal/diag"
+	"github.com/chldu2000/aibo/internal/memprof"
 	"github.com/chldu2000/aibo/internal/shell"
 	"github.com/chldu2000/aibo/internal/workbench"
 	"github.com/chldu2000/aibo/locales"
@@ -58,18 +60,30 @@ type app struct {
 	quitting atomic.Bool
 	// own are the sessions' own windows, by session ID: the main thread's.
 	own map[string]*mygo.Window
+	// prof is the memory profiler, nil unless a developer turned it on;
+	// scenario is set when it runs the memory scenarios, with only the
+	// fake Agent.
+	prof     *memprof.Session
+	scenario bool
 }
 
 func main() {
-	// One aibo at a time: a second launch shows the first one's window.
-	if !mygo.App.RequestSingleInstanceLock() {
+	prof := startProfiling()
+	if profilingBuild && startProbe(prof) {
+		return
+	}
+	// One aibo at a time: a second launch shows the first one's window. A
+	// profiling build's isolated run, on a data directory of its own, runs
+	// beside it.
+	if !isolatedProfile() && !mygo.App.RequestSingleInstanceLock() {
+		stopProfiling(prof)
 		return
 	}
 	def, err := appdata.DefaultDir(mygo.App.Name())
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &app{def: def, own: map[string]*mygo.Window{}}
+	a := &app{def: def, own: map[string]*mygo.Window{}, prof: prof}
 	mygo.App.OnSecondInstance(func([]string, string) {
 		if w := a.win.Load(); w != nil {
 			w.Focus()
@@ -101,6 +115,11 @@ func main() {
 	// main thread, where the dialogs wait.
 	mygo.App.WhenReady(func() { go a.start() })
 	runErr := mygo.App.Run()
+	// The last sample sees the workbench as the user left it.
+	if err := stopProfiling(prof); err != nil {
+		log.Print("memory profiling: ", err)
+	}
+	profiledBench.Store(nil)
 	if a.wb != nil {
 		if err := a.wb.Close(); err != nil {
 			log.Print(err)
@@ -130,11 +149,18 @@ func (a *app) start() {
 		}
 		if err == nil {
 			a.agents = a.reg.Agents()
-			if os.Getenv("AIBO_DEMO") == "1" {
+			if s := scenarioAgents(); s != nil {
+				a.agents, a.scenario = s, true
+			} else if os.Getenv("AIBO_DEMO") == "1" {
 				a.agents = append(a.agents, fake.New(fake.Demo))
 			}
 			o := workbench.Options{DataDir: dir, Agents: a.agents, Ready: a.ready, OnNotLoggedIn: a.reg.MarkNotLoggedIn}
 			o.WatchWorkspace = watchWorkspace
+			// Message sizes are measured only while the profiler samples.
+			o.TrackMemory = a.prof != nil
+			if profilingBuild {
+				o.Now = probeNow
+			}
 			if l, lerr := diag.Open(dir, nil); lerr == nil {
 				a.diag, o.Log = l, l.Logger
 				l.Logger.Info("aibo started", "data", dir)
@@ -147,6 +173,9 @@ func (a *app) start() {
 					a.wb.Close()
 					a.wb = nil
 				}
+			}
+			if a.wb != nil {
+				profiledBench.Store(a.wb)
 			}
 			if err != nil {
 				a.closeDiag()
@@ -167,7 +196,14 @@ func (a *app) start() {
 		}
 	}
 	// The Agents are looked for once the window is up: the login shell
-	// can take a moment.
+	// can take a moment. The memory scenarios use none of them.
+	if a.scenario {
+		mygo.RunOnMain(func() {
+			a.show()
+			a.runScenarios(a.prof)
+		})
+		return
+	}
 	mygo.RunOnMain(a.show)
 	a.reg.Detect(context.Background())
 }
@@ -344,6 +380,7 @@ func (a *app) moveDataDir(to string) error {
 	if os.Getenv("AIBO_DATA_DIR") != "" {
 		return errors.New(locales.DataDirFromEnv())
 	}
+	profiledBench.Store(nil)
 	if err := a.wb.Close(); err != nil {
 		return err
 	}
@@ -467,11 +504,15 @@ func newShellWindow(sh *shell.Shell, title string, width, height int) *mygo.Wind
 	if runtime.GOOS == "windows" {
 		vibrancy = mygo.VibrancyMica
 	}
+	view := sh.View
+	if profilingBuild {
+		view = probeView(view)
+	}
 	w := mygo.NewWindow(mygo.WindowOptions{
 		Title: title, Width: width, Height: height,
 		TitleBarStyle: mygo.TitleBarHiddenInset, HideWindowButtons: customControls,
 		Transparent: true, Vibrancy: vibrancy,
-		Content: ui.View(sh.View),
+		Content: ui.View(view),
 	})
 	if customControls {
 		sh.SetWindowControls(w)

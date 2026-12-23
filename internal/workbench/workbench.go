@@ -54,6 +54,10 @@ type Options struct {
 	// Log is the diagnostic log, which the Agents write to as well
 	// (agent.LogSetter); nil writes none.
 	Log *slog.Logger
+	// TrackMemory keeps the size of the messages' content as they change,
+	// for MemoryStats.ContentBytes: set only while the memory profiler
+	// samples. Unset, nothing is measured or kept per message.
+	TrackMemory bool
 }
 
 // Errors of the workbench's operations, which the shell words for the
@@ -105,6 +109,8 @@ const (
 // without reloading the session; otherwise the session's (or, with an
 // empty SessionID, the workbench's) state should be read again.
 type Change struct {
+	// Unloaded tells windows to release their cached message snapshots.
+	Unloaded  bool
 	SessionID string
 	Message   *model.Message
 }
@@ -165,10 +171,13 @@ type Workbench struct {
 	loggedOut func(agent.Kind)
 	done      chan struct{} // closed when the workbench closes
 	pumps     sync.WaitGroup
+	// trackMemory is Options.TrackMemory, fixed for the workbench's life.
+	trackMemory bool
 
 	mu sync.Mutex
 	// viewing is the session each window shows, by window (Viewing).
 	viewing        map[string]string
+	history        historyCache
 	closing        bool
 	modelLists     map[agent.Kind]*modelListEntry
 	commandLists   map[commandKey]*commandListEntry
@@ -185,13 +194,20 @@ type Workbench struct {
 
 // session is a session's state in memory.
 type session struct {
-	background *backgroundRead
-	info       model.Session
-	msgs       []model.Message // nil until loaded
-	markers    []model.Marker  // loaded with msgs
-	turns      []model.Marker  // the turns' ends, stored as markers
-	unread     bool
-	loaded     bool
+	leftAt             time.Time
+	unsaved            bool
+	background         *backgroundRead
+	backgroundCommands map[int]bool // native commands still pending after TurnEnded
+	info               model.Session
+	msgs               []model.Message // nil until loaded
+	markers            []model.Marker  // loaded with msgs
+	turns              []model.Marker  // the turns' ends, stored as markers
+	unread             bool
+	loaded             bool
+	// sizes are msgs' content sizes, content their sum (MemoryStats):
+	// measure keeps them as messages change, only with trackMemory set.
+	sizes   []MessageBytes
+	content MessageBytes
 
 	native agent.Session // nil while not connected
 	// starting is closed once a native session being started has, or
@@ -208,6 +224,7 @@ type session struct {
 	// items maps the running turn's replies, tool calls and plans, by
 	// the keys of itemKey, to indexes in msgs.
 	items     map[string]int
+	streams   map[int]*messageStream // streaming buffers by parent message sequence, under mu
 	lastFlush time.Time
 	// resumeFailed is the Agent's error when the native session could not
 	// be resumed, until the user chooses what to do (Recover); readOnly
@@ -281,6 +298,7 @@ func Open(o Options) (*Workbench, error) {
 	}
 	w := &Workbench{log: log, st: st, agents: slices.Clone(o.Agents), now: o.Now, budgets: settings.Budgets, idle: settings.IdleTimeout, settings: settings, ready: o.Ready, loggedOut: o.OnNotLoggedIn, done: make(chan struct{}), sessions: map[string]*session{}, viewing: map[string]string{}, refs: map[string]*model.Reference{}, listeners: map[int]func(Change){}}
 	w.watchWorkspace = o.WatchWorkspace
+	w.trackMemory = o.TrackMemory
 	for _, a := range o.Agents {
 		w.watchLists(a)
 	}
@@ -364,6 +382,10 @@ func (w *Workbench) Subscribe(fn func(Change)) (unsubscribe func()) {
 
 func (w *Workbench) notify(c Change) {
 	w.mu.Lock()
+	var dropped []string
+	if w.history.check {
+		dropped = w.trimHistories()
+	}
 	fns := make([]func(Change), 0, len(w.listeners))
 	for _, fn := range w.listeners {
 		fns = append(fns, fn)
@@ -371,6 +393,9 @@ func (w *Workbench) notify(c Change) {
 	w.mu.Unlock()
 	for _, fn := range fns {
 		fn(c)
+		for _, id := range dropped {
+			fn(Change{SessionID: id, Unloaded: true})
+		}
 	}
 }
 
@@ -580,48 +605,6 @@ func (w *Workbench) Status(id string) Status {
 	return Status{Connected: s.native != nil, Running: s.running, Error: s.err, Approvals: len(w.pending(s)),
 		ResumeFailed: s.resumeFailed, ReadOnly: s.readOnly, NeedsLogin: s.needsLogin, Since: s.since, Retrying: s.retrying,
 		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread}
-}
-
-// Messages returns a session's messages in order.
-func (w *Workbench) Messages(id string) ([]model.Message, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	s, ok := w.sessions[id]
-	if !ok {
-		return nil, ErrNoSuchSession
-	}
-	if err := w.load(id, s); err != nil {
-		return nil, err
-	}
-	out := make([]model.Message, len(s.msgs))
-	for i, m := range s.msgs {
-		out[i] = m.Clone()
-	}
-	return out, nil
-}
-
-// load reads a session's messages once. w.mu is held.
-func (w *Workbench) load(id string, s *session) error {
-	if s.loaded {
-		return nil
-	}
-	msgs, err := w.st.Messages(id)
-	if err != nil {
-		return err
-	}
-	markers, err := w.st.Markers(id)
-	if err != nil {
-		return err
-	}
-	s.msgs, s.markers, s.turns, s.loaded = msgs, nil, nil, true
-	for _, m := range markers {
-		if m.Kind == model.TurnEnded {
-			s.turns = append(s.turns, m)
-		} else {
-			s.markers = append(s.markers, m)
-		}
-	}
-	return nil
 }
 
 // slashCommand is an Agent's own slash command, as /clear or

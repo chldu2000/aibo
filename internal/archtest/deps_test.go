@@ -25,6 +25,7 @@ var allowed = map[string][]string{
 	"internal/diag":         {},
 	"internal/files":        {"internal/proc"},
 	"internal/images":       {},
+	"internal/memprof":      {}, // memory profiling, for developers: wired in cmd
 	"internal/proc":         {},
 	"internal/model":        {"internal/agent"},
 	"internal/refs":         {"internal/agent", "internal/model"},
@@ -35,6 +36,10 @@ var allowed = map[string][]string{
 	"internal/contract":     nil, // tests only
 	"internal/archtest":     nil, // tests only
 	"cmd/aibo":              {"*"},
+	"cmd/aibo-memprobe":     {"internal/memprof"},
+	// The memory profiler's tool: it writes the scenarios' data to a new
+	// data directory with the store, and reads runs.
+	"cmd/aibo-memprof": {"internal/agent", "internal/memprof", "internal/model", "internal/store"},
 	// The messages of the user's interface, which only the shell and the
 	// app say: the layers below word nothing for the user.
 	"locales": {},

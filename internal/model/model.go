@@ -82,9 +82,8 @@ const (
 	Plan        MessageKind = "plan"
 )
 
-// MessageState is where a message is in its life. A message only changes
-// while it is Streaming; once it ends (Done or Interrupted) it never
-// changes again.
+// MessageState is where a message is in its life. After streaming ends,
+// only an interrupted background tool can still receive its final result.
 type MessageState string
 
 const (
@@ -93,7 +92,7 @@ const (
 	Interrupted MessageState = "interrupted"
 )
 
-// Ended reports whether the message can no longer change.
+// Ended reports whether streaming has stopped.
 func (s MessageState) Ended() bool { return s != Streaming }
 
 // Message is one entry of a session's timeline, addressed by its Seq: a

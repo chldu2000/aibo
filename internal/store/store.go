@@ -1,6 +1,6 @@
 // Package store persists workspaces, sessions and messages in one SQLite
-// database inside the data directory. Sessions are append-only: a message
-// may only change while it is streaming.
+// database inside the data directory. Sessions are append-only. Only a
+// pending background tool can receive a result after streaming stops.
 package store
 
 import (

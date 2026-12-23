@@ -596,7 +596,7 @@ func (s *Shell) referenceCard(c *ui.Context, id string) {
 
 // reveal opens a session at messages from..to, highlighted.
 func (s *Shell) reveal(sessionID string, from, to int) {
-	s.current = sessionID
+	s.selectSession(sessionID)
 	v := s.view(sessionID)
 	v.highlight = [2]int{from, to}
 	v.list.FollowEnd = false

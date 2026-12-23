@@ -87,6 +87,7 @@ type Shell struct {
 	views   map[string]*sessionView
 	notice  string // an error to show, until dismissed
 	md      markdown.Options
+	longMD  markdown.Options
 	// copied is the copy control last clicked, which says so for a moment.
 	copied copied
 	// pull is the @ panel of the open session.
@@ -140,6 +141,7 @@ type Shell struct {
 
 // sessionView is what the shell keeps of an open session.
 type sessionView struct {
+	frame  replyFrame
 	msgs   []model.Message
 	loaded bool
 	list   ui.ListState
@@ -194,12 +196,7 @@ func New(wb *workbench.Workbench, o Options) *Shell {
 		o.Notify = nil
 	}
 	s.viewer = fmt.Sprintf("%p", s)
-	s.unsubscribe = wb.Subscribe(func(c workbench.Change) {
-		s.mu.Lock()
-		s.pending = append(s.pending, c)
-		s.mu.Unlock()
-		o.Wake()
-	})
+	s.unsubscribe = wb.Subscribe(s.enqueueChange)
 	if _, err := wb.Pref(collapsedPref, &s.side.collapsed); err != nil {
 		s.notice = s.say(err)
 	}
@@ -234,6 +231,7 @@ func New(wb *workbench.Workbench, o Options) *Shell {
 			return a.CreatedAt.Compare(b.CreatedAt)
 		}).ID
 	}
+	wb.SelectSession(s.viewer, s.current)
 	return s
 }
 
@@ -251,6 +249,12 @@ func (s *Shell) Close() {
 	s.watchPanel("")
 	s.wb.Viewing(s.viewer, "")
 	s.unsubscribe()
+	s.wb.SelectSession(s.viewer, "")
+}
+
+func (s *Shell) selectSession(id string) {
+	s.current = id
+	s.wb.SelectSession(s.viewer, id)
 }
 
 // goTo shows a session, messages from..to highlighted (none when zero).
@@ -266,7 +270,7 @@ func (s *Shell) goTo(sessionID string, from, to int) {
 		s.reveal(sessionID, from, to)
 		return
 	}
-	s.current = sessionID
+	s.selectSession(sessionID)
 }
 
 // Reveal shows a session at messages from..to, highlighted, as for a
@@ -276,6 +280,27 @@ func (s *Shell) Reveal(sessionID string, from, to int) {
 		return
 	}
 	s.goTo(sessionID, from, to)
+}
+
+func (s *Shell) enqueueChange(c workbench.Change) {
+	s.mu.Lock()
+	// Replies are complete snapshots. The previous snapshot already
+	// requested a frame, and apply drains the queue under this lock.
+	if n := len(s.pending); n > 0 && streamingReply(c.Message) {
+		last := s.pending[n-1]
+		if last.SessionID == c.SessionID && streamingReply(last.Message) && last.Message.Seq == c.Message.Seq {
+			s.pending[n-1] = c
+			s.mu.Unlock()
+			return
+		}
+	}
+	s.pending = append(s.pending, c)
+	s.mu.Unlock()
+	s.opts.Wake()
+}
+
+func streamingReply(m *model.Message) bool {
+	return m != nil && m.Kind == model.AgentReply && m.State == model.Streaming
 }
 
 // apply applies the changes the workbench reported since the last frame.
@@ -288,6 +313,15 @@ func (s *Shell) apply() {
 		fn()
 	}
 	for _, c := range pending {
+		if c.SessionID == s.side.previewID && c.Message != nil {
+			s.side.previewID, s.side.previewText = "", ""
+		}
+		if c.Unloaded {
+			if v := s.views[c.SessionID]; v != nil {
+				// Keep the list position, selection and unsent composer state.
+				v.msgs, v.loaded, v.frame = nil, false, replyFrame{}
+			}
+		}
 		if v, ok := s.views[c.SessionID]; ok && v.loaded && c.Message != nil {
 			v.upsert(*c.Message)
 		}
@@ -298,6 +332,10 @@ func (s *Shell) apply() {
 
 // upsert puts m in place of the message with its Seq, or at the end.
 func (v *sessionView) upsert(m model.Message) {
+	// An offscreen row may never draw its final frame.
+	if v.frame.seq == m.Seq && m.State != model.Streaming {
+		v.frame = replyFrame{}
+	}
 	for i := len(v.msgs) - 1; i >= 0; i-- {
 		if v.msgs[i].Seq == m.Seq {
 			v.msgs[i] = m

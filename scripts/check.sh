@@ -20,6 +20,12 @@ go tool staticcheck ./...
 echo "• go test"
 go test ./...
 
+# The profiling build's own files (docs/memory-profiling.md).
+echo "• memprof build"
+go vet -tags memprof ./cmd/aibo
+go tool staticcheck -tags memprof ./cmd/aibo
+go test -tags memprof ./cmd/aibo
+
 # The race detector needs cgo, which the packages of MyGo's UI cannot link
 # with: it runs on the others.
 echo "• go test -race"
