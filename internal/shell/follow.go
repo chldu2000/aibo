@@ -36,7 +36,8 @@ func endMark(msgs []model.Message, running bool) [3]int {
 // jumpToEnd is the round button that shows over the messages while the
 // list is scrolled away from their end, marked while more came below; it
 // and ⌘↓ (or ⌘End) scroll back there. A focused field takes those keys
-// for its caret first.
+// for its caret first. The @ and / panels, which open over its place, hide
+// it, but not the keys.
 func (s *Shell) jumpToEnd(c *ui.Context, v *sessionView, running bool, right, bottom float32) {
 	t := c.Theme()
 	mark := endMark(v.msgs, running)
@@ -52,14 +53,15 @@ func (s *Shell) jumpToEnd(c *ui.Context, v *sessionView, running bool, right, bo
 		label = locales.NewBelow()
 	}
 	label = locales.WithShortcut(label, cmdKey("↓"))
-	b := ui.Box(c).Key("jump-to-end").Absolute().Right(right).Bottom(bottom).Size(34, 34).Radius(17).
+	covered := s.pull.open || s.cmds.open && s.cmds.in == s.current
+	clicked := !covered && ui.Box(c).Key("jump-to-end").Absolute().Right(right).Bottom(bottom).Size(34, 34).Radius(17).
 		AlignItems(ui.Center).Justify(ui.Center).Material(glass.Glass{}).Tooltip(label).Label(label).Transition(jumpMotion).Children(func() {
 		icon(c, "arrow.down").Size(14).Color(t.Text)
 		if v.follow.fresh {
 			ui.Box(c).Absolute().Top(3).Right(3).Size(8, 8).Radius(4).Background(t.Accent)
 		}
-	})
-	if b.Clicked() || c.Shortcut(ui.Cmd, ui.KeyDown) || c.Shortcut(ui.Cmd, ui.KeyEnd) {
+	}).Clicked()
+	if clicked || c.Shortcut(ui.Cmd, ui.KeyDown) || c.Shortcut(ui.Cmd, ui.KeyEnd) {
 		v.list.ScrollToEnd()
 	}
 }

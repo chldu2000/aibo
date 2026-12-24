@@ -202,7 +202,7 @@ func (s *Shell) pane(c *ui.Context) {
 				}
 			})
 		})
-		s.jumpToEnd(c, v, s.wb.Status(x.ID).Running, rail+24, bottomRoom(v.composerHeight)-8)
+		s.jumpToEnd(c, v, s.wb.Status(x.ID).Running, rail+max(16, (width-rail-streamWidth)/2), bottomRoom(v.composerHeight)-8)
 		if h := composer.Bounds().H; h != v.composerHeight {
 			// The messages take the new room in the next frame.
 			v.composerHeight = h

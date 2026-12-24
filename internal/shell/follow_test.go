@@ -19,7 +19,9 @@ func TestJumpToEnd(t *testing.T) {
 	respond := func(ctx context.Context, _ agent.StartOptions, turn agent.Turn, emit func(agent.Event)) {
 		emit(agent.ReplyDone{ReplyID: "r", Text: "回复：" + turn.Text})
 	}
-	wb, err := workbench.Open(workbench.Options{DataDir: t.TempDir(), Agents: []agent.Agent{fake.New(respond)}})
+	f := fake.New(respond)
+	f.SetCommands([]agent.Command{{Name: "review", Description: "Review the diff"}}, false)
+	wb, err := workbench.Open(workbench.Options{DataDir: t.TempDir(), Agents: []agent.Agent{f}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,4 +93,48 @@ func TestJumpToEnd(t *testing.T) {
 	tt.Key(ui.Cmd, ui.KeyDown)
 	frame(tt)
 	shows(jump, "after ⌘↓ in the composer")
+
+	// It is on the composer's right edge, however wide the window, the
+	// field a little in from the card's.
+	aligned := func(when string) {
+		t.Helper()
+		frame(tt)
+		b, ok := tt.Find(jump)
+		field, found := tt.Find(locales.MessageAgent("假 Agent"))
+		if !ok || !found {
+			t.Fatalf("%s, no button or composer: %q", when, tt.Texts())
+		}
+		if d := b.X + b.W - (field.X + field.W); d < 0 || d > 20 {
+			t.Errorf("%s, the button ends at %v, the composer's field at %v", when, b.X+b.W, field.X+field.W)
+		}
+		if b.Y+b.H > field.Y {
+			t.Errorf("%s, the button (to y=%v) is over the composer (from y=%v)", when, b.Y+b.H, field.Y)
+		}
+	}
+	aligned("at 1000")
+	tt.SetSize(1800, 800)
+	aligned("wide")
+	click(t, tt, locales.SessionDetails())
+	aligned("beside the details")
+
+	// The @ panel opens over its place, and hides it meanwhile.
+	click(t, tt, locales.MessageAgent("假 Agent"))
+	tt.Type("@")
+	frame(tt)
+	if !tt.HasText(locales.MentionPanel()) {
+		t.Fatalf("no @ panel: %q", tt.Texts())
+	}
+	none("under the @ panel")
+	tt.Key(0, ui.KeyEscape)
+	frame(tt)
+	shows(jump, "the @ panel closed")
+
+	// So does the / panel.
+	tt.Key(0, ui.KeyBackspace)
+	tt.Type("/")
+	frame(tt)
+	none("under the / panel")
+	tt.Key(0, ui.KeyEscape)
+	frame(tt)
+	shows(jump, "the / panel closed")
 }
