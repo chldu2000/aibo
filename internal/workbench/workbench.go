@@ -121,6 +121,9 @@ type Status struct {
 	Connected bool
 	// Running is set while a turn is running.
 	Running bool
+	// Connecting says, while the running turn's message waits for its
+	// native session, how that comes about.
+	Connecting Connecting
 	// Error is why the last turn failed, until the next turn: a
 	// *Failure.
 	Error error
@@ -147,6 +150,17 @@ type Status struct {
 	// while no window showed it, until one does (Viewing).
 	Unread bool
 }
+
+// Connecting is how a message to send gets its native session.
+type Connecting int
+
+const (
+	NotConnecting Connecting = iota
+	// Starting: the session has no native session yet.
+	Starting
+	// Resuming: the session's native session is resumed.
+	Resuming
+)
 
 // AgentInfo describes an available Agent.
 type AgentInfo struct {
@@ -221,6 +235,16 @@ type session struct {
 	commandSeq int
 	running    bool
 	err        error
+	// turn identifies the last turn begun, "" once canceled: what a turn
+	// does late, when it is no longer the last, is dropped.
+	turn       string
+	connecting Connecting
+	// outbox are the messages not recorded; recorded the last that was.
+	outbox   []*pendingSend
+	recorded Recorded
+	// handing is set from recording a message until the Agent took it;
+	// stopAsked when the user stops the turn meanwhile.
+	handing, stopAsked bool
 	// items maps the running turn's replies, tool calls and plans, by
 	// the keys of itemKey, to indexes in msgs.
 	items     map[string]int
@@ -602,7 +626,7 @@ func (w *Workbench) Status(id string) Status {
 	if !ok {
 		return Status{}
 	}
-	return Status{Connected: s.native != nil, Running: s.running, Error: s.err, Approvals: len(w.pending(s)),
+	return Status{Connected: s.native != nil, Running: s.running, Connecting: s.connecting, Error: s.err, Approvals: len(w.pending(s)),
 		ResumeFailed: s.resumeFailed, ReadOnly: s.readOnly, NeedsLogin: s.needsLogin, Since: s.since, Retrying: s.retrying,
 		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread}
 }
@@ -714,21 +738,20 @@ func (w *Workbench) acceptCompact(id string) (func() error, error) {
 		w.mu.Unlock()
 		return nil, ErrNothingToCompact
 	}
-	s.running, s.err, s.items = true, nil, map[string]int{}
-	native, info := s.native, s.info
-	ws, _ := w.workspace(info.WorkspaceID)
+	s.running, s.err, s.items, s.turn = true, nil, map[string]int{}, newID("t_")
+	native, turn := s.native, s.turn
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
 	return func() error {
 		if native == nil {
 			var err error
-			if native, err = w.connect(id, info, ws); err != nil {
-				w.startFailed(id, err)
+			if native, err = w.connect(id, nil); err != nil {
+				w.fail(id, turn, StepStart, err)
 				return err
 			}
 		}
 		if err := native.Compact(context.Background()); err != nil {
-			w.fail(id, StepCompact, err)
+			w.fail(id, turn, StepCompact, err)
 			return err
 		}
 		return nil

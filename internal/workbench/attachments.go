@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/chldu2000/aibo/internal/agent"
@@ -119,7 +120,7 @@ func attachmentName(name, ext string) string {
 }
 
 // DiscardAttachment removes an attachment that was not sent, as one the
-// user took back. One a message carries stays.
+// user took back. One a message carries, sent or in the outbox, stays.
 func (w *Workbench) DiscardAttachment(a model.Attachment) error {
 	session, _, _ := strings.Cut(a.File, "/")
 	w.mu.Lock()
@@ -128,7 +129,11 @@ func (w *Workbench) DiscardAttachment(a model.Attachment) error {
 			w.mu.Unlock()
 			return err
 		}
-		for _, m := range s.msgs {
+		carried := slices.Clone(s.msgs)
+		for _, p := range s.outbox {
+			carried = append(carried, p.m)
+		}
+		for _, m := range carried {
 			for _, x := range m.Attachments {
 				if x.File == a.File {
 					w.mu.Unlock()

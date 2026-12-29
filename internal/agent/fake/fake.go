@@ -41,6 +41,8 @@ type Agent struct {
 	resumeFails string
 	startFails  error
 	held        chan struct{} // Starts wait for it to close (HoldStarts)
+	sendFails   error
+	sendsHeld   chan struct{} // Sends wait for it to close (HoldSends)
 	starts      []agent.StartOptions
 	modelSets   []ModelSet
 	nextID      int
@@ -184,6 +186,29 @@ func (a *Agent) HoldStarts() (release func()) {
 	}
 }
 
+// FailSends makes every Send fail with err, no turn begun; nil sends
+// again.
+func (a *Agent) FailSends(err error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.sendFails = err
+}
+
+// HoldSends makes every Send wait until release, called once, before its
+// turn begins.
+func (a *Agent) HoldSends() (release func()) {
+	ch := make(chan struct{})
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.sendsHeld = ch
+	return func() {
+		a.mu.Lock()
+		a.sendsHeld = nil
+		a.mu.Unlock()
+		close(ch)
+	}
+}
+
 // DirsAtStart says whether a session given ReadDirs must start again.
 func (a *Agent) DirsAtStart() bool { return a.RestartsForDirs }
 
@@ -272,6 +297,15 @@ type session struct {
 func (s *session) Events() <-chan agent.Event { return s.events }
 
 func (s *session) Send(_ context.Context, turn agent.Turn) error {
+	s.agent.mu.Lock()
+	err, held := s.agent.sendFails, s.agent.sendsHeld
+	s.agent.mu.Unlock()
+	if held != nil {
+		<-held
+	}
+	if err != nil {
+		return err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {

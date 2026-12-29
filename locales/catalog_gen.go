@@ -1130,6 +1130,26 @@ func (msgs Messages) ErrNothingToRetry() string {
 	return Catalog.Format(msgs.locale, "errNothingToRetry", nil)
 }
 
+// ErrSendCanceled says "The message was canceled before it was sent."
+// in the language the app shows.
+func ErrSendCanceled() string { return In(i18n.Locale()).ErrSendCanceled() }
+
+// ErrSendCanceled says "The message was canceled before it was sent."
+// in the language of msgs.
+func (msgs Messages) ErrSendCanceled() string {
+	return Catalog.Format(msgs.locale, "errSendCanceled", nil)
+}
+
+// ErrNoSuchPending says "This message was sent already, or taken back to edit."
+// in the language the app shows.
+func ErrNoSuchPending() string { return In(i18n.Locale()).ErrNoSuchPending() }
+
+// ErrNoSuchPending says "This message was sent already, or taken back to edit."
+// in the language of msgs.
+func (msgs Messages) ErrNoSuchPending() string {
+	return Catalog.Format(msgs.locale, "errNoSuchPending", nil)
+}
+
 // ErrBadSettings says "A setting is out of the allowed range."
 // in the language the app shows.
 func ErrBadSettings() string { return In(i18n.Locale()).ErrBadSettings() }
@@ -2016,6 +2036,86 @@ func AgentWaiting(agent string) string { return In(i18n.Locale()).AgentWaiting(a
 // in the language of msgs.
 func (msgs Messages) AgentWaiting(agent string) string {
 	return Catalog.Format(msgs.locale, "agentWaiting", map[string]any{"agent": agent})
+}
+
+// StartingAgent says "Starting the Agent"
+// in the language the app shows.
+func StartingAgent() string { return In(i18n.Locale()).StartingAgent() }
+
+// StartingAgent says "Starting the Agent"
+// in the language of msgs.
+func (msgs Messages) StartingAgent() string {
+	return Catalog.Format(msgs.locale, "startingAgent", nil)
+}
+
+// ResumingSession says "Resuming the session"
+// in the language the app shows.
+func ResumingSession() string { return In(i18n.Locale()).ResumingSession() }
+
+// ResumingSession says "Resuming the session"
+// in the language of msgs.
+func (msgs Messages) ResumingSession() string {
+	return Catalog.Format(msgs.locale, "resumingSession", nil)
+}
+
+// NotSent says "Not sent"
+// in the language the app shows.
+func NotSent() string { return In(i18n.Locale()).NotSent() }
+
+// NotSent says "Not sent"
+// in the language of msgs.
+func (msgs Messages) NotSent() string {
+	return Catalog.Format(msgs.locale, "notSent", nil)
+}
+
+// SendCanceled says "Canceled"
+// in the language the app shows.
+func SendCanceled() string { return In(i18n.Locale()).SendCanceled() }
+
+// SendCanceled says "Canceled"
+// in the language of msgs.
+func (msgs Messages) SendCanceled() string {
+	return Catalog.Format(msgs.locale, "sendCanceled", nil)
+}
+
+// RetryPending says "Retry unsent message {n}"
+// in the language the app shows.
+func RetryPending(n string) string { return In(i18n.Locale()).RetryPending(n) }
+
+// RetryPending says "Retry unsent message {n}"
+// in the language of msgs.
+func (msgs Messages) RetryPending(n string) string {
+	return Catalog.Format(msgs.locale, "retryPending", map[string]any{"n": n})
+}
+
+// TakeBack says "Edit"
+// in the language the app shows.
+func TakeBack() string { return In(i18n.Locale()).TakeBack() }
+
+// TakeBack says "Edit"
+// in the language of msgs.
+func (msgs Messages) TakeBack() string {
+	return Catalog.Format(msgs.locale, "takeBack", nil)
+}
+
+// TakeBackPending says "Take unsent message {n} back to edit"
+// in the language the app shows.
+func TakeBackPending(n string) string { return In(i18n.Locale()).TakeBackPending(n) }
+
+// TakeBackPending says "Take unsent message {n} back to edit"
+// in the language of msgs.
+func (msgs Messages) TakeBackPending(n string) string {
+	return Catalog.Format(msgs.locale, "takeBackPending", map[string]any{"n": n})
+}
+
+// TakeBackBlocked says "To edit this message, deal with the draft in the composer first."
+// in the language the app shows.
+func TakeBackBlocked() string { return In(i18n.Locale()).TakeBackBlocked() }
+
+// TakeBackBlocked says "To edit this message, deal with the draft in the composer first."
+// in the language of msgs.
+func (msgs Messages) TakeBackBlocked() string {
+	return Catalog.Format(msgs.locale, "takeBackBlocked", nil)
 }
 
 // Retrying says "Cannot reach the model; retrying"

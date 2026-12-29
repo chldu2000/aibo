@@ -237,11 +237,18 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 	}
 	// While a turn runs, a last row says so (working), so that it shows
 	// where the reply comes, not only in the sidebar.
+	// Before it come the messages not recorded: like it, they cannot be
+	// chosen.
 	st := s.wb.Status(x.ID)
+	s.syncOutbox(x.ID, v)
 	rows := messageRows(v.msgs, v.sel.on, v.highlight)
 	n := len(rows)
-	if st.Running && !v.sel.on {
-		n++
+	v.rows = n
+	if !v.sel.on {
+		n += len(v.outbox)
+		if st.Running {
+			n++
+		}
 	}
 	// The numbers take a column of their own only while they are needed,
 	// to choose a range or to see the one highlighted; else a message's
@@ -253,6 +260,10 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 	}
 	list := ui.List(c, &v.list, n, func(i int) {
 		if i >= len(rows) {
+			if k := i - len(rows); k < len(v.outbox) {
+				s.pendingRow(c, x, v, k, st.Running, gutter)
+				return
+			}
 			s.working(c, x, st, indent)
 			return
 		}
@@ -294,25 +305,7 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 			body.Children(func() {
 				switch m.Kind {
 				case model.UserMessage:
-					for _, id := range m.Refs {
-						s.referenceCard(c, id)
-					}
-					if len(m.Mentions) > 0 {
-						ui.Row(c).Gap(6).Wrap().Justify(ui.End).Children(func() {
-							for _, f := range m.Mentions {
-								s.mentionChip(c, x, f, nil)
-							}
-						})
-					}
-					if len(m.Attachments) > 0 {
-						s.sentAttachments(c, m)
-					}
-					switch {
-					case m.Command != nil:
-						sentCommand(c, m)
-					case m.Text != "":
-						ui.Text(c, m.Text).Selectable().TextColor(t.Text).Padding(8, 12).Radius(12).Background(userBubble(c)).MaxWidthPercent(bubbleWidth)
-					}
+					s.userWords(c, x, m)
 				case model.ToolCall:
 					s.tool(c, v, fmt.Sprint(m.Seq), fmt.Sprint(m.Seq), m)
 				case model.Plan:
@@ -337,7 +330,7 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 			c.After(0)
 		}
 	}).Padding(76, streamRight(v.listWidth), bottomRoom(v.composerHeight), streamLeft(v.listWidth, gutter)).Gap(10).Children(func() {
-		if len(v.msgs) == 0 {
+		if len(v.msgs)+len(v.outbox) == 0 {
 			s.emptySession(c, x, v)
 		}
 	})
@@ -652,7 +645,8 @@ func kTokens(n int) string {
 }
 
 // working is the last row of a session whose turn runs: who works and for
-// how long, or that it waits on the user, or why the Agent retries.
+// how long, or that the Agent starts, or waits on the user, or why it
+// retries.
 func (s *Shell) working(c *ui.Context, x model.Session, st workbench.Status, indent float32) {
 	t := c.Theme()
 	ui.Row(c).AlignItems(ui.Start).Padding(4, 4, 4, indent).Children(func() {
@@ -660,8 +654,13 @@ func (s *Shell) working(c *ui.Context, x model.Session, st workbench.Status, ind
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Spinner(c).Label(locales.Running())
 				what := locales.AgentWorking(s.agentName(x.Agent))
-				if st.Approvals > 0 {
+				switch {
+				case st.Approvals > 0:
 					what = locales.AgentWaiting(s.agentName(x.Agent))
+				case st.Connecting == workbench.Starting:
+					what = locales.StartingAgent()
+				case st.Connecting == workbench.Resuming:
+					what = locales.ResumingSession()
 				}
 				if !st.Since.IsZero() {
 					what += " · " + elapsed(time.Since(st.Since))

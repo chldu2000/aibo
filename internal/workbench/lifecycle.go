@@ -186,21 +186,20 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	}
 	text := refs.TurnText(briefs, last.Text)
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
-	s.since, s.retrying = w.now(), nil
-	native, info := s.native, s.info
-	ws, _ := w.workspace(info.WorkspaceID)
+	s.since, s.retrying, s.turn = w.now(), nil, newID("t_")
+	native, turn, mode := s.native, s.turn, s.info.CollaborationMode
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
 	return func() error {
 		if native == nil {
 			var err error
-			if native, err = w.connect(id, info, ws); err != nil {
-				w.startFailed(id, err)
+			if native, err = w.connect(id, nil); err != nil {
+				w.fail(id, turn, StepStart, err)
 				return err
 			}
 		}
-		if err := native.Send(context.Background(), agent.Turn{Text: text, CollaborationMode: info.CollaborationMode}); err != nil {
-			w.fail(id, StepSend, err)
+		if err := native.Send(context.Background(), agent.Turn{Text: text, CollaborationMode: mode}); err != nil {
+			w.fail(id, turn, StepSend, err)
 			return err
 		}
 		return nil
@@ -211,7 +210,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 // before the Agent can emit TurnEnded. The caller holds w.mu.
 func (w *Workbench) finishRun(id string, s *session) {
 	w.history.check = true
-	s.running, s.commandSeq = false, 0
+	s.running, s.commandSeq, s.connecting = false, 0, NotConnecting
 	if s.restart && s.native != nil {
 		go w.detach(id, s).Close()
 	}

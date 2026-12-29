@@ -434,7 +434,9 @@ func (s *Store) SetContextUsage(sessionID string, used, size int) error {
 }
 
 // AppendMessage adds a message at the end of a session, giving it the
-// session's next sequence number, which it returns.
+// session's next sequence number, which it returns. The message's Refs are
+// marked delivered by it, in order, in the same transaction: when one is no
+// draft of the session, nothing is kept.
 func (s *Store) AppendMessage(sessionID string, m model.Message) (int, error) {
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -452,7 +454,22 @@ func (s *Store) AppendMessage(sessionID string, m model.Message) (int, error) {
 		sessionID, seq, string(m.Kind), string(m.State), m.Text, m.Thinking, rawValue(m.Raw), ms(m.CreatedAt), finished(m), detailOf(m)); err != nil {
 		return 0, err
 	}
-	return seq, tx.Commit()
+	for i, ref := range m.Refs {
+		res, err := tx.Exec(`UPDATE session_refs SET state = ?, message_seq = ?, position = ? WHERE id = ? AND target_id = ? AND state = ?`,
+			string(model.Delivered), seq, i, ref, sessionID, string(model.Draft))
+		if err != nil {
+			return 0, err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return 0, err
+		} else if n != 1 {
+			return 0, fmt.Errorf("store: reference %q is no draft of session %q", ref, sessionID)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return seq, nil
 }
 
 // UpdateMessage replaces a streaming message's text, thinking, raw event
@@ -596,21 +613,6 @@ func (s *Store) AddReference(r model.Reference) error {
 func (s *Store) DeleteDraft(id string) error {
 	_, err := s.db.Exec(`DELETE FROM session_refs WHERE id = ? AND state = ?`, id, string(model.Draft))
 	return err
-}
-
-// Deliver marks references, in order, as delivered by a user message.
-func (s *Store) Deliver(ids []string, messageSeq int) error {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	for i, id := range ids {
-		if _, err := tx.Exec(`UPDATE session_refs SET state = ?, message_seq = ?, position = ? WHERE id = ?`, string(model.Delivered), messageSeq, i, id); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
 }
 
 // AddRead records a read of a reference.

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/chldu2000/aibo/internal/agent"
@@ -46,13 +48,15 @@ type Outgoing struct {
 }
 
 // SendMessage sends a message, with the references drafted for the
-// session, and starts the Agent's turn.
+// session, and starts the Agent's turn. A message that is accepted and
+// then does not go is a DeliveryError; unless it was recorded, it stays in
+// the session's outbox (Outbox).
 //
 // A message that starts with "/word" without invoking a command is not
 // sent (SlashCommandError), unless word is a command the Agent told,
 // which it then invokes; with a space before it, it goes as it is.
 func (w *Workbench) SendMessage(id string, o Outgoing) error {
-	rest, err := w.accept(id, o)
+	rest, err := w.accept(id, o, "")
 	if err != nil || rest == nil {
 		return err
 	}
@@ -61,13 +65,13 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 
 // SendMessageAsync is SendMessage without waiting for the native session
 // to start, which can take an Agent a while: it returns once the turn
-// is under way, or with why it is not, and the rest (starting the
-// native session, recording the message, sending it) goes on in another
-// goroutine. Only when it returns nil, done, if not nil, is called (from
-// another goroutine, or before it returns) with what SendMessage would
-// have returned. On an error there, nothing was recorded.
+// is under way and the message in the session's outbox (Outbox), or with
+// why it is not, and the rest (starting the native session, recording the
+// message, sending it) goes on in another goroutine. Only when it returns
+// nil, done, if not nil, is called (from another goroutine, or before it
+// returns) with what SendMessage would have returned.
 func (w *Workbench) SendMessageAsync(id string, o Outgoing, done func(error)) error {
-	rest, err := w.accept(id, o)
+	rest, err := w.accept(id, o, "")
 	if err != nil {
 		return err
 	}
@@ -96,26 +100,31 @@ func inBackground(rest func() error, done func(error)) {
 }
 
 // outgoingTurn is a message accepted to be sent (accept): its session is
-// running from then on.
+// running from then on, as turn. What it sends is fixed; pending is the
+// message in the outbox, which w.mu guards.
 type outgoingTurn struct {
-	id       string
-	s        *session
-	o        Outgoing
-	text     string
-	cmd      *agent.Command
-	files    []agent.FileMention
-	images   []agent.Image
-	native   agent.Session
-	info     model.Session
-	ws       model.Workspace
-	stopping agent.Session
+	id, turn          string
+	s                 *session
+	pending           *pendingSend
+	text              string
+	briefs            []string
+	cmd               *agent.Command
+	files             []agent.FileMention
+	images            []agent.Image
+	collaborationMode string
+	stopping          agent.Session
 }
 
-// accept checks a message and marks its session running, so that nothing
-// else starts meanwhile, and returns the rest of sending it. A message a
-// control handles is handled here, and there is no rest, unless the
-// control starts a turn of its own (compacting).
-func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
+// accept checks a message, puts it in the outbox and marks its session
+// running, so that nothing else starts meanwhile, and returns the rest of
+// sending it. A message a control handles is handled here, and there is no
+// rest, unless the control starts a turn of its own (compacting).
+//
+// retry, when set, is the message of the outbox to send again, with its
+// own references rather than the composer's.
+func (w *Workbench) accept(id string, o Outgoing, retry string) (func() error, error) {
+	composed := o.clone()
+	o = o.clone()
 	text, mentions := strings.TrimSpace(o.Text), o.Mentions
 	images, err := w.turnImages(id, o.Attachments)
 	if err != nil {
@@ -134,6 +143,17 @@ func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
 		return nil, ErrNeedsRecovery
+	}
+	p := &pendingSend{o: composed}
+	if retry != "" {
+		if p = s.pending(retry); p == nil {
+			w.mu.Unlock()
+			return nil, ErrNoSuchPending
+		}
+	} else {
+		for _, r := range w.drafts(id) {
+			p.refs = append(p.refs, *r)
+		}
 	}
 	if o.Command == "" {
 		if word := slashCommand.FindStringSubmatch(o.Text); word != nil {
@@ -154,6 +174,15 @@ func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
 			w.mu.Unlock()
 			return nil, err
 		}
+		if retry != "" {
+			// Sent again, it must still be there, if that can be told, and
+			// still be the Agent's.
+			if _, told := w.knownCommands(s); told && !w.isCommand(s, o.Command) || controlled(c) {
+				err := w.slashError(s, o.Command)
+				w.mu.Unlock()
+				return nil, err
+			}
+		}
 		if controlled(c) {
 			w.mu.Unlock()
 			return w.acceptControl(id, c, text)
@@ -166,7 +195,7 @@ func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
 		w.mu.Unlock()
 		return nil, ErrNotReadable
 	}
-	if text == "" && cmd == nil && len(w.drafts(id)) == 0 && len(mentions) == 0 && len(images) == 0 {
+	if text == "" && cmd == nil && len(p.refs) == 0 && len(mentions) == 0 && len(images) == 0 {
 		w.mu.Unlock()
 		return nil, ErrEmptyMessage
 	}
@@ -180,7 +209,7 @@ func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
 			return nil, err
 		}
 	}
-	if ws, _ := w.workspace(s.info.WorkspaceID); ws.Missing {
+	if ws.Missing {
 		w.mu.Unlock()
 		return nil, ErrWorkspaceMissing
 	}
@@ -191,195 +220,214 @@ func (w *Workbench) accept(id string, o Outgoing) (func() error, error) {
 	// Running from here, so that nothing else starts meanwhile.
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
 	s.since, s.retrying = w.now(), nil
-	var stop agent.Session
-	if w.readDirs(id, s, ws) && s.native != nil && w.dirsAtStart(s.info.Agent) {
+	s.turn, s.handing, s.stopAsked = newID("t_"), false, false
+	t := &outgoingTurn{id: id, turn: s.turn, s: s, text: text, cmd: cmd, files: files, images: images, collaborationMode: s.info.CollaborationMode}
+	if w.readDirs(id, s, ws, p.refs) && s.native != nil && w.dirsAtStart(s.info.Agent) {
 		// The Agent reads other workspaces only from its start.
-		stop = w.detach(id, s)
+		t.stopping = w.detach(id, s)
 	}
-	t := &outgoingTurn{id: id, s: s, o: o, text: text, cmd: cmd, files: files, images: images, native: s.native, info: s.info, ws: ws, stopping: stop}
+	s.connecting = NotConnecting
+	if s.native == nil {
+		s.connecting = Starting
+		if s.info.NativeID() != "" {
+			s.connecting = Resuming
+		}
+	}
+	m := model.Message{Kind: model.UserMessage, State: model.Done, Text: text, Mentions: mentions, Attachments: o.Attachments}
+	if cmd != nil {
+		m.Command = &model.CommandCall{Name: cmd.Name, Description: cmd.Description}
+	}
+	for _, r := range p.refs {
+		m.Refs = append(m.Refs, r.ID)
+		t.briefs = append(t.briefs, r.Brief)
+	}
+	t.pending = s.enqueue(p, t.turn, m)
+	kind := s.info.Agent
 	w.mu.Unlock()
-	w.log.Info("turn started", "session", id, "agent", string(t.info.Agent), "references", len(w.Drafts(id)))
+	w.log.Info("turn started", "session", id, "agent", string(kind), "references", len(t.briefs))
 	return func() error { return w.deliver(t) }, nil
 }
 
 // deliver starts the accepted turn's native session if it has none,
 // waiting for it, then records the message and sends it.
 func (w *Workbench) deliver(t *outgoingTurn) error {
-	id, s, o, text, cmd, native := t.id, t.s, t.o, t.text, t.cmd, t.native
-	mentions := o.Mentions
 	if t.stopping != nil {
 		t.stopping.Close()
 	}
-
 	// The native session first: if it cannot be resumed, nothing is
-	// recorded, and the user's words stay in the composer.
-	if native == nil {
-		var err error
-		if native, err = w.connect(id, t.info, t.ws); err != nil {
-			w.startFailed(id, err)
-			return err
-		}
-	}
-
-	now := w.now()
-	w.mu.Lock()
-	drafts := w.drafts(id)
-	m := model.Message{Kind: model.UserMessage, State: model.Done, Text: text, Mentions: mentions, Attachments: o.Attachments, CreatedAt: now, FinishedAt: now}
-	if cmd != nil {
-		m.Command = &model.CommandCall{Name: cmd.Name, Description: cmd.Description}
-	}
-	seq, err := w.st.AppendMessage(id, m)
+	// recorded, and the message stays in the outbox.
+	native, err := w.connect(t.id, func() error { return w.settled(t) })
 	if err != nil {
-		w.finishRun(id, s)
-		w.mu.Unlock()
-		return err
+		w.fail(t.id, t.turn, StepStart, err)
+		return &DeliveryError{ID: t.pending.id, Err: err}
 	}
-	m.Seq = seq
-	if cmd != nil {
-		s.commandSeq = seq
+	m, err := w.commit(t)
+	if err != nil {
+		w.fail(t.id, t.turn, StepSave, err)
+		return &DeliveryError{ID: t.pending.id, Err: err}
 	}
-	var briefs []string
-	for _, r := range drafts {
-		m.Refs = append(m.Refs, r.ID)
-		briefs = append(briefs, r.Brief)
-	}
-	if len(drafts) > 0 {
-		if err := w.st.Deliver(m.Refs, seq); err != nil {
-			w.finishRun(id, s)
-			w.mu.Unlock()
-			return err
-		}
-		for _, r := range drafts {
-			r.State, r.MessageSeq = model.Delivered, seq
-		}
-	}
-	s.msgs = append(s.msgs, m)
-	w.measure(s, len(s.msgs)-1)
-	if title := commandText(cmd, text); s.info.Title == "" && !s.info.TitleManual && title != "" {
-		s.info.Title = defaultTitle(title)
-		w.st.SetTitle(id, s.info.Title, false)
-	}
-	s.info.ActiveAt, s.lastActive = now, now
-	w.st.Touch(id, now)
-	w.mu.Unlock()
-	w.notify(Change{SessionID: id, Message: &m})
+	w.notify(Change{SessionID: t.id, Message: &m})
 
-	send := text
-	if cmd == nil && slashCommand.MatchString(text) {
+	send := t.text
+	if t.cmd == nil && slashCommand.MatchString(send) {
 		// Sent with a space before it: words, not a command.
-		send = " " + text
+		send = " " + send
 	}
-	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(briefs, send), Files: t.files, Images: t.images, Command: cmd, CollaborationMode: t.info.CollaborationMode}); err != nil {
-		w.fail(id, StepSend, err)
-		return err
+	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(t.briefs, send), Files: t.files, Images: t.images, Command: t.cmd, CollaborationMode: t.collaborationMode}); err != nil {
+		// The Agent may have got it: it is not sent again by itself.
+		w.fail(t.id, t.turn, StepSend, err)
+		return &DeliveryError{ID: t.pending.id, Seq: m.Seq, Err: err}
+	}
+	if w.handed(t, native) {
+		if err := native.Interrupt(context.Background()); err != nil {
+			w.log.Warn("stopping a turn just sent", "session", t.id, "error", err.Error())
+		}
 	}
 	return nil
 }
 
-// startFailed ends a turn whose native session did not start: a native
-// session that cannot be resumed waits for the user to choose what to do
-// (Recover).
-func (w *Workbench) startFailed(id string, err error) {
-	w.log.Warn("native session did not start", "session", id, "error", err.Error())
-	if errors.Is(err, agent.ErrNotLoggedIn) && w.loggedOut != nil {
-		// Nothing was sent: the words stay in the composer, for after
-		// signing in, and there is nothing to retry.
-		w.mu.Lock()
-		s, ok := w.sessions[id]
-		var kind agent.Kind
-		if ok {
-			kind = s.info.Agent
-		}
-		w.mu.Unlock()
-		if ok {
-			go w.loggedOut(kind)
-		}
-	}
-	if !errors.Is(err, agent.ErrResumeFailed) {
-		w.fail(id, StepStart, err)
-		return
-	}
-	w.mu.Lock()
-	if s, ok := w.sessions[id]; ok {
-		w.finishRun(id, s)
-		s.resumeFailed, s.readOnly = err, false
-	}
-	w.mu.Unlock()
-	w.notify(Change{SessionID: id})
-}
-
-// connect starts or resumes the session's native session and pumps its
-// events.
+// connect returns the session's native session, starting or resuming it,
+// and pumping its events, if it has none. wanted, when not nil, is asked,
+// with w.mu held, whether it still is before one is started: its error is
+// connect's.
 //
 // Starts do not overlap: one that finds another under way waits for it,
 // and goes on in the native session it started, if it did.
-func (w *Workbench) connect(id string, info model.Session, ws model.Workspace) (agent.Session, error) {
+func (w *Workbench) connect(id string, wanted func() error) (agent.Session, error) {
 	w.mu.Lock()
-	for s := w.sessions[id]; s != nil && s.starting != nil; s = w.sessions[id] {
+	s := w.sessions[id]
+	for s != nil && s.starting != nil {
 		ch := s.starting
 		w.mu.Unlock()
 		<-ch
 		w.mu.Lock()
+		s = w.sessions[id]
 	}
-	s := w.sessions[id]
-	if s != nil && s.native != nil {
+	if s == nil {
+		w.mu.Unlock()
+		return nil, ErrNoSuchSession
+	}
+	if wanted != nil {
+		if err := wanted(); err != nil {
+			w.mu.Unlock()
+			return nil, err
+		}
+	}
+	if s.native != nil {
 		native := s.native
 		w.mu.Unlock()
 		return native, nil
 	}
-	if s != nil {
-		started := make(chan struct{})
-		s.starting = started
-		defer func() {
+	started := make(chan struct{})
+	s.starting = started
+	defer func() {
+		w.mu.Lock()
+		if s.starting == started {
+			s.starting = nil
+		}
+		w.mu.Unlock()
+		close(started)
+	}()
+	for {
+		// w.mu is held: what the session is to run on now.
+		info := s.info
+		info.Rules, info.ReadDirs = slices.Clone(info.Rules), slices.Clone(info.ReadDirs)
+		ws, _ := w.workspace(info.WorkspaceID)
+		w.mu.Unlock()
+		a := w.agent(info.Agent)
+		if a == nil {
+			return nil, fmt.Errorf("%s：%w", info.Agent, ErrUnknownAgent)
+		}
+		w.log.Info("native session starting", "session", id, "resume", info.NativeID(), "model", info.Model, "effort", info.Effort, "mode", info.Mode)
+		mcp := &agent.MCPServer{URL: w.mcp.URL(), Token: w.mcp.Issue(id)}
+		native, err := a.Start(context.Background(), agent.StartOptions{Workspace: ws.Path, Model: info.Model, Effort: info.Effort, ResumeID: info.NativeID(), MCP: mcp,
+			Mode: info.Mode, Rules: info.Rules, ReadDirs: info.ReadDirs})
+		if err != nil {
+			w.mcp.Revoke(id)
+			return nil, err
+		}
+		w.mu.Lock()
+		switch {
+		case w.closing:
+			err = errWorkbenchClosing
+		case w.sessions[id] != s:
+			err = ErrNoSuchSession // deleted meanwhile
+		case w.outdated(s, info, ws, a):
+			// A turn canceled while it started left the session free to
+			// change: start again as it is now.
+			w.mu.Unlock()
+			w.mcp.Revoke(id)
+			native.Close()
 			w.mu.Lock()
-			if s.starting == started {
-				s.starting = nil
+			if w.sessions[id] == s && !w.closing {
+				continue
 			}
 			w.mu.Unlock()
-			close(started)
-		}()
-	}
-	w.mu.Unlock()
-	a := w.agent(info.Agent)
-	if a == nil {
-		return nil, fmt.Errorf("%s：%w", info.Agent, ErrUnknownAgent)
-	}
-	w.log.Info("native session starting", "session", id, "resume", info.NativeID(), "model", info.Model, "effort", info.Effort, "mode", info.Mode)
-	mcp := &agent.MCPServer{URL: w.mcp.URL(), Token: w.mcp.Issue(id)}
-	native, err := a.Start(context.Background(), agent.StartOptions{Workspace: ws.Path, Model: info.Model, Effort: info.Effort, ResumeID: info.NativeID(), MCP: mcp,
-		Mode: info.Mode, Rules: info.Rules, ReadDirs: info.ReadDirs})
-	if err != nil {
-		w.mcp.Revoke(id)
-		return nil, err
-	}
-	w.mu.Lock()
-	if w.closing {
+			return nil, ErrNoSuchSession
+		}
+		if err != nil {
+			w.mu.Unlock()
+			w.mcp.Revoke(id)
+			native.Close()
+			return nil, err
+		}
+		s.native = native
+		s.lastActive = w.now()
+		w.pumps.Add(1)
 		w.mu.Unlock()
-		native.Close()
-		return nil, errWorkbenchClosing
+		w.log.Info("native session started", "session", id)
+		go w.pump(id, native)
+		return native, nil
 	}
-	w.sessions[id].native = native
-	w.sessions[id].lastActive = w.now()
-	w.pumps.Add(1)
-	w.mu.Unlock()
-	w.log.Info("native session started", "session", id)
-	go w.pump(id, native)
-	return native, nil
 }
 
-// fail ends a turn that could not start.
-func (w *Workbench) fail(id string, step Step, err error) {
-	w.log.Warn("turn failed to start", "session", id, "step", string(step), "error", err.Error())
+// outdated reports whether a native session started on info, in ws, by a
+// is not what the session should run on by now, unless it is to start
+// again after the turn anyway. w.mu is held.
+func (w *Workbench) outdated(s *session, info model.Session, ws model.Workspace, a agent.Agent) bool {
+	if s.restart {
+		return false
+	}
+	now := s.info
+	at, _ := w.workspace(now.WorkspaceID)
+	return now.Model != info.Model || now.Effort != info.Effort || now.Mode != info.Mode || at.Path != ws.Path ||
+		len(now.Rules) != len(info.Rules) || len(now.Rules) > 0 && !reflect.DeepEqual(now.Rules, info.Rules) ||
+		w.dirsAtStart(info.Agent) && !slices.Equal(now.ReadDirs, info.ReadDirs) || w.agent(info.Agent) != a
+}
+
+// fail ends a turn that could not start, with why, unless the turn was
+// canceled, or another began since. A message not recorded yet stays in
+// the outbox. A native session that cannot be resumed waits for the user
+// to choose what to do (Recover).
+func (w *Workbench) fail(id, turn string, step Step, err error) {
 	w.mu.Lock()
-	if s, ok := w.sessions[id]; ok {
-		w.finishRun(id, s)
+	s := w.sessions[id]
+	if s == nil || s.turn != turn {
+		w.mu.Unlock()
+		w.log.Info("turn given up before", "session", id, "step", string(step), "error", err.Error())
+		return
+	}
+	if p := s.sending(); p != nil && p.attempt == turn {
+		p.attempt, p.state, p.err = "", PendingFailed, err
+	}
+	w.finishRun(id, s)
+	if step == StepStart && errors.Is(err, agent.ErrResumeFailed) {
+		s.resumeFailed, s.readOnly = err, false
+	} else {
 		s.err = &Failure{step, err}
 	}
+	kind := s.info.Agent
 	w.mu.Unlock()
+	w.log.Warn("turn failed to start", "session", id, "step", string(step), "error", err.Error())
+	if step == StepStart && errors.Is(err, agent.ErrNotLoggedIn) && w.loggedOut != nil {
+		go w.loggedOut(kind)
+	}
 	w.notify(Change{SessionID: id})
 }
 
-// Stop interrupts the session's running turn.
+// Stop interrupts the session's running turn. A message not recorded yet,
+// as while the Agent starts, is canceled at once and stays in the outbox;
+// the start goes on, for whoever needs it next.
 func (w *Workbench) Stop(id string) error {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
@@ -387,6 +435,16 @@ func (w *Workbench) Stop(id string) error {
 		w.mu.Unlock()
 		return ErrNoSuchSession
 	}
+	if p := s.sending(); p != nil {
+		p.attempt, p.state, p.err = "", PendingCanceled, nil
+		s.turn = ""
+		w.finishRun(id, s)
+		w.mu.Unlock()
+		w.log.Info("message canceled before it was sent", "session", id)
+		w.notify(Change{SessionID: id})
+		return nil
+	}
+	s.stopAsked = s.handing
 	native := s.native
 	w.mu.Unlock()
 	if native == nil {
@@ -413,7 +471,11 @@ func (w *Workbench) pump(id string, native agent.Session) {
 	w.commandsGone(id, s)
 	w.mcp.Revoke(id)
 	w.log.Warn("native session ended by itself", "session", id, "running", s.running)
-	changed := w.endTurn(id, s, model.Interrupted)
+	var changed []model.Message
+	if s.sending() == nil {
+		// Else the turn has not reached it, and starts another.
+		changed = w.endTurn(id, s, model.Interrupted)
+	}
 	s.backgroundCommands = nil
 	w.mu.Unlock()
 	for _, m := range changed {

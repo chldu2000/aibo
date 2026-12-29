@@ -412,7 +412,7 @@ func (w *Workbench) prestart(id string) error {
 	info := s.info
 	w.mu.Unlock()
 	w.log.Info("native session started for its commands", "session", id, "agent", string(info.Agent))
-	if _, err := w.connect(id, info, ws); err != nil {
+	if _, err := w.connect(id, nil); err != nil {
 		w.log.Warn("native session did not start", "session", id, "error", err.Error())
 		if errors.Is(err, agent.ErrNotLoggedIn) && w.loggedOut != nil {
 			go w.loggedOut(info.Agent)

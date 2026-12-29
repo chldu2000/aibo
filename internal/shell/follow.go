@@ -41,7 +41,8 @@ func endMark(msgs []model.Message, running bool) [3]int {
 func (s *Shell) jumpToEnd(c *ui.Context, v *sessionView, running bool, right, bottom float32) {
 	t := c.Theme()
 	mark := endMark(v.msgs, running)
-	if v.list.AtEnd() || len(v.msgs) == 0 {
+	mark[0] += len(v.outbox)
+	if v.list.AtEnd() || mark[0] == 0 {
 		v.follow = follow{seen: mark}
 		return
 	}

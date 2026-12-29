@@ -147,8 +147,10 @@ func TestResumeFailureBanner(t *testing.T) {
 		t.Error("read-only still offers to leave it")
 	}
 	click("新开原生会话并引用之前的内容（推荐）")
-	if tt.HasText("原生会话无法续接") {
+	if tt.HasText("会话只读：原生会话无法续接") || tt.HasText("新开原生会话并引用之前的内容（推荐）") {
 		t.Errorf("the banner stayed: %q", tt.Texts())
 	}
+	// The message that did not go stays, and says why.
+	shows("继续", "未发送")
 	shows("上下文已重置：Agent 换了新的原生会话", "本会话 · #1–#2（2 条）", "给 假 Agent 发消息")
 }

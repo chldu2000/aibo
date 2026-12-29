@@ -178,12 +178,13 @@ func (w *Workbench) Drafts(sessionID string) []model.Reference {
 	return out
 }
 
-// drafts returns the session's draft references, oldest first. w.mu is
-// held.
+// drafts returns the session's draft references, oldest first, without
+// those a message of the outbox carries. w.mu is held.
 func (w *Workbench) drafts(sessionID string) []*model.Reference {
+	s := w.sessions[sessionID]
 	var out []*model.Reference
 	for _, r := range w.refs {
-		if r.TargetID == sessionID && r.State == model.Draft {
+		if r.TargetID == sessionID && r.State == model.Draft && (s == nil || !s.holds(r.ID)) {
 			out = append(out, r)
 		}
 	}
@@ -198,6 +199,11 @@ func (w *Workbench) RemoveDraft(refID string) error {
 	w.mu.Lock()
 	r, ok := w.refs[refID]
 	if !ok || r.State != model.Draft {
+		w.mu.Unlock()
+		return ErrNoSuchReference
+	}
+	if s := w.sessions[r.TargetID]; s != nil && s.holds(refID) {
+		// A message of the outbox carries it: it is no longer the composer's.
 		w.mu.Unlock()
 		return ErrNoSuchReference
 	}
@@ -426,14 +432,14 @@ func (rd reader) SearchReference(sessionID string, q mcpserver.SearchReference) 
 }
 
 // readDirs adds to the session's readable workspaces those of the
-// references about to be delivered from other workspaces, reporting
-// whether there were new ones. w.mu is held.
-func (w *Workbench) readDirs(id string, s *session, ws model.Workspace) bool {
+// references given, about to be delivered, from other workspaces,
+// reporting whether there were new ones. w.mu is held.
+func (w *Workbench) readDirs(id string, s *session, ws model.Workspace, given []model.Reference) bool {
 	if a, ok := w.agent(s.info.Agent).(agent.ReadDirSupport); ok && !a.SupportsReadDirs() {
 		return false
 	}
 	added := false
-	for _, r := range w.drafts(id) {
+	for _, r := range given {
 		d := r.SourceWorkspace
 		if d == "" || d == ws.Path || slices.Contains(s.info.ReadDirs, d) {
 			continue

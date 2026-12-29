@@ -144,6 +144,10 @@ type sessionView struct {
 	frame  replyFrame
 	msgs   []model.Message
 	loaded bool
+	// outbox are the messages not recorded, as of this frame, which follow
+	// the rows of msgs in the list.
+	outbox []workbench.PendingMessage
+	rows   int
 	list   ui.ListState
 	draft  string
 	// typed is the draft as the composer last saw it, to notice an "@"
@@ -354,7 +358,10 @@ func (s *Shell) view(id string) *sessionView {
 	if !ok {
 		v = &sessionView{}
 		v.list.Key = func(i int) any {
-			if i >= len(v.msgs) {
+			if k := i - v.rows; k >= 0 && k < len(v.outbox) {
+				return v.outbox[k].ID
+			}
+			if i >= v.rows || i >= len(v.msgs) {
 				return "working" // the line saying the turn runs
 			}
 			return v.msgs[i].Seq
@@ -412,7 +419,8 @@ func (s *Shell) newSession(ws model.Workspace, kind agent.Kind) {
 
 // send sends the session's draft, and says whether it went: the draft is
 // then cleared. It does not wait for the Agent to start, which can take
-// a while: a start that fails gives the words back (unsent).
+// a while: the message shows at once from the session's outbox, and stays
+// there if it does not go (pendingRow).
 func (s *Shell) send(id string, text string) bool {
 	o := workbench.Outgoing{Text: text}
 	v := s.views[id]
@@ -424,7 +432,11 @@ func (s *Shell) send(id string, text string) bool {
 		}
 	}
 	err := s.wb.SendMessageAsync(id, o, func(err error) {
-		if err != nil {
+		// A message says itself why it did not go: on its row, or, once
+		// recorded, in the session's failure banner. What is left is a
+		// command a control carried out.
+		var message *workbench.DeliveryError
+		if err != nil && !errors.As(err, &message) {
 			s.later(func() { s.unsent(id, o, command, err) })
 		}
 	})
@@ -447,8 +459,9 @@ func (s *Shell) send(id string, text string) bool {
 	return true
 }
 
-// unsent gives back a message whose Agent did not start, unless the
-// composer has other words by now, and says what went wrong.
+// unsent gives back a control's command that failed, as compacting when
+// the Agent did not start, unless the composer has other words by now, and
+// says what went wrong.
 func (s *Shell) unsent(id string, o workbench.Outgoing, command *agent.Command, err error) {
 	s.sendFailed(err)
 	v := s.views[id]
