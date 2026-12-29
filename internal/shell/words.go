@@ -27,6 +27,7 @@ var known = []struct {
 	{workbench.ErrNotRepository, locales.GitNotRepo, false},
 	{workbench.ErrGitRead, locales.GitReadFailed, true},
 	{workbench.ErrGitLarge, locales.GitTooLarge, false},
+	{workbench.ErrGitTimeout, locales.GitTimedOut, false},
 	{workbench.ErrPreviewSpecial, locales.FilePreviewSpecial, false},
 	{agent.ErrChildHistory, locales.ChildHistoryUnavailable, false},
 	{workbench.ErrNotDirectory, locales.ErrNotDirectory, false},

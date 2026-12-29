@@ -10,6 +10,18 @@ import (
 	"time"
 )
 
+// eventually waits for cond, polling it as a window's frames would.
+func eventually(t *testing.T, cond func() bool) {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); {
+		if cond() {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("timed out")
+}
+
 func TestVisibleWorkspaceReads(t *testing.T) {
 	hints := make(chan func(), 4)
 	stops := make(chan struct{}, 4)
@@ -31,7 +43,6 @@ func TestVisibleWorkspaceReads(t *testing.T) {
 	key := workspaceReadKey{ws.ID, "test", "same"}
 	var count atomic.Int32
 	gate := make(chan struct{})
-	defer close(gate)
 	load := func(ctx context.Context) (int, error) {
 		n := int(count.Add(1))
 		if n == 1 {
@@ -39,16 +50,7 @@ func TestVisibleWorkspaceReads(t *testing.T) {
 		}
 		return n, nil
 	}
-	until := func(cond func() bool) {
-		t.Helper()
-		for end := time.Now().Add(3 * time.Second); time.Now().Before(end); {
-			if cond() {
-				return
-			}
-			time.Sleep(time.Millisecond)
-		}
-		t.Fatal("timed out")
-	}
+	until := func(cond func() bool) { t.Helper(); eventually(t, cond) }
 	readWorkspace(w, key, load)
 	until(func() bool { return count.Load() == 1 })
 	second := w.ObserveWorkspace(ws.ID)
@@ -61,6 +63,7 @@ func TestVisibleWorkspaceReads(t *testing.T) {
 		t.Fatal("duplicated watcher or read")
 	}
 	hint()
+	close(gate)
 	until(func() bool { return readWorkspace(w, key, load).Value == 2 })
 	first()
 	if len(stops) != 0 {

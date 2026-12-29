@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -18,6 +20,15 @@ var (
 	ErrNotRepository = errors.New("not a git work tree")
 	ErrGitRead       = errors.New("could not read repository")
 	ErrGitLarge      = errors.New("git output exceeds preview limit")
+	ErrGitTimeout    = errors.New("git took too long")
+)
+
+// gitTimeout is how long a git command may take: no other read of the same
+// starts until it ends. A child of git may keep its pipes open for
+// gitPipeDelay more.
+const (
+	gitTimeout   = 20 * time.Second
+	gitPipeDelay = time.Second
 )
 
 type GitGroup uint8
@@ -61,22 +72,28 @@ func (b *gitBuffer) Write(p []byte) (int, error) {
 type gitWriter struct{ io.Writer }
 
 func readGit(ctx context.Context, dir string, limit int, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
 	base := []string{"--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-C", dir}
 	cmd := exec.CommandContext(ctx, "git", append(base, args...)...)
 	proc.Hide(cmd)
+	cmd.WaitDelay = gitPipeDelay
 	cmd.Env = append(cmd.Environ(), "LC_ALL=C", "GIT_TERMINAL_PROMPT=0")
 	out, diag := gitBuffer{limit: limit}, gitBuffer{limit: 8192}
 	cmd.Stdout, cmd.Stderr = gitWriter{&out}, gitWriter{&diag}
 	if err := cmd.Run(); err != nil {
+		_, gone := os.Stat(dir)
 		switch {
+		case errors.Is(ctx.Err(), context.DeadlineExceeded):
+			return "", ErrGitTimeout
 		case ctx.Err() != nil:
 			return "", ctx.Err()
 		case errors.Is(err, exec.ErrNotFound):
 			return "", ErrGitMissing
 		case strings.Contains(diag.String(), "not a git repository"):
 			return "", ErrNotRepository
+		case errors.Is(gone, fs.ErrNotExist):
+			return "", gone
 		default:
 			return "", fmt.Errorf("%w: %s", ErrGitRead, strings.TrimSpace(diag.String()))
 		}

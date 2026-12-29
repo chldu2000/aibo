@@ -124,6 +124,16 @@ func (msgs Messages) WorkspaceRefresh() string {
 	return Catalog.Format(msgs.locale, "workspaceRefresh", nil)
 }
 
+// WorkspaceRefreshing says "Refreshing…"
+// in the language the app shows.
+func WorkspaceRefreshing() string { return In(i18n.Locale()).WorkspaceRefreshing() }
+
+// WorkspaceRefreshing says "Refreshing…"
+// in the language of msgs.
+func (msgs Messages) WorkspaceRefreshing() string {
+	return Catalog.Format(msgs.locale, "workspaceRefreshing", nil)
+}
+
 // GitGone says "This change is no longer listed"
 // in the language the app shows.
 func GitGone() string { return In(i18n.Locale()).GitGone() }
@@ -284,6 +294,16 @@ func (msgs Messages) GitTooLarge() string {
 	return Catalog.Format(msgs.locale, "gitTooLarge", nil)
 }
 
+// GitTimedOut says "Git took too long to answer"
+// in the language the app shows.
+func GitTimedOut() string { return In(i18n.Locale()).GitTimedOut() }
+
+// GitTimedOut says "Git took too long to answer"
+// in the language of msgs.
+func (msgs Messages) GitTimedOut() string {
+	return Catalog.Format(msgs.locale, "gitTimedOut", nil)
+}
+
 // WorkspaceFiles says "Workspace files"
 // in the language the app shows.
 func WorkspaceFiles() string { return In(i18n.Locale()).WorkspaceFiles() }
@@ -324,6 +344,16 @@ func WorkspaceLoading() string { return In(i18n.Locale()).WorkspaceLoading() }
 // in the language of msgs.
 func (msgs Messages) WorkspaceLoading() string {
 	return Catalog.Format(msgs.locale, "workspaceLoading", nil)
+}
+
+// WorkspaceStale says "This may be out of date"
+// in the language the app shows.
+func WorkspaceStale() string { return In(i18n.Locale()).WorkspaceStale() }
+
+// WorkspaceStale says "This may be out of date"
+// in the language of msgs.
+func (msgs Messages) WorkspaceStale() string {
+	return Catalog.Format(msgs.locale, "workspaceStale", nil)
 }
 
 // FilePreviewLimited says "Preview limited to 512 KiB"

@@ -2,7 +2,9 @@ package workbench
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 )
@@ -28,6 +30,9 @@ func (w *Workbench) ReadChangeDiff(ctx context.Context, id string, ch GitChange)
 	}
 	if ch.Group == GitUntracked {
 		preview, err := w.PreviewFile(ctx, id, ch.Path)
+		if errors.Is(err, fs.ErrNotExist) {
+			return ChangeDiff{Missing: true}, nil // deleted since the status
+		}
 		return ChangeDiff{Untracked: true, AddedText: preview.Text, Truncated: preview.Truncated}, err
 	}
 	ws, ok := w.Workspace(id)
@@ -46,7 +51,10 @@ func (w *Workbench) ReadChangeDiff(ctx context.Context, id string, ch GitChange)
 	return ChangeDiff{Patch: patch}, err
 }
 
+func diffKey(id string, ch GitChange) workspaceReadKey {
+	return workspaceReadKey{id, "diff", strings.Join([]string{fmt.Sprint(ch.Group), ch.Code, ch.Path, ch.Original}, "\x00")}
+}
+
 func (w *Workbench) Diff(id string, ch GitChange) Snapshot[ChangeDiff] {
-	key := workspaceReadKey{id, "diff", strings.Join([]string{fmt.Sprint(ch.Group), ch.Code, ch.Path, ch.Original}, "\x00")}
-	return readWorkspace(w, key, func(ctx context.Context) (ChangeDiff, error) { return w.ReadChangeDiff(ctx, id, ch) })
+	return readWorkspace(w, diffKey(id, ch), func(ctx context.Context) (ChangeDiff, error) { return w.ReadChangeDiff(ctx, id, ch) })
 }

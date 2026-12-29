@@ -95,13 +95,18 @@ func (w *Workbench) BrowseDirectory(ctx context.Context, id, rel string) (Direct
 	}
 	ignored := map[string]bool{}
 	if candidates.Len() > 0 {
-		cmd := exec.CommandContext(ctx, "git", "-C", root.Name(), "check-ignore", "--stdin", "-z")
+		gitCtx, cancel := context.WithTimeout(ctx, gitTimeout)
+		defer cancel()
+		cmd := exec.CommandContext(gitCtx, "git", "-C", root.Name(), "check-ignore", "--stdin", "-z")
 		proc.Hide(cmd)
+		cmd.WaitDelay = gitPipeDelay
 		cmd.Stdin = &candidates
 		if out, err := cmd.Output(); err == nil {
 			for _, item := range bytes.Split(out, []byte{0}) {
 				ignored[string(item)] = true
 			}
+		} else if errors.Is(gitCtx.Err(), context.DeadlineExceeded) {
+			return DirectoryListing{}, ErrGitTimeout
 		}
 	}
 	if err := ctx.Err(); err != nil {

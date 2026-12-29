@@ -98,6 +98,7 @@ func (w *Workbench) RemoveWorkspace(id string) error {
 			s.info.Archived, s.info.Pinned, s.info.PinPosition = true, false, 0
 		}
 	}
+	w.browse.clear(id)
 	w.mu.Unlock()
 	w.notify(Change{})
 	return nil
@@ -141,6 +142,12 @@ func (w *Workbench) Relocate(id, path string) error {
 		return err
 	}
 	w.workspaces[i] = ws
+	// What was read, and what is watched, is the folder it was at.
+	w.browse.clear(id)
+	if watch := w.watches[id]; watch != nil {
+		watch.stop()
+		w.startWatch(id, abs, watch)
+	}
 	var stop []agent.Session
 	for sid, s := range w.sessions {
 		if s.info.WorkspaceID == id && s.native != nil && !s.running {

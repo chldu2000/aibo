@@ -19,7 +19,7 @@ func (s *Shell) shownPath(x model.Session) (rel string, gone bool) {
 	switch {
 	case s.detail.page == "files" && p.file != "":
 		r := s.wb.FilePreview(x.WorkspaceID, p.file)
-		return p.file, ws.Missing || !r.Pending && r.Err != nil
+		return p.file, ws.Missing || !r.Ready && r.Err != nil
 	case s.detail.page == "git" && p.change != nil:
 		return p.change.Path, ws.Missing || strings.Contains(p.change.Code, "D")
 	}

@@ -166,13 +166,21 @@ func (s *Shell) changeDiff(c *ui.Context, id string, ch workbench.GitChange, p *
 		ui.Text(c, locales.FilePreviewLimited())
 	}
 	if p.diffView == nil || p.diffFor != ch || p.diffValue != d {
-		view := &editor.DiffState{Layout: editor.DiffUnified}
+		// The same change, changed further: the scroll stays.
+		view := p.diffView
+		if view == nil || p.diffFor != ch {
+			view = &editor.DiffState{Layout: editor.DiffUnified}
+		}
 		if d.Untracked {
 			if d.AddedText == "" {
 				ui.Text(c, locales.GitEmptyAdded())
 				return
 			}
-			view.New = editor.NewBuffer(d.AddedText)
+			if view.New == nil {
+				view.New = editor.NewBuffer(d.AddedText)
+			} else {
+				view.New.Reset(d.AddedText)
+			}
 		} else {
 			files, err := editor.ParsePatch(d.Patch)
 			if err != nil || len(files) != 1 {
@@ -192,7 +200,9 @@ func (s *Shell) changeDiff(c *ui.Context, id string, ch workbench.GitChange, p *
 				}
 				return
 			}
+			y := view.ScrollY()
 			view.SetPatch(file)
+			view.SetScrollY(y)
 		}
 		p.diffView, p.diffFor, p.diffValue = view, ch, d
 	}

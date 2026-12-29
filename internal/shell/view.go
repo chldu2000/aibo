@@ -82,11 +82,12 @@ func (s *Shell) pane(c *ui.Context) {
 	}
 	watched := ""
 	// The panel open, its workspace is watched: its pages and the Git
-	// tab's count read it.
-	if ok && s.detail.open && !s.settings.open {
+	// tab's count read it, behind the settings too.
+	if ok && s.detail.open {
 		watched = x.WorkspaceID
 	}
 	s.watchPanel(watched)
+	s.showContent(watched)
 	if s.pull.open && (s.pull.in != s.current || !ok || s.settings.open) {
 		s.pull = pull{}
 	}

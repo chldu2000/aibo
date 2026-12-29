@@ -28,6 +28,9 @@ type detailsUI struct {
 	workspaces map[string]*workspacePanel
 	watched    string
 	release    func()
+	// refresh is the refresh the button asked for, until what the page shows
+	// was read since; 0 for none.
+	refresh uint64
 	// confirming is a dangerous mode waiting for a second click.
 	confirming string
 	// list narrows an activity page's list.
@@ -124,13 +127,18 @@ var inspectorTabs = []struct {
 // a file, a change, a call or a child's history.
 func (s *Shell) inspector(c *ui.Context, panel ui.Element, x model.Session) {
 	t := c.Theme()
+	var stale error
 	panel.Radius(16).Clip().Material(glass.Glass{}).Padding(12).Gap(10).Children(func() {
 		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 			s.inspectorTabBar(c, x, panel.Bounds().W)
 			ui.Spacer(c)
-			if s.detail.page == "files" || s.detail.page == "git" {
-				if iconButton(c, "arrow.clockwise", locales.WorkspaceRefresh()).Clicked() {
-					s.wb.RefreshWorkspace(x.WorkspaceID)
+			if workspacePage(s.detail.page) {
+				var refreshed uint64
+				if refreshed, stale = s.shownReads(x.WorkspaceID); refreshed >= s.detail.refresh {
+					s.detail.refresh = 0
+				}
+				if refreshButton(c, s.detail.refresh != 0).Clicked() {
+					s.detail.refresh = s.wb.RefreshWorkspace(x.WorkspaceID)
 				}
 			}
 			if iconButton(c, "xmark", locales.DetailsClose()).Clicked() {
@@ -151,6 +159,13 @@ func (s *Shell) inspector(c *ui.Context, panel ui.Element, x model.Session) {
 				if rel, gone := s.shownPath(x); rel != "" {
 					s.pathActions(c, x, rel, gone)
 				}
+			})
+		}
+		// Above what scrolls, so that it shows wherever that is.
+		if stale != nil {
+			ui.Row(c).Key("stale").Gap(6).Padding(0, 4).AlignItems(ui.Center).Children(func() {
+				icon(c, "exclamationmark.circle").Size(13).Color(t.Warning)
+				ui.Text(c, withDetail(locales.WorkspaceStale(), s.say(stale))).FontSize(11).TextColor(t.TextMuted).Grow(1).Shrink(1).MinWidth(0)
 			})
 		}
 		// A file or a diff fills the panel and scrolls in its own view; a
@@ -478,7 +493,7 @@ func (s *Shell) tabCounts(x model.Session) map[string]int {
 	terminals, subagents := running(s.view(x.ID).msgs)
 	counts := map[string]int{string(workbench.Commands): terminals, string(workbench.Delegations): subagents}
 	if s.detail.watched == x.WorkspaceID {
-		if r := s.wb.GitStatus(x.WorkspaceID); !r.Pending && r.Err == nil {
+		if r := s.wb.GitStatus(x.WorkspaceID); r.Ready {
 			counts["git"] = len(r.Value.Changes)
 		}
 	}

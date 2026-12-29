@@ -196,7 +196,7 @@ type Workbench struct {
 	modelLists     map[agent.Kind]*modelListEntry
 	commandLists   map[commandKey]*commandListEntry
 	listVersions   map[agent.Kind]int
-	browseReads    map[workspaceReadKey]*workspaceRead
+	browse         workspaceReads
 	watches        map[string]*workspaceWatch
 	watchWorkspace func(context.Context, string, func()) error
 	workspaces     []model.Workspace
@@ -366,13 +366,13 @@ func (w *Workbench) Close() error {
 	w.closing = true
 	close(w.done)
 	for _, watch := range w.watches {
-		watch.cancel()
+		watch.stop()
 	}
 	for _, entry := range w.modelLists {
 		entry.cancel()
 	}
-	for _, entry := range w.browseReads {
-		entry.cancel()
+	for key := range w.browse.byKey {
+		w.browse.drop(key)
 	}
 	var natives []agent.Session
 	for _, s := range w.sessions {

@@ -251,6 +251,7 @@ func (s *Shell) Close() {
 	}
 	s.closeChildHistory()
 	s.watchPanel("")
+	s.showContent("")
 	s.wb.Viewing(s.viewer, "")
 	s.unsubscribe()
 	s.wb.SelectSession(s.viewer, "")
