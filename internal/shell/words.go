@@ -68,6 +68,12 @@ var known = []struct {
 	{workbench.ErrSteerInput, locales.ErrSteerInput, false},
 	{agent.ErrNoTurnToSteer, locales.ErrNoTurnToSteer, false},
 	{agent.ErrInputDropped, locales.ErrInputDropped, false},
+	// Before ErrResumeFailed, which a fork that cannot start wraps.
+	{workbench.ErrCannotFork, locales.ErrCannotFork, false},
+	{workbench.ErrNoForkPoint, locales.ErrNoForkPoint, false},
+	{workbench.ErrForkCompacted, locales.ErrForkCompacted, false},
+	{workbench.ErrCannotSide, locales.ErrCannotSide, false},
+	{workbench.ErrReadOnlySession, locales.ErrReadOnlySession, false},
 	{workbench.ErrBadSettings, locales.ErrBadSettings, false},
 	{workbench.ErrNotReadable, locales.ErrNotReadable, false},
 	{workbench.ErrNotImage, locales.ErrNotImage, false},

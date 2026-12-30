@@ -98,6 +98,9 @@ func (s *session) SetMode(_ context.Context, mode string) error {
 	if _, ok := presetOf(mode); !ok {
 		return fmt.Errorf("no such mode: %s", mode)
 	}
+	if s.readOnly {
+		return errReadOnly
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.mode, s.current.mode = mode, mode

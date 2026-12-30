@@ -151,6 +151,9 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
 		return nil, ErrNeedsRecovery
+	case s.info.ReadOnly && (o.Command != "" || slashCommand.MatchString(o.Text)):
+		w.mu.Unlock()
+		return nil, ErrReadOnlySession
 	}
 	p := &pendingSend{o: composed}
 	switch {
@@ -378,10 +381,13 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 		if a == nil {
 			return nil, fmt.Errorf("%s：%w", info.Agent, ErrUnknownAgent)
 		}
-		w.log.Info("native session starting", "session", id, "resume", info.NativeID(), "model", info.Model, "effort", info.Effort, "mode", info.Mode)
+		if err := startable(info, a); err != nil {
+			return nil, err
+		}
+		w.log.Info("native session starting", "session", id, "resume", info.NativeID(), "fork", info.ForkPoint() != nil, "read_only", info.ReadOnly, "model", info.Model, "effort", info.Effort, "mode", info.Mode)
 		mcp := &agent.MCPServer{URL: w.mcp.URL(), Token: w.mcp.Issue(id)}
 		native, err := a.Start(context.Background(), agent.StartOptions{Workspace: ws.Path, Model: info.Model, Effort: info.Effort, ResumeID: info.NativeID(), MCP: mcp,
-			Mode: info.Mode, Rules: info.Rules, ReadDirs: info.ReadDirs})
+			Mode: info.Mode, Rules: info.Rules, ReadDirs: info.ReadDirs, Fork: info.ForkPoint(), ReadOnly: info.ReadOnly})
 		if err != nil {
 			w.mcp.Revoke(id)
 			return nil, err
@@ -430,7 +436,7 @@ func (w *Workbench) outdated(s *session, info model.Session, ws model.Workspace,
 	}
 	now := s.info
 	at, _ := w.workspace(now.WorkspaceID)
-	return now.Model != info.Model || now.Effort != info.Effort || now.Mode != info.Mode || at.Path != ws.Path ||
+	return now.Model != info.Model || now.Effort != info.Effort || now.Mode != info.Mode || now.ReadOnly != info.ReadOnly || at.Path != ws.Path ||
 		len(now.Rules) != len(info.Rules) || len(now.Rules) > 0 && !reflect.DeepEqual(now.Rules, info.Rules) ||
 		w.dirsAtStart(info.Agent) && !slices.Equal(now.ReadDirs, info.ReadDirs) || w.agent(info.Agent) != a
 }
@@ -465,7 +471,7 @@ func (w *Workbench) fail(id, turn string, step Step, err error) {
 		}
 		changed = w.delivery(id, s, s.sentSeq, state, "")
 	}
-	if m := w.endRecord(id, s, reason, ""); m != nil {
+	if m := w.endRecord(id, s, agent.TurnEnded{Reason: reason}); m != nil {
 		changed = m
 	}
 	w.finishRun(id, s)

@@ -92,10 +92,16 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	case agent.CollaborationModeReported:
 		w.collaborationModeReported(id, s, e)
 	case agent.CommandsChanged:
+		if s.info.ReadOnly {
+			break // it runs without them, which says nothing of the others
+		}
 		w.log.Info("agent commands told", "session", id, "commands", len(e.Commands))
 		w.commandsTold(s, e.Commands)
 		defer w.notify(Change{})
 	case agent.ModeReported:
+		if s.info.ReadOnly {
+			break // how the adapter holds it to reading, no mode of its own
+		}
 		s.reportedMode = e.ID
 		// The Agent changed its mode itself, as Claude Code leaving plan
 		// mode: the session follows, and starts again in it.
@@ -340,6 +346,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			touch(i, true)
 		}
 	case agent.ApprovalRequested:
+		if s.info.ReadOnly {
+			go w.refuseRequest(id, from, e)
+			break
+		}
 		w.attention(id, s)
 		a := &model.Approval{ID: e.ID, Action: e.Action, Tool: e.Tool, WriteRoot: e.WriteRoot, Command: e.Command, Cwd: e.Cwd, Reason: e.Reason, Diff: e.Diff, Plan: e.Plan,
 			Paths: e.Paths, Input: e.Input, Options: e.Options, Questions: e.Questions, Outside: w.outside(s, e.Paths)}
@@ -534,7 +544,7 @@ func (w *Workbench) endTurn(id string, s *session, end agent.TurnEnded) []model.
 		w.saveMessage(id, s, *m)
 		changed = append(changed, m.Clone())
 	}
-	if m := w.endRecord(id, s, end.Reason, end.Native); m != nil {
+	if m := w.endRecord(id, s, end); m != nil {
 		changed = append(changed, *m)
 	}
 	sort.Slice(changed, func(i, j int) bool { return changed[i].Seq < changed[j].Seq })

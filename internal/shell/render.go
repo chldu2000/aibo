@@ -189,7 +189,7 @@ func (s *Shell) tool(c *ui.Context, v *sessionView, key, id string, m model.Mess
 			}
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, label).FontSize(11).TextColor(t.TextMuted)
-				if kind := workbench.ActivityOf(m.Tool.Name); kind != "" {
+				if kind := workbench.ActivityOf(m.Tool.Name); kind != "" && !v.aside {
 					ui.Spacer(c)
 					if iconButton(c, "sidebar.trailing", locales.OpenInDetails(id)).Clicked() {
 						s.openActivity(s.current, kind, id)

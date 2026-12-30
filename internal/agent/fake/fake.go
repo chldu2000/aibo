@@ -64,7 +64,28 @@ type Agent struct {
 	// steers are the inputs steered; steer answers them (SteerWith).
 	steers []agent.Turn
 	steer  Steer
+	// branches makes it fork and keep sessions read-only (Branch); ended
+	// numbers the turns' boundaries.
+	branches bool
+	ended    int
 }
+
+// Branch sets whether the fake forks its sessions at turns (agent.Forker)
+// and keeps sessions read-only (agent.ReadOnlyEnforcer). Its turns that
+// complete then tell their boundaries: "end-1", "end-2"...
+func (a *Agent) Branch(can bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.branches = can
+}
+
+func (a *Agent) ForksAtTurns() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.branches
+}
+
+func (a *Agent) EnforcesReadOnly() bool { return a.ForksAtTurns() }
 
 // Steer answers an input steered: its error is Session.Steer's, and emit
 // writes events of the session, also once Steer returned.
@@ -332,7 +353,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 		a.mu.Unlock()
 		return nil, err
 	}
-	if opts.ResumeID != "" && a.resumeFails != "" {
+	if (opts.ResumeID != "" || opts.Fork != nil) && a.resumeFails != "" {
 		why := a.resumeFails
 		a.mu.Unlock()
 		return nil, fmt.Errorf("%w: %s", agent.ErrResumeFailed, why)
@@ -433,6 +454,10 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 		s.mu.Unlock()
 		s.agent.mu.Lock()
 		end := s.agent.ending
+		if s.agent.branches && end.Boundary == "" {
+			s.agent.ended++
+			end.Boundary = fmt.Sprintf("end-%d", s.agent.ended)
+		}
 		s.agent.mu.Unlock()
 		if ctx.Err() != nil {
 			end = agent.TurnEnded{Interrupted: true, Reason: agent.EndCanceled}

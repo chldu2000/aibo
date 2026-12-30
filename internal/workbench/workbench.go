@@ -377,6 +377,10 @@ func Open(o Options) (*Workbench, error) {
 	for i := range refs {
 		w.refs[refs[i].ID] = &refs[i]
 	}
+	if err := w.dropSides(); err != nil {
+		st.Close()
+		return nil, err
+	}
 	if err := w.openQueues(); err != nil {
 		st.Close()
 		return nil, err
@@ -622,12 +626,15 @@ func (w *Workbench) NewSession(workspaceID string, kind agent.Kind, modelName st
 }
 
 // Sessions returns pins in sidebar order within each workspace, followed
-// by unpinned sessions in most recent activity order.
+// by unpinned sessions in most recent activity order. Side conversations
+// not saved are not among them (Sides).
 func (w *Workbench) Sessions() []model.Session {
 	w.mu.Lock()
 	out := make([]model.Session, 0, len(w.sessions))
 	for _, s := range w.sessions {
-		out = append(out, s.info)
+		if !s.info.Temporary {
+			out = append(out, s.info)
+		}
 	}
 	w.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool {

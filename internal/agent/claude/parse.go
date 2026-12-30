@@ -58,6 +58,9 @@ type parser struct {
 	waiting []written
 	ended   bool
 	cancels map[string]string
+	// boundary is the UUID of the main conversation's last message in the
+	// turn, while that is the model's: where a fork after the turn ends.
+	boundary string
 }
 
 // interruptedNote is the user message Claude Code adds when a turn is
@@ -359,6 +362,10 @@ func (p *parser) assistant(e envelope, raw []byte) []agent.Event {
 		if m.Model != "" && m.Model != "<synthetic>" {
 			p.model = m.Model
 		}
+		p.boundary = e.UUID
+		if local || m.Model == "<synthetic>" {
+			p.boundary = "" // Claude Code's own words, not the model's
+		}
 		if used := m.Usage.Input + m.Usage.CacheCreation + m.Usage.CacheRead; used > 0 {
 			out = append(out, agent.ContextUsage{Used: used})
 		}
@@ -441,6 +448,9 @@ func (p *parser) user(e envelope, raw []byte) []agent.Event {
 	var out []agent.Event
 	var results []block
 	for _, b := range blocks(m.Content) {
+		if b.Type == "tool_result" && e.ParentToolUseID == "" {
+			p.boundary = "" // the turn goes on: the model answers it
+		}
 		if b.Type == "tool_result" && !p.plans[b.ToolUseID] {
 			results = append(results, b)
 		}
@@ -480,7 +490,7 @@ func (p *parser) result(e envelope) []agent.Event {
 	interrupted := p.interrupting || strings.HasPrefix(e.TerminalReason, "aborted")
 	var out []agent.Event
 	if p.loggedOut {
-		p.loggedOut = false
+		p.loggedOut, p.boundary = false, ""
 		// NotLoggedIn said so: the session shows how to sign in.
 		return []agent.Event{agent.TurnEnded{Reason: agent.EndFailed, Native: nativeEnd(e)}}
 	}
@@ -497,13 +507,13 @@ func (p *parser) result(e envelope) []agent.Event {
 		}
 		out = append(out, agent.Failed{Message: msg})
 	}
-	end := agent.TurnEnded{Interrupted: true, Reason: agent.EndCanceled, Native: nativeEnd(e)}
+	end := agent.TurnEnded{Interrupted: true, Reason: agent.EndCanceled, Native: nativeEnd(e), Boundary: p.boundary}
 	if !interrupted {
 		end.Interrupted = false
 		end.Reason, end.Native = endReason(e)
 	}
 	out = append(out, end)
-	p.interrupting = false
+	p.interrupting, p.boundary = false, ""
 	p.child = 0
 	clear(p.started)
 	clear(p.thought)

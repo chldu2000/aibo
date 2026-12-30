@@ -29,6 +29,9 @@ func (s *Shell) emptySession(c *ui.Context, x model.Session, v *sessionView) {
 		ui.Text(c, s.agentName(x.Agent)).Bold().FontSize(16).TextColor(t.Text)
 		ui.Text(c, s.workspaceOf(x).Path).FontSize(12).TextColor(t.TextMuted).MaxLines(1).TruncateMiddle().MinWidth(0)
 		ui.Text(c, in.name+" · "+s.modeOf(x).Name).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
+		if x.Origin != nil {
+			ui.Text(c, s.originWords(x)).FontSize(12).TextColor(t.TextMuted)
+		}
 		ui.Text(c, locales.StartConversation()).TextColor(t.TextMuted).Padding(8, 0, 4)
 		ui.Row(c).Gap(6).Wrap().Justify(ui.Center).Children(func() {
 			if opener(c, locales.StarterMention(), locales.StarterMention(), "").Clicked() {

@@ -83,7 +83,7 @@ func (s *Shell) toggleDetails(id string) {
 }
 
 // detailsKeys are the panel's shortcuts that work whether it shows or
-// not: ⌥⌘I opens or closes it, and ⌘1 to ⌘5 open it on a page.
+// not: ⌥⌘I opens or closes it, and ⌘1 to ⌘6 open it on a page.
 func (s *Shell) detailsKeys(c *ui.Context, id string) {
 	if s.settings.open {
 		return
@@ -118,6 +118,7 @@ var inspectorTabs = []struct {
 	{"", "info.circle", locales.DetailsOverview},
 	{string(workbench.Commands), "terminal", locales.CommandHistory},
 	{string(workbench.Delegations), "person.2", locales.DelegationHistory},
+	{sidePage, "questionmark.bubble", locales.SideConversations},
 	{"files", "folder", locales.WorkspaceFiles},
 	{"git", "arrow.triangle.branch", locales.GitStatus},
 }
@@ -169,17 +170,20 @@ func (s *Shell) inspector(c *ui.Context, panel ui.Element, x model.Session) {
 			})
 		}
 		// A file or a diff fills the panel and scrolls in its own view; a
-		// call scrolls above its output, which fills the rest.
+		// call scrolls above its output, which fills the rest; a side
+		// conversation, above its composer.
 		p := s.workspacePanel(x.WorkspaceID)
 		body := ui.Scroll(c)
 		_, call := s.selectedActivity(x)
-		if s.detail.page == "files" && p.file != "" || s.detail.page == "git" && p.change != nil || call {
+		if s.detail.page == sidePage || s.detail.page == "files" && p.file != "" || s.detail.page == "git" && p.change != nil || call {
 			body = ui.Column(c).Gap(8)
 		}
 		body.Key(string(s.detail.page) + "/" + s.detail.selected).Grow(1).MinHeight(0).Children(func() {
 			switch s.detail.page {
 			case "":
 				s.details(c, x)
+			case sidePage:
+				s.sides(c, x)
 			case "files":
 				s.filePage(c, x)
 			case "git":
@@ -295,7 +299,7 @@ func raised(c *ui.Context) ui.Color {
 // inspectorCrumb names what the page opened in itself, if anything.
 func (s *Shell) inspectorCrumb(x model.Session) string {
 	switch s.detail.page {
-	case "":
+	case "", sidePage:
 		return ""
 	case "files":
 		return s.workspacePanel(x.WorkspaceID).file
@@ -362,6 +366,9 @@ func (s *Shell) details(c *ui.Context, x model.Session) {
 					note(locales.FolderMissing(), t.Warning)
 				}
 			})
+			if x.Origin != nil {
+				kv(locales.DetailOrigin(), func() { s.detailsOrigin(c, x) })
+			}
 			kv(locales.DetailMode(), func() { s.detailsMode(c, x) })
 			kv(locales.DetailRules(), func() {
 				if len(x.Rules) == 0 {
@@ -487,11 +494,11 @@ const tabNamesWidth = 360
 func workspacePage(page string) bool { return page == "files" || page == "git" }
 
 // tabCounts are the counts on the tabs, by page: the terminals and the
-// subagents running, and the Git changes once the workspace is watched,
+// subagents running, the side conversations open, and the Git changes once the workspace is watched,
 // as while the panel is open.
 func (s *Shell) tabCounts(x model.Session) map[string]int {
 	terminals, subagents := running(s.view(x.ID).msgs)
-	counts := map[string]int{string(workbench.Commands): terminals, string(workbench.Delegations): subagents}
+	counts := map[string]int{string(workbench.Commands): terminals, string(workbench.Delegations): subagents, sidePage: len(s.wb.Sides(x.ID))}
 	if s.detail.watched == x.WorkspaceID {
 		if r := s.wb.GitStatus(x.WorkspaceID); r.Ready {
 			counts["git"] = len(r.Value.Changes)

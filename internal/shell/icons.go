@@ -21,6 +21,7 @@ var iconFallbacks = map[string]*ui.SVG{
 	"exclamationmark.circle":             glyph(`<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3.5v.5"/>`),
 	"number":                             glyph(`<path d="M5 9h15M4 15h15M10 4 8 20m8-16-2 16"/>`),
 	"questionmark.circle":                glyph(`<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4m0 3v.2"/>`),
+	"questionmark.bubble":                glyph(`<path d="M4 4h16v13h-9l-4 4v-4H4Z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.9c-.5.2-.8.6-.8 1.1m0 2.4v.1"/>`),
 	"xmark.circle":                       glyph(`<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>`),
 	"archivebox":                         glyph(`<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9m-9 4h4"/>`),
 	"magnifyingglass":                    glyph(`<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>`),

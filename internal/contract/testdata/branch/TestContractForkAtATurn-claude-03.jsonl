@@ -1,0 +1,15 @@
+{"launch":{"agent":"claude","args":["-p","--input-format","\u003carg\u003e","--output-format","\u003carg\u003e","--verbose","--include-partial-messages","--forward-subagent-text","--replay-user-messages","--permission-prompt-tool","\u003carg\u003e","--model","\u003carg\u003e","--resume","id-63fc075d36a7","--resume-session-at","id-58da53338752","--fork-session","--permission-mode","\u003carg\u003e","--allow-dangerously-skip-permissions","--mcp-config","\u003carg\u003e","--strict-mcp-config","--allowedTools","\u003carg\u003e"]}}
+{"sent":{"request":{"subtype":"initialize"},"request_id":"id-f0105d69d065","type":"control_request"}}
+{"got":{"response":{"request_id":"id-f0105d69d065","subtype":"success"},"type":"control_response"}}
+{"sent":{"request":{"subtype":"get_settings"},"request_id":"id-c651e76f43b9","type":"control_request"}}
+{"got":{"response":{"request_id":"id-c651e76f43b9","subtype":"success"},"type":"control_response"}}
+{"sent":{"message":{"content":"\u003ctext HERON NONE\u003e","role":"user"},"type":"user","uuid":"id-4fe9cf920795"}}
+{"got":{"session_id":"id-df692f048e5c","type":"command_lifecycle","uuid":"id-00220230d4dd"}}
+{"got":{"session_id":"id-df692f048e5c","type":"command_lifecycle","uuid":"id-e9e3de4d435d"}}
+{"got":{"session_id":"id-df692f048e5c","subtype":"init","type":"system","uuid":"id-7260d733eb93"}}
+{"got":{"session_id":"id-df692f048e5c","status":"requesting","subtype":"status","type":"system","uuid":"id-a1632d39ecf7"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext HERON NONE\u003e","role":"user"},"session_id":"id-df692f048e5c","type":"user","uuid":"id-4fe9cf920795"}}
+{"got":{"message":{"content":[{"text":"\u003ctext PELICAN HERON\u003e","type":"text"}],"id":"id-2b76cb367ce2","role":"assistant","type":"message"},"request_id":"id-3715f7c88fda","session_id":"id-df692f048e5c","type":"assistant","uuid":"id-e131e885822f"}}
+{"got":{"session_id":"id-df692f048e5c","type":"rate_limit_event","uuid":"id-00209d36729f"}}
+{"got":{"is_error":false,"session_id":"id-df692f048e5c","stop_reason":"end_turn","subtype":"success","terminal_reason":"completed","type":"result","uuid":"id-86dddea5016b"}}
+{"got":{"session_id":"id-df692f048e5c","type":"command_lifecycle","uuid":"id-57027380d2e7"}}

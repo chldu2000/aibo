@@ -39,9 +39,13 @@ func (s *Shell) messageActions(c *ui.Context, x model.Session, v *sessionView, m
 				s.notice = s.failed(locales.ReferenceFailed, err)
 			}
 		}
+		if m.State.Ended() && len(v.msgs) > 0 && iconButton(c, "questionmark.bubble", locales.AskAsideTo(seq)).Clicked() {
+			s.openAside(x.ID, v.msgs[0].Seq, m.Seq)
+		}
 		if m.Kind == model.UserMessage && iconButton(c, "arrow.uturn.backward", locales.PutBackMessage(seq)).Clicked() {
 			putBack(v, m)
 		}
+		s.branchActions(c, x, v, m)
 	})
 }
 

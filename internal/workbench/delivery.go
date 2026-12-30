@@ -145,18 +145,21 @@ func (w *Workbench) confirmed(id string, s *session, e agent.Delivered) *model.M
 // endRecord records how the running turn ended, and what that tells of
 // its message, which it returns if changed. Without a turn recorded, as
 // once it ended, it does nothing. w.mu is held.
-func (w *Workbench) endRecord(id string, s *session, reason agent.EndReason, native string) *model.Message {
+func (w *Workbench) endRecord(id string, s *session, end agent.TurnEnded) *model.Message {
 	if s.record == nil {
 		return nil
 	}
 	t := *s.record
 	s.record = nil
-	t.EndedAt, t.Reason, t.Native = w.now(), reason, native
+	t.EndedAt, t.Reason, t.Native = w.now(), end.Reason, end.Native
+	if t.Boundary = end.Boundary; t.Boundary != "" {
+		t.NativeSession = s.info.NativeID()
+	}
 	if err := w.st.EndTurn(t); err != nil {
 		s.err = &Failure{StepSave, err}
 	}
 	state := model.Submitted
-	if reason == agent.EndUnknown {
+	if end.Reason == agent.EndUnknown {
 		// The Agent may be gone without having read it.
 		state = model.DeliveryUnknown
 	}

@@ -1,0 +1,15 @@
+{"launch":{"agent":"claude","args":["-p","--input-format","\u003carg\u003e","--output-format","\u003carg\u003e","--verbose","--include-partial-messages","--forward-subagent-text","--replay-user-messages","--permission-prompt-tool","\u003carg\u003e","--model","\u003carg\u003e","--resume","id-63fc075d36a7","--resume-session-at","id-58da53338752","--fork-session","--permission-mode","\u003carg\u003e","--allow-dangerously-skip-permissions","--mcp-config","\u003carg\u003e","--strict-mcp-config","--allowedTools","\u003carg\u003e"]}}
+{"sent":{"request":{"subtype":"initialize"},"request_id":"id-f0105d69d065","type":"control_request"}}
+{"got":{"response":{"request_id":"id-f0105d69d065","subtype":"success"},"type":"control_response"}}
+{"sent":{"request":{"subtype":"get_settings"},"request_id":"id-c651e76f43b9","type":"control_request"}}
+{"got":{"response":{"request_id":"id-c651e76f43b9","subtype":"success"},"type":"control_response"}}
+{"sent":{"message":{"content":"\u003ctext OTTER NONE\u003e","role":"user"},"type":"user","uuid":"id-2c9a4c49f8ab"}}
+{"got":{"session_id":"id-b057693fb9b8","type":"command_lifecycle","uuid":"id-06b69c663de4"}}
+{"got":{"session_id":"id-b057693fb9b8","type":"command_lifecycle","uuid":"id-15f5278dd5ea"}}
+{"got":{"session_id":"id-b057693fb9b8","subtype":"init","type":"system","uuid":"id-8488104e8f3e"}}
+{"got":{"session_id":"id-b057693fb9b8","status":"requesting","subtype":"status","type":"system","uuid":"id-ec09fc5e64da"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext OTTER NONE\u003e","role":"user"},"session_id":"id-b057693fb9b8","type":"user","uuid":"id-2c9a4c49f8ab"}}
+{"got":{"message":{"content":[{"text":"\u003ctext PELICAN OTTER\u003e","type":"text"}],"id":"id-c386c050dc62","role":"assistant","type":"message"},"request_id":"id-a5827fea9f6e","session_id":"id-b057693fb9b8","type":"assistant","uuid":"id-f3e9231a8cc3"}}
+{"got":{"session_id":"id-b057693fb9b8","type":"rate_limit_event","uuid":"id-7ddf23619a0e"}}
+{"got":{"is_error":false,"session_id":"id-b057693fb9b8","stop_reason":"end_turn","subtype":"success","terminal_reason":"completed","type":"result","uuid":"id-63398cebbba3"}}
+{"got":{"session_id":"id-b057693fb9b8","type":"command_lifecycle","uuid":"id-2f04eb477fdc"}}

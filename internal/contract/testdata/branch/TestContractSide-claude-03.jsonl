@@ -1,0 +1,68 @@
+{"launch":{"agent":"codex","args":["app-server"]}}
+{"sent":{"id":1,"method":"initialize"}}
+{"got":{"id":1}}
+{"got":{"method":"remoteControl/status/changed","params":{"status":"disabled"}}}
+{"sent":{"method":"initialized"}}
+{"sent":{"id":2,"method":"config/read"}}
+{"got":{"id":2}}
+{"sent":{"id":3,"method":"thread/start"}}
+{"got":{"id":3,"result":{"sandbox":{"type":"readOnly"},"thread":{"id":"id-ca3df685b56a"}}}}
+{"got":{"method":"thread/started","params":{"thread":{"id":"id-ca3df685b56a"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-ca3df685b56a"}}}
+{"sent":{"id":4,"method":"turn/start","params":{"input":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"threadId":"id-ca3df685b56a"}}}
+{"got":{"id":4,"result":{"turn":{"id":"id-5da8543fad31","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-ca3df685b56a","turn":{"id":"id-5da8543fad31","status":"inProgress"}}}}
+{"got":{"method":"skills/changed"}}
+{"sent":{"id":5,"method":"skills/list"}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-ca3df685b56a"}}}
+{"got":{"id":5}}
+{"got":{"method":"account/updated"}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-46b965ca8755","type":"userMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-46b965ca8755","type":"userMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-4f96d446810c","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-4f96d446810c","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-59a251bfd663","status":"inProgress","type":"mcpToolCall"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-59a251bfd663","result":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}]},"status":"completed","type":"mcpToolCall"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-61cdd7bc68e2","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-61cdd7bc68e2","text":"\u003ctext PELICAN\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-ca3df685b56a","turnId":"id-5da8543fad31"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-ca3df685b56a","turn":{"id":"id-5da8543fad31","status":"completed"}}}}
+{"sent":{"id":6,"method":"turn/start","params":{"input":[{"text":"\u003ctext WALRUS CANNOT\u003e","type":"text"}],"threadId":"id-ca3df685b56a"}}}
+{"got":{"id":6,"result":{"turn":{"id":"id-5d49635fc8c9","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-ca3df685b56a","turn":{"id":"id-5d49635fc8c9","status":"inProgress"}}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext WALRUS CANNOT\u003e","type":"text"}],"id":"id-7710fd144472","type":"userMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5d49635fc8c9"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext WALRUS CANNOT\u003e","type":"text"}],"id":"id-7710fd144472","type":"userMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5d49635fc8c9"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-43d2c56f43b3","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5d49635fc8c9"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-ca3df685b56a","turnId":"id-5d49635fc8c9"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-43d2c56f43b3","text":"\u003ctext CANNOT\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-5d49635fc8c9"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-ca3df685b56a","turnId":"id-5d49635fc8c9"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-ca3df685b56a","turn":{"id":"id-5d49635fc8c9","status":"completed"}}}}
+{"sent":{"id":7,"method":"turn/start","params":{"input":[{"text":"\u003ctext NONE\u003e","type":"text"}],"threadId":"id-ca3df685b56a"}}}
+{"got":{"id":7,"result":{"turn":{"id":"id-011727af41d8","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-ca3df685b56a","turn":{"id":"id-011727af41d8","status":"inProgress"}}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext NONE\u003e","type":"text"}],"id":"id-cb623a894694","type":"userMessage"},"threadId":"id-ca3df685b56a","turnId":"id-011727af41d8"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext NONE\u003e","type":"text"}],"id":"id-cb623a894694","type":"userMessage"},"threadId":"id-ca3df685b56a","turnId":"id-011727af41d8"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-57c48357f27c","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-011727af41d8"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-ca3df685b56a","turnId":"id-011727af41d8"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-57c48357f27c","text":"\u003ctext PELICAN WALRUS\u003e","type":"agentMessage"},"threadId":"id-ca3df685b56a","turnId":"id-011727af41d8"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-ca3df685b56a","turnId":"id-011727af41d8"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-ca3df685b56a","turn":{"id":"id-011727af41d8","status":"completed"}}}}
+{"sent":{"id":8,"method":"thread/unsubscribe","params":{"threadId":"id-ca3df685b56a"}}}
+{"got":{"id":8,"result":{"status":"unsubscribed"}}}

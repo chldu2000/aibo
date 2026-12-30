@@ -216,6 +216,13 @@ var migrations = []string{
 	CREATE INDEX queue_session ON queue(session_id, position);`,
 	// Queued messages handed over to join a running turn (model.QueuedState).
 	`ALTER TABLE queue ADD COLUMN state TEXT NOT NULL DEFAULT '';`,
+	// Forks and side sessions (fork.go), and where turns ended natively.
+	`ALTER TABLE sessions ADD COLUMN origin TEXT;
+	ALTER TABLE sessions ADD COLUMN temporary INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE sessions ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE turns ADD COLUMN native_session TEXT NOT NULL DEFAULT '';
+	ALTER TABLE turns ADD COLUMN boundary TEXT NOT NULL DEFAULT '';
+	ALTER TABLE session_refs ADD COLUMN origin_id TEXT NOT NULL DEFAULT '';`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -361,14 +368,19 @@ func (s *Store) SetWorkspaceOrder(ids []string) error {
 
 // CreateSession stores a new session, without native sessions or messages.
 func (s *Store) CreateSession(x model.Session) error {
-	_, err := s.db.Exec(`INSERT INTO sessions (id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, collaboration_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		x.ID, x.WorkspaceID, string(x.Agent), x.Model, x.Effort, x.Title, x.TitleManual, ms(x.CreatedAt), ms(x.ActiveAt), x.Mode, rulesValue(x.Rules), x.CollaborationMode)
+	return createSession(s.db, x)
+}
+
+func createSession(db execer, x model.Session) error {
+	_, err := db.Exec(`INSERT INTO sessions (id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, collaboration_mode, origin, temporary, read_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		x.ID, x.WorkspaceID, string(x.Agent), x.Model, x.Effort, x.Title, x.TitleManual, ms(x.CreatedAt), ms(x.ActiveAt), x.Mode, rulesValue(x.Rules), x.CollaborationMode,
+		originValue(x.Origin), x.Temporary, x.ReadOnly)
 	return err
 }
 
 // Sessions returns every session, most recently active first.
 func (s *Store) Sessions() ([]model.Session, error) {
-	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size FROM sessions ORDER BY active_at DESC, rowid DESC`)
+	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size, origin, temporary, read_only FROM sessions ORDER BY active_at DESC, rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -376,9 +388,9 @@ func (s *Store) Sessions() ([]model.Session, error) {
 	for rows.Next() {
 		var x model.Session
 		var kind string
-		var rules, dirs sql.NullString
+		var rules, dirs, origin sql.NullString
 		var created, active sql.NullInt64
-		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize); err != nil {
+		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize, &origin, &x.Temporary, &x.ReadOnly); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -388,6 +400,9 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		}
 		if dirs.Valid {
 			json.Unmarshal([]byte(dirs.String), &x.ReadDirs)
+		}
+		if origin.Valid {
+			json.Unmarshal([]byte(origin.String), &x.Origin)
 		}
 		x.CreatedAt, x.ActiveAt = fromMS(created), fromMS(active)
 		out = append(out, x)
@@ -486,9 +501,7 @@ func appendMessage(tx *sql.Tx, sessionID string, m model.Message) (int, error) {
 		}
 		return 0, err
 	}
-	if _, err := tx.Exec(`INSERT INTO messages (session_id, seq, kind, state, text, thinking, raw, created_at, finished_at, detail, turn_id, delivery, delivery_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sessionID, seq, string(m.Kind), string(m.State), m.Text, m.Thinking, rawValue(m.Raw), ms(m.CreatedAt), finished(m), detailOf(m),
-		m.TurnID, string(m.Delivery), string(m.DeliveryBy)); err != nil {
+	if err := insertMessage(tx, sessionID, seq, m); err != nil {
 		return 0, err
 	}
 	for i, ref := range m.Refs {
@@ -504,6 +517,13 @@ func appendMessage(tx *sql.Tx, sessionID string, m model.Message) (int, error) {
 		}
 	}
 	return seq, nil
+}
+
+func insertMessage(db execer, sessionID string, seq int, m model.Message) error {
+	_, err := db.Exec(`INSERT INTO messages (session_id, seq, kind, state, text, thinking, raw, created_at, finished_at, detail, turn_id, delivery, delivery_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sessionID, seq, string(m.Kind), string(m.State), m.Text, m.Thinking, rawValue(m.Raw), ms(m.CreatedAt), finished(m), detailOf(m),
+		m.TurnID, string(m.Delivery), string(m.DeliveryBy))
+	return err
 }
 
 // UpdateMessage replaces a streaming message's text, thinking, raw event
@@ -638,9 +658,13 @@ func (s *Store) MessageRange(sessionID string, from, to int) ([]model.Message, b
 
 // AddReference stores a new reference.
 func (s *Store) AddReference(r model.Reference) error {
-	_, err := s.db.Exec(`INSERT INTO session_refs (id, source_id, source_title, source_agent, source_workspace, from_seq, to_seq, count, target_id, brief, state, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.ID, r.SourceID, r.SourceTitle, string(r.SourceAgent), r.SourceWorkspace, r.From, r.To, r.Count, r.TargetID, r.Brief, string(r.State), ms(r.CreatedAt))
+	return addReference(s.db, r)
+}
+
+func addReference(db execer, r model.Reference) error {
+	_, err := db.Exec(`INSERT INTO session_refs (id, source_id, source_title, source_agent, source_workspace, from_seq, to_seq, count, target_id, brief, state, created_at, origin_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.ID, r.SourceID, r.SourceTitle, string(r.SourceAgent), r.SourceWorkspace, r.From, r.To, r.Count, r.TargetID, r.Brief, string(r.State), ms(r.CreatedAt), r.OriginID)
 	return err
 }
 
@@ -658,7 +682,7 @@ func (s *Store) AddRead(refID string, read model.ReferenceRead) error {
 
 // References returns every reference, with its reads, oldest first.
 func (s *Store) References() ([]model.Reference, error) {
-	rows, err := s.db.Query(`SELECT id, source_id, source_title, source_agent, source_workspace, from_seq, to_seq, count, target_id, brief, state, message_seq, created_at FROM session_refs ORDER BY created_at, rowid`)
+	rows, err := s.db.Query(`SELECT id, source_id, source_title, source_agent, source_workspace, from_seq, to_seq, count, target_id, brief, state, message_seq, created_at, origin_id FROM session_refs ORDER BY created_at, rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -669,7 +693,7 @@ func (s *Store) References() ([]model.Reference, error) {
 		var agentKind, state string
 		var msgSeq sql.NullInt64
 		var created sql.NullInt64
-		if err := rows.Scan(&r.ID, &r.SourceID, &r.SourceTitle, &agentKind, &r.SourceWorkspace, &r.From, &r.To, &r.Count, &r.TargetID, &r.Brief, &state, &msgSeq, &created); err != nil {
+		if err := rows.Scan(&r.ID, &r.SourceID, &r.SourceTitle, &agentKind, &r.SourceWorkspace, &r.From, &r.To, &r.Count, &r.TargetID, &r.Brief, &state, &msgSeq, &created, &r.OriginID); err != nil {
 			rows.Close()
 			return nil, err
 		}

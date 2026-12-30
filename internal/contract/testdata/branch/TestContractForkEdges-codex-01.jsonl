@@ -1,0 +1,124 @@
+{"launch":{"agent":"codex","args":["app-server"]}}
+{"sent":{"id":1,"method":"initialize"}}
+{"got":{"id":1}}
+{"got":{"method":"remoteControl/status/changed","params":{"status":"disabled"}}}
+{"sent":{"method":"initialized"}}
+{"sent":{"id":2,"method":"experimentalFeature/list"}}
+{"got":{"id":2}}
+{"sent":{"id":3,"method":"thread/start"}}
+{"got":{"id":3,"result":{"sandbox":{"type":"readOnly"},"thread":{"id":"id-afd3b4e7a507"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"thread/started","params":{"thread":{"id":"id-afd3b4e7a507"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"sent":{"id":4,"method":"turn/start","params":{"input":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"threadId":"id-afd3b4e7a507"}}}
+{"got":{"id":4,"result":{"turn":{"id":"id-314a2a85d6cc","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-afd3b4e7a507","turn":{"id":"id-314a2a85d6cc","status":"inProgress"}}}}
+{"got":{"method":"skills/changed"}}
+{"sent":{"id":5,"method":"skills/list"}}
+{"got":{"id":5}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"account/updated"}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-03c337e0e72e","type":"userMessage"},"threadId":"id-afd3b4e7a507","turnId":"id-314a2a85d6cc"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-03c337e0e72e","type":"userMessage"},"threadId":"id-afd3b4e7a507","turnId":"id-314a2a85d6cc"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-6a8c00a32436","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-afd3b4e7a507","turnId":"id-314a2a85d6cc"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-afd3b4e7a507","turnId":"id-314a2a85d6cc"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-6a8c00a32436","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-afd3b4e7a507","turnId":"id-314a2a85d6cc"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-afd3b4e7a507","turnId":"id-314a2a85d6cc"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-afd3b4e7a507"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-afd3b4e7a507","turn":{"id":"id-314a2a85d6cc","status":"completed"}}}}
+{"sent":{"id":6,"method":"thread/start"}}
+{"got":{"id":6,"result":{"sandbox":{"type":"readOnly"},"thread":{"id":"id-06f0dd7f07fc"}}}}
+{"got":{"method":"thread/started","params":{"thread":{"id":"id-06f0dd7f07fc"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-06f0dd7f07fc"}}}
+{"sent":{"id":7,"method":"turn/start","params":{"input":[{"text":"\u003ctext NONE\u003e","type":"text"}],"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"id":7,"result":{"turn":{"id":"id-de231ff21eec","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-06f0dd7f07fc","turn":{"id":"id-de231ff21eec","status":"inProgress"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext NONE\u003e","type":"text"}],"id":"id-f1fa1b8593a9","type":"userMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-de231ff21eec"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext NONE\u003e","type":"text"}],"id":"id-f1fa1b8593a9","type":"userMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-de231ff21eec"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-b6bb99b7cb6f","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-de231ff21eec"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-06f0dd7f07fc","turnId":"id-de231ff21eec"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-b6bb99b7cb6f","text":"\u003ctext NONE\u003e","type":"agentMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-de231ff21eec"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-06f0dd7f07fc","turnId":"id-de231ff21eec"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-06f0dd7f07fc","turn":{"id":"id-de231ff21eec","status":"completed"}}}}
+{"sent":{"id":8,"method":"turn/start","params":{"input":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"id":8,"result":{"turn":{"id":"id-5a0a20e4e81d","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-06f0dd7f07fc","turn":{"id":"id-5a0a20e4e81d","status":"inProgress"}}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-99475e67e8ec","type":"userMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-99475e67e8ec","type":"userMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-7cc0a0efc854","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-06f0dd7f07fc","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-7cc0a0efc854","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-06f0dd7f07fc","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-06f0dd7f07fc","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-06f0dd7f07fc","turn":{"id":"id-5a0a20e4e81d","status":"completed"}}}}
+{"sent":{"id":9,"method":"thread/fork","params":{"lastTurnId":"id-5a0a20e4e81d","threadId":"id-06f0dd7f07fc"}}}
+{"got":{"method":"deprecationNotice"}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"id":9,"result":{"sandbox":{"type":"readOnly"},"thread":{"forkedFromId":"id-06f0dd7f07fc","id":"id-e5abefd5bc4d","turns":[{"id":"id-de231ff21eec","status":"completed"},{"id":"id-5a0a20e4e81d","status":"completed"}]}}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-5a0a20e4e81d"}}}
+{"got":{"method":"thread/started","params":{"thread":{"forkedFromId":"id-06f0dd7f07fc","id":"id-e5abefd5bc4d"}}}}
+{"sent":{"id":10,"method":"turn/start","params":{"input":[{"text":"\u003ctext\u003e","type":"text"}],"threadId":"id-e5abefd5bc4d"}}}
+{"got":{"id":10,"result":{"turn":{"id":"id-ac431ae057e4","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-e5abefd5bc4d","turn":{"id":"id-ac431ae057e4","status":"inProgress"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"id":"id-29bd894d577e","type":"userMessage"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"id":"id-29bd894d577e","type":"userMessage"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-d36fe67ea95c","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-d36fe67ea95c","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-26953a117de1","status":"inProgress","type":"mcpToolCall"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-26953a117de1","result":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}]},"status":"completed","type":"mcpToolCall"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-d8a56145ff9b","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-d8a56145ff9b","text":"\u003ctext PELICAN\u003e","type":"agentMessage"},"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-e5abefd5bc4d","turnId":"id-ac431ae057e4"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-e5abefd5bc4d"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-e5abefd5bc4d","turn":{"id":"id-ac431ae057e4","status":"completed"}}}}
+{"sent":{"id":11,"method":"thread/unsubscribe","params":{"threadId":"id-e5abefd5bc4d"}}}
+{"got":{"id":11,"result":{"status":"unsubscribed"}}}
+{"sent":{"id":12,"method":"thread/unsubscribe","params":{"threadId":"id-afd3b4e7a507"}}}
+{"got":{"id":12,"result":{"status":"unsubscribed"}}}
+{"sent":{"id":13,"method":"thread/unsubscribe","params":{"threadId":"id-06f0dd7f07fc"}}}
+{"got":{"id":13,"result":{"status":"unsubscribed"}}}

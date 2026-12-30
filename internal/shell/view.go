@@ -234,6 +234,9 @@ func (s *Shell) workspaceOf(x model.Session) model.Workspace {
 func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers []model.Marker) ui.Element {
 	t := c.Theme()
 	after := map[int][]model.Marker{}
+	if mk, ok := s.originMarker(x); ok {
+		markers = append(markers, mk)
+	}
 	for _, mk := range markers {
 		after[mk.AfterSeq] = append(after[mk.AfterSeq], mk)
 	}
@@ -419,14 +422,16 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 		}).OnTextKey(func(k ui.TextKey) bool {
 			return s.commandKey(x.ID, v, k) || s.sendKey(x.ID, v, k, enter, other, bare)
 		})
+		// One asked for another session's, just opened or beside this one, waits
+		// for that.
 		if s.focusComposer == x.ID {
 			input.Focus()
+			s.focusComposer = ""
 		}
 		if v.caretEnd {
 			input.SetTextSelection(1<<30, 1<<30)
 			v.caretEnd = false
 		}
-		s.focusComposer = ""
 		// Typing "@" opens the @ panel too; a paste with one does not.
 		if at, ok := typedAt(v.typed, v.draft); ok && !v.pasted {
 			s.openPull(x.ID, at)
@@ -600,6 +605,12 @@ func (s *Shell) reveal(sessionID string, from, to int) {
 func divider(c *ui.Context, mk model.Marker, indent float32) {
 	t := c.Theme()
 	switch mk.Kind {
+	case originMark:
+		ui.Row(c).Key("origin").Gap(6).Padding(6, 0, 6, indent).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			icon(c, "arrow.triangle.branch").Size(12).Color(t.TextMuted)
+			ui.Text(c, mk.Trigger).FontSize(11).TextColor(t.TextMuted).Shrink(1).MinWidth(0)
+		})
+		return
 	case model.CommandRan:
 		ui.Text(c, locales.CommandRan()).FontSize(11).TextColor(t.TextMuted).Padding(0, 0, 0, indent)
 		return

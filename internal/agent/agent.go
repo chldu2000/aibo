@@ -114,6 +114,13 @@ type StartOptions struct {
 	Effort string
 	// ResumeID is the native session to resume; empty starts a new one.
 	ResumeID string
+	// Fork, for a Forker, starts a new session with another's context up
+	// to a turn; ResumeID is empty then.
+	Fork *ForkPoint
+	// ReadOnly, for a ReadOnlyEnforcer, keeps the session from changing
+	// anything, whatever Mode and Rules say and without asking anybody.
+	// Start fails when that cannot be made sure of.
+	ReadOnly bool
 	// MCP is the workbench's MCP server, which the Agent must be given
 	// (as the server named "aibo") so that it can read its references.
 	MCP *MCPServer
@@ -592,6 +599,9 @@ type TurnEnded struct {
 	// as it came, also when the adapter does not know it.
 	Reason EndReason
 	Native string
+	// Boundary is the Agent's own name of the point right after the turn,
+	// for a fork to end there (ForkPoint); empty when it told none.
+	Boundary string
 }
 
 // Failed reports an error of the turn or the session, in the Agent's own

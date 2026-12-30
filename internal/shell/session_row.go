@@ -122,6 +122,10 @@ func (s *Shell) sessionMenu(m *ui.Menu, x model.Session) {
 			s.notice = s.say(err)
 		}
 	}
+	if m.Item(locales.AskAsideMenu()).Chosen() {
+		s.goTo(x.ID, 0, 0)
+		s.openAside(x.ID, 0, 0)
+	}
 	if m.Item(locales.RenameMenu()).Chosen() {
 		s.side.renaming, s.side.newTitle = x.ID, x.Title
 	}

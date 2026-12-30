@@ -81,6 +81,11 @@ func (a *Agent) args(opts agent.StartOptions) []string {
 	}
 	if opts.ResumeID != "" {
 		args = append(args, "--resume", opts.ResumeID)
+	} else if opts.Fork != nil {
+		args = append(args, forkArgs(*opts.Fork)...)
+	}
+	if opts.ReadOnly {
+		opts.Mode, opts.Rules = "", nil
 	}
 	mode, allowed, dirs := ruleArgs(opts.Mode, opts.Rules)
 	dirs = append(dirs, opts.ReadDirs...)
@@ -95,9 +100,13 @@ func (a *Agent) args(opts agent.StartOptions) []string {
 	if mode != "" {
 		args = append(args, "--permission-mode", mode)
 	}
-	// The option lets the mode go to bypassPermissions later in the
-	// session.
-	args = append(args, "--allow-dangerously-skip-permissions")
+	if opts.ReadOnly {
+		args = append(args, readOnlyArgs()...)
+	} else {
+		// The option lets the mode go to bypassPermissions later in the
+		// session.
+		args = append(args, "--allow-dangerously-skip-permissions")
+	}
 	if len(dirs) > 0 {
 		args = append(append(args, "--add-dir"), dirs...)
 	}
@@ -111,7 +120,10 @@ func (a *Agent) args(opts agent.StartOptions) []string {
 			"url":     opts.MCP.URL,
 			"headers": map[string]string{"Authorization": "Bearer ${" + tokenVar + "}"},
 		}}})
-		args = append(args, "--mcp-config", string(cfg), "--strict-mcp-config")
+		args = append(args, "--mcp-config", string(cfg))
+		if !opts.ReadOnly { // which has it already
+			args = append(args, "--strict-mcp-config")
+		}
 	}
 	if len(allowed) > 0 {
 		args = append(append(args, "--allowedTools"), allowed...)
@@ -151,7 +163,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	if err != nil {
 		return nil, err
 	}
-	s := &session{cmd: cmd, stdin: stdin, events: make(chan agent.Event, 256), parser: newParser(), exited: make(chan struct{}), ready: make(chan struct{})}
+	s := &session{cmd: cmd, stdin: stdin, events: make(chan agent.Event, 256), parser: newParser(), exited: make(chan struct{}), ready: make(chan struct{}), readOnly: opts.ReadOnly}
 	s.parser.log = log
 	cmd.Stderr = io.MultiWriter(&s.stderr, &agent.LineLog{Log: log})
 	if err := cmd.Start(); err != nil {
@@ -160,7 +172,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	}
 	agent.ProcessStarted(Kind, cmd)
 	s.log = log.With("pid", cmd.Process.Pid)
-	s.log.Info("process started", "resume", opts.ResumeID != "", "model", opts.Model, "mode", opts.Mode)
+	s.log.Info("process started", "resume", opts.ResumeID != "", "fork", opts.Fork != nil, "read_only", opts.ReadOnly, "model", opts.Model, "mode", opts.Mode)
 	go s.read(stdout)
 	// The control protocol starts with initialize, which Claude Code
 	// answers once the session is ready: a session it cannot resume ends
@@ -193,7 +205,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	if why == "" {
 		why = "no answer"
 	}
-	if opts.ResumeID != "" {
+	if opts.ResumeID != "" || opts.Fork != nil {
 		return nil, fmt.Errorf("%w: %s", agent.ErrResumeFailed, why)
 	}
 	return nil, fmt.Errorf("%w: %s", agent.ErrStartFailed, why)
@@ -212,6 +224,8 @@ type session struct {
 	// what it reported before, failing to start.
 	ready    chan struct{}
 	startErr string
+	// readOnly takes no mode, which would allow more (readOnlyArgs).
+	readOnly bool
 
 	log *slog.Logger
 
@@ -410,6 +424,9 @@ func (s *session) respondToTool(id string, resp map[string]any) error {
 // SetMode switches the mode of the running session, which
 // Claude Code reports with its next turn (system/init).
 func (s *session) SetMode(_ context.Context, mode string) error {
+	if s.readOnly {
+		return errReadOnly
+	}
 	if !knownMode(mode) {
 		return fmt.Errorf("no such mode: %s", mode)
 	}

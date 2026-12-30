@@ -187,8 +187,11 @@ func (w *Workbench) SetMode(sessionID, mode string) error {
 		w.mu.Unlock()
 		return ErrNoSuchSession
 	}
-	kind := s.info.Agent
+	kind, readOnly := s.info.Agent, s.info.ReadOnly
 	w.mu.Unlock()
+	if readOnly {
+		return ErrReadOnlySession
+	}
 	if mode != "" && !w.hasMode(kind, mode) {
 		return ErrNoSuchMode
 	}

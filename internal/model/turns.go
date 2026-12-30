@@ -19,6 +19,10 @@ type Turn struct {
 	EndedAt time.Time
 	Reason  agent.EndReason
 	Native  string
+	// NativeSession is the native session it ran in, and Boundary where it
+	// ended there (agent.TurnEnded.Boundary): both set, a fork can end
+	// there. A copy in a forked session keeps those of the original.
+	NativeSession, Boundary string
 }
 
 // Succeeded reports whether the turn ended with its work done: the only

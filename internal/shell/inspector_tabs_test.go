@@ -47,7 +47,7 @@ func TestInspectorTabs(t *testing.T) {
 
 	// The session's pages, then the workspace's.
 	left := float32(-1)
-	for _, name := range []string{"概览", "命令记录", "子 Agent 活动", "工作区文件", "Git 状态"} {
+	for _, name := range []string{"概览", "命令记录", "子 Agent 活动", "旁问", "工作区文件", "Git 状态"} {
 		r, ok := tt.Find(name)
 		if !ok || r.X <= left {
 			t.Errorf("the tab %q is not next, at %v after %v", name, r.X, left)

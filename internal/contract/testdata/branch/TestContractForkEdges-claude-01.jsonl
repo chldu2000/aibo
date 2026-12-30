@@ -1,0 +1,15 @@
+{"launch":{"agent":"claude","args":["-p","--input-format","\u003carg\u003e","--output-format","\u003carg\u003e","--verbose","--include-partial-messages","--forward-subagent-text","--replay-user-messages","--permission-prompt-tool","\u003carg\u003e","--model","\u003carg\u003e","--permission-mode","\u003carg\u003e","--allow-dangerously-skip-permissions","--mcp-config","\u003carg\u003e","--strict-mcp-config","--allowedTools","\u003carg\u003e"]}}
+{"sent":{"request":{"subtype":"initialize"},"request_id":"id-f0105d69d065","type":"control_request"}}
+{"got":{"response":{"request_id":"id-f0105d69d065","subtype":"success"},"type":"control_response"}}
+{"sent":{"request":{"subtype":"get_settings"},"request_id":"id-c651e76f43b9","type":"control_request"}}
+{"got":{"response":{"request_id":"id-c651e76f43b9","subtype":"success"},"type":"control_response"}}
+{"sent":{"message":{"content":"\u003ctext PELICAN\u003e","role":"user"},"type":"user","uuid":"id-1f74dd33ecdc"}}
+{"got":{"session_id":"id-425363140d84","type":"command_lifecycle","uuid":"id-427bfe4a29b0"}}
+{"got":{"session_id":"id-425363140d84","type":"command_lifecycle","uuid":"id-a3511794ab97"}}
+{"got":{"session_id":"id-425363140d84","subtype":"init","type":"system","uuid":"id-ae383d27692c"}}
+{"got":{"session_id":"id-425363140d84","status":"requesting","subtype":"status","type":"system","uuid":"id-71f0163e433c"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext PELICAN\u003e","role":"user"},"session_id":"id-425363140d84","type":"user","uuid":"id-1f74dd33ecdc"}}
+{"got":{"message":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"id":"id-eef369cbe9b6","role":"assistant","type":"message"},"request_id":"id-9849498ac41e","session_id":"id-425363140d84","type":"assistant","uuid":"id-ccf245c9525e"}}
+{"got":{"session_id":"id-425363140d84","type":"rate_limit_event","uuid":"id-af72c4e04669"}}
+{"got":{"is_error":false,"session_id":"id-425363140d84","stop_reason":"end_turn","subtype":"success","terminal_reason":"completed","type":"result","uuid":"id-2eaac1968699"}}
+{"got":{"session_id":"id-425363140d84","type":"command_lifecycle","uuid":"id-6cbae7da92a8"}}

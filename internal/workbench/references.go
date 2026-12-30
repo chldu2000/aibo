@@ -259,7 +259,13 @@ func (w *Workbench) DeleteSession(id string) error {
 		}
 	}
 	w.mcp.Revoke(id)
+	sides := w.sides(id)
 	w.mu.Unlock()
+	for _, x := range sides {
+		if err := w.DiscardSide(x.ID); err != nil {
+			w.log.Warn("discarding a side conversation", "session", x.ID, "error", err.Error())
+		}
+	}
 	w.notify(Change{})
 	return nil
 }
@@ -301,11 +307,26 @@ func (rd reader) ListReferences(sessionID string) (string, error) {
 	return b.String(), nil
 }
 
+// receivedAs is the reference delivered to the session that its Agent calls
+// refID: by its ID, or for one copied into a fork, as its brief says. w.mu
+// is held.
+func (w *Workbench) receivedAs(sessionID, refID string) (*model.Reference, bool) {
+	if r, ok := w.refs[refID]; ok && r.TargetID == sessionID {
+		return r, r.State == model.Delivered
+	}
+	for _, r := range w.refs {
+		if r.TargetID == sessionID && r.State == model.Delivered && refID != "" && r.OriginID == refID {
+			return r, true
+		}
+	}
+	return nil, false
+}
+
 // given returns a delivered reference of the session, the range's
 // messages, and the header of what reads return. w.mu is held.
 func (w *Workbench) given(sessionID, refID string) (*model.Reference, []model.Message, string, error) {
-	r, ok := w.refs[refID]
-	if !ok || r.TargetID != sessionID || r.State != model.Delivered {
+	r, ok := w.receivedAs(sessionID, refID)
+	if !ok {
 		return nil, nil, "", fmt.Errorf("本会话没有 ID 为 %q 的引用。可以用 %s 查看交给本会话的引用。", refID, w.receiverTools(sessionID)(refs.ToolListReferences))
 	}
 	ms, exists, err := w.st.MessageRange(r.SourceID, r.From, r.To)
@@ -384,9 +405,9 @@ func (rd reader) ReadMessage(sessionID string, q mcpserver.ReadMessage) (string,
 // recordRead records that the session's Agent read part of a reference.
 func (w *Workbench) recordRead(sessionID, refID string, read refs.Read) {
 	w.mu.Lock()
-	if r, ok := w.refs[refID]; ok {
+	if r, ok := w.receivedAs(sessionID, refID); ok {
 		rd := model.ReferenceRead{From: read.From, To: read.To, At: w.now()}
-		if err := w.st.AddRead(refID, rd); err == nil {
+		if err := w.st.AddRead(r.ID, rd); err == nil {
 			r.Reads = append(r.Reads, rd)
 		}
 	}
@@ -400,8 +421,8 @@ func (rd reader) SearchReference(sessionID string, q mcpserver.SearchReference) 
 	defer w.mu.Unlock()
 	var targets []*model.Reference
 	if q.RefID != "" {
-		r, ok := w.refs[q.RefID]
-		if !ok || r.TargetID != sessionID || r.State != model.Delivered {
+		r, ok := w.receivedAs(sessionID, q.RefID)
+		if !ok {
 			return "", fmt.Errorf("本会话没有 ID 为 %q 的引用。可以用 %s 查看交给本会话的引用。", q.RefID, w.receiverTools(sessionID)(refs.ToolListReferences))
 		}
 		targets = []*model.Reference{r}

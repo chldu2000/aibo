@@ -197,6 +197,12 @@ func (s *Shell) selectionBar(c *ui.Context, x model.Session, v *sessionView) {
 				v.wholeTurns()
 			}
 			s.copyTextButton(c, locales.Copy(), n == 0, func() string { return s.copyText(x, v) })
+			if ui.Button(c, locales.AskAsideSelected()).Disabled(n == 0).Clicked() && n > 0 {
+				from, to := sel.from, sel.to
+				s.stopSelecting(v)
+				s.openAside(x.ID, from, to)
+				return
+			}
 			ui.Spacer(c)
 			if ui.Button(c, locales.Cancel()).Clicked() {
 				s.stopSelecting(v)

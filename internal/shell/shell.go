@@ -111,6 +111,8 @@ type Shell struct {
 	modelMenu modelState
 	// detail is the session details panel.
 	detail detailsUI
+	// asides are the side conversations' page, by the session asked about.
+	asides map[string]*aside
 	// settings is the global settings' modal.
 	settings        settingsUI
 	agentChangeBusy bool
@@ -190,6 +192,10 @@ type sessionView struct {
 	// follow is what the view knows of the messages' end, for the button
 	// back to it.
 	follow follow
+	// branches are where the session can be forked, nil until asked for.
+	branches *workbench.Branches
+	// aside is set while it shows beside its session (sideChat).
+	aside bool
 }
 
 // New returns the shell of wb.
@@ -268,10 +274,19 @@ func (s *Shell) selectSession(id string) {
 // goTo shows a session, messages from..to highlighted (none when zero).
 // A session's own window shows no other: the main window does.
 func (s *Shell) goTo(sessionID string, from, to int) {
+	x, ok := s.wb.Session(sessionID)
+	aside := ok && x.Temporary && x.Origin != nil
+	if aside {
+		sessionID = x.Origin.SessionID // it shows beside this one
+	}
 	if s.opts.Only != "" && sessionID != s.opts.Only {
 		if s.opts.ShowInMain != nil {
-			s.opts.ShowInMain(sessionID, from, to)
+			s.opts.ShowInMain(x.ID, from, to)
 		}
+		return
+	}
+	if aside {
+		s.showSide(x, from, to)
 		return
 	}
 	if from > 0 {
@@ -321,6 +336,7 @@ func (s *Shell) apply() {
 		fn()
 	}
 	for _, c := range pending {
+		s.forgetBranches(c)
 		if c.SessionID == s.side.previewID && c.Message != nil {
 			s.side.previewID, s.side.previewText = "", ""
 		}

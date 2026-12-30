@@ -7161,3 +7161,435 @@ func CopyNativeID() string { return In(i18n.Locale()).CopyNativeID() }
 func (msgs Messages) CopyNativeID() string {
 	return Catalog.Format(msgs.locale, "copyNativeID", nil)
 }
+
+// SideConversations says "Side conversations"
+// in the language the app shows.
+func SideConversations() string { return In(i18n.Locale()).SideConversations() }
+
+// SideConversations says "Side conversations"
+// in the language of msgs.
+func (msgs Messages) SideConversations() string {
+	return Catalog.Format(msgs.locale, "sideConversations", nil)
+}
+
+// AskAsideTo says "Ask on the side, up to #{seq}"
+// in the language the app shows.
+func AskAsideTo(seq string) string { return In(i18n.Locale()).AskAsideTo(seq) }
+
+// AskAsideTo says "Ask on the side, up to #{seq}"
+// in the language of msgs.
+func (msgs Messages) AskAsideTo(seq string) string {
+	return Catalog.Format(msgs.locale, "askAsideTo", map[string]any{"seq": seq})
+}
+
+// AskAsideMenu says "Ask on the Side…"
+// in the language the app shows.
+func AskAsideMenu() string { return In(i18n.Locale()).AskAsideMenu() }
+
+// AskAsideMenu says "Ask on the Side…"
+// in the language of msgs.
+func (msgs Messages) AskAsideMenu() string {
+	return Catalog.Format(msgs.locale, "askAsideMenu", nil)
+}
+
+// AskAsideSelected says "Ask about these on the side"
+// in the language the app shows.
+func AskAsideSelected() string { return In(i18n.Locale()).AskAsideSelected() }
+
+// AskAsideSelected says "Ask about these on the side"
+// in the language of msgs.
+func (msgs Messages) AskAsideSelected() string {
+	return Catalog.Format(msgs.locale, "askAsideSelected", nil)
+}
+
+// SideNumber says "Side conversation {n}: {title}"
+// in the language the app shows.
+func SideNumber(n string, title string) string { return In(i18n.Locale()).SideNumber(n, title) }
+
+// SideNumber says "Side conversation {n}: {title}"
+// in the language of msgs.
+func (msgs Messages) SideNumber(n string, title string) string {
+	return Catalog.Format(msgs.locale, "sideNumber", map[string]any{"n": n, "title": title})
+}
+
+// SideNew says "New side question"
+// in the language the app shows.
+func SideNew() string { return In(i18n.Locale()).SideNew() }
+
+// SideNew says "New side question"
+// in the language of msgs.
+func (msgs Messages) SideNew() string {
+	return Catalog.Format(msgs.locale, "sideNew", nil)
+}
+
+// SideExplain says "Ask a question beside this session without affecting it. A side conversation can only read, not change files. It is t…"
+// in the language the app shows.
+func SideExplain() string { return In(i18n.Locale()).SideExplain() }
+
+// SideExplain says "Ask a question beside this session without affecting it. A side conversation can only read, not change files. It is t…"
+// in the language of msgs.
+func (msgs Messages) SideExplain() string {
+	return Catalog.Format(msgs.locale, "sideExplain", nil)
+}
+
+// SideNone says "No Agent here can be held to reading only, so side questions are not available."
+// in the language the app shows.
+func SideNone() string { return In(i18n.Locale()).SideNone() }
+
+// SideNone says "No Agent here can be held to reading only, so side questions are not available."
+// in the language of msgs.
+func (msgs Messages) SideNone() string {
+	return Catalog.Format(msgs.locale, "sideNone", nil)
+}
+
+// SideAgent says "Ask"
+// in the language the app shows.
+func SideAgent() string { return In(i18n.Locale()).SideAgent() }
+
+// SideAgent says "Ask"
+// in the language of msgs.
+func (msgs Messages) SideAgent() string {
+	return Catalog.Format(msgs.locale, "sideAgent", nil)
+}
+
+// SideOwnCannot says "{agent} cannot be held to reading only, so it cannot be asked on the side."
+// in the language the app shows.
+func SideOwnCannot(agent string) string { return In(i18n.Locale()).SideOwnCannot(agent) }
+
+// SideOwnCannot says "{agent} cannot be held to reading only, so it cannot be asked on the side."
+// in the language of msgs.
+func (msgs Messages) SideOwnCannot(agent string) string {
+	return Catalog.Format(msgs.locale, "sideOwnCannot", map[string]any{"agent": agent})
+}
+
+// SideReceives says "{agent} gets a snapshot of {range} ({count, plural, one {# message} other {# messages}})"
+// in the language the app shows.
+func SideReceives(agent string, range_ string, count int) string {
+	return In(i18n.Locale()).SideReceives(agent, range_, count)
+}
+
+// SideReceives says "{agent} gets a snapshot of {range} ({count, plural, one {# message} other {# messages}})"
+// in the language of msgs.
+func (msgs Messages) SideReceives(agent string, range_ string, count int) string {
+	return Catalog.Format(msgs.locale, "sideReceives", map[string]any{"agent": agent, "range": range_, "count": count})
+}
+
+// SideCutoff says "It ends at #{seq}. Later messages are not included."
+// in the language the app shows.
+func SideCutoff(seq string) string { return In(i18n.Locale()).SideCutoff(seq) }
+
+// SideCutoff says "It ends at #{seq}. Later messages are not included."
+// in the language of msgs.
+func (msgs Messages) SideCutoff(seq string) string {
+	return Catalog.Format(msgs.locale, "sideCutoff", map[string]any{"seq": seq})
+}
+
+// SideWhole says "Use the whole session"
+// in the language the app shows.
+func SideWhole() string { return In(i18n.Locale()).SideWhole() }
+
+// SideWhole says "Use the whole session"
+// in the language of msgs.
+func (msgs Messages) SideWhole() string {
+	return Catalog.Format(msgs.locale, "sideWhole", nil)
+}
+
+// SideQuestion says "Your side question"
+// in the language the app shows.
+func SideQuestion() string { return In(i18n.Locale()).SideQuestion() }
+
+// SideQuestion says "Your side question"
+// in the language of msgs.
+func (msgs Messages) SideQuestion() string {
+	return Catalog.Format(msgs.locale, "sideQuestion", nil)
+}
+
+// SideAsk says "Send side question"
+// in the language the app shows.
+func SideAsk() string { return In(i18n.Locale()).SideAsk() }
+
+// SideAsk says "Send side question"
+// in the language of msgs.
+func (msgs Messages) SideAsk() string {
+	return Catalog.Format(msgs.locale, "sideAsk", nil)
+}
+
+// SideCancel says "Cancel the side question"
+// in the language the app shows.
+func SideCancel() string { return In(i18n.Locale()).SideCancel() }
+
+// SideCancel says "Cancel the side question"
+// in the language of msgs.
+func (msgs Messages) SideCancel() string {
+	return Catalog.Format(msgs.locale, "sideCancel", nil)
+}
+
+// SideFailed says "Could not ask on the side"
+// in the language the app shows.
+func SideFailed() string { return In(i18n.Locale()).SideFailed() }
+
+// SideFailed says "Could not ask on the side"
+// in the language of msgs.
+func (msgs Messages) SideFailed() string {
+	return Catalog.Format(msgs.locale, "sideFailed", nil)
+}
+
+// SideScope says "{agent} · read-only · context up to #{seq}"
+// in the language the app shows.
+func SideScope(agent string, seq string) string { return In(i18n.Locale()).SideScope(agent, seq) }
+
+// SideScope says "{agent} · read-only · context up to #{seq}"
+// in the language of msgs.
+func (msgs Messages) SideScope(agent string, seq string) string {
+	return Catalog.Format(msgs.locale, "sideScope", map[string]any{"agent": agent, "seq": seq})
+}
+
+// SideFollowUp says "Ask {agent} a follow-up"
+// in the language the app shows.
+func SideFollowUp(agent string) string { return In(i18n.Locale()).SideFollowUp(agent) }
+
+// SideFollowUp says "Ask {agent} a follow-up"
+// in the language of msgs.
+func (msgs Messages) SideFollowUp(agent string) string {
+	return Catalog.Format(msgs.locale, "sideFollowUp", map[string]any{"agent": agent})
+}
+
+// SideSend says "Send follow-up"
+// in the language the app shows.
+func SideSend() string { return In(i18n.Locale()).SideSend() }
+
+// SideSend says "Send follow-up"
+// in the language of msgs.
+func (msgs Messages) SideSend() string {
+	return Catalog.Format(msgs.locale, "sideSend", nil)
+}
+
+// SideStop says "Stop the side reply"
+// in the language the app shows.
+func SideStop() string { return In(i18n.Locale()).SideStop() }
+
+// SideStop says "Stop the side reply"
+// in the language of msgs.
+func (msgs Messages) SideStop() string {
+	return Catalog.Format(msgs.locale, "sideStop", nil)
+}
+
+// SideReferenceBack says "Reference in session"
+// in the language the app shows.
+func SideReferenceBack() string { return In(i18n.Locale()).SideReferenceBack() }
+
+// SideReferenceBack says "Reference in session"
+// in the language of msgs.
+func (msgs Messages) SideReferenceBack() string {
+	return Catalog.Format(msgs.locale, "sideReferenceBack", nil)
+}
+
+// SideReferenced says "In the session's composer"
+// in the language the app shows.
+func SideReferenced() string { return In(i18n.Locale()).SideReferenced() }
+
+// SideReferenced says "In the session's composer"
+// in the language of msgs.
+func (msgs Messages) SideReferenced() string {
+	return Catalog.Format(msgs.locale, "sideReferenced", nil)
+}
+
+// SideReferenceBackNote says "Puts this side conversation in the session's composer as a reference. You decide when to send it."
+// in the language the app shows.
+func SideReferenceBackNote() string { return In(i18n.Locale()).SideReferenceBackNote() }
+
+// SideReferenceBackNote says "Puts this side conversation in the session's composer as a reference. You decide when to send it."
+// in the language of msgs.
+func (msgs Messages) SideReferenceBackNote() string {
+	return Catalog.Format(msgs.locale, "sideReferenceBackNote", nil)
+}
+
+// SideSave says "Save as session"
+// in the language the app shows.
+func SideSave() string { return In(i18n.Locale()).SideSave() }
+
+// SideSave says "Save as session"
+// in the language of msgs.
+func (msgs Messages) SideSave() string {
+	return Catalog.Format(msgs.locale, "sideSave", nil)
+}
+
+// SideSaveNote says "Makes it an ordinary session, no longer held to reading only."
+// in the language the app shows.
+func SideSaveNote() string { return In(i18n.Locale()).SideSaveNote() }
+
+// SideSaveNote says "Makes it an ordinary session, no longer held to reading only."
+// in the language of msgs.
+func (msgs Messages) SideSaveNote() string {
+	return Catalog.Format(msgs.locale, "sideSaveNote", nil)
+}
+
+// SideDiscard says "Discard"
+// in the language the app shows.
+func SideDiscard() string { return In(i18n.Locale()).SideDiscard() }
+
+// SideDiscard says "Discard"
+// in the language of msgs.
+func (msgs Messages) SideDiscard() string {
+	return Catalog.Format(msgs.locale, "sideDiscard", nil)
+}
+
+// SideDiscardNote says "Deletes this side conversation. One that is referenced is archived instead, so the reference still works."
+// in the language the app shows.
+func SideDiscardNote() string { return In(i18n.Locale()).SideDiscardNote() }
+
+// SideDiscardNote says "Deletes this side conversation. One that is referenced is archived instead, so the reference still works."
+// in the language of msgs.
+func (msgs Messages) SideDiscardNote() string {
+	return Catalog.Format(msgs.locale, "sideDiscardNote", nil)
+}
+
+// ForkFrom says "Fork from here #{seq}"
+// in the language the app shows.
+func ForkFrom(seq string) string { return In(i18n.Locale()).ForkFrom(seq) }
+
+// ForkFrom says "Fork from here #{seq}"
+// in the language of msgs.
+func (msgs Messages) ForkFrom(seq string) string {
+	return Catalog.Format(msgs.locale, "forkFrom", map[string]any{"seq": seq})
+}
+
+// EditResend says "Edit and resend #{seq}"
+// in the language the app shows.
+func EditResend(seq string) string { return In(i18n.Locale()).EditResend(seq) }
+
+// EditResend says "Edit and resend #{seq}"
+// in the language of msgs.
+func (msgs Messages) EditResend(seq string) string {
+	return Catalog.Format(msgs.locale, "editResend", map[string]any{"seq": seq})
+}
+
+// ForkTitle says "{title} (fork)"
+// in the language the app shows.
+func ForkTitle(title string) string { return In(i18n.Locale()).ForkTitle(title) }
+
+// ForkTitle says "{title} (fork)"
+// in the language of msgs.
+func (msgs Messages) ForkTitle(title string) string {
+	return Catalog.Format(msgs.locale, "forkTitle", map[string]any{"title": title})
+}
+
+// ForkFailed says "Could not fork"
+// in the language the app shows.
+func ForkFailed() string { return In(i18n.Locale()).ForkFailed() }
+
+// ForkFailed says "Could not fork"
+// in the language of msgs.
+func (msgs Messages) ForkFailed() string {
+	return Catalog.Format(msgs.locale, "forkFailed", nil)
+}
+
+// ForkShares says "Both sessions use the same workspace and see each other's file changes."
+// in the language the app shows.
+func ForkShares() string { return In(i18n.Locale()).ForkShares() }
+
+// ForkShares says "Both sessions use the same workspace and see each other's file changes."
+// in the language of msgs.
+func (msgs Messages) ForkShares() string {
+	return Catalog.Format(msgs.locale, "forkShares", nil)
+}
+
+// OriginFork says "Forked from “{title}” after #{seq}."
+// in the language the app shows.
+func OriginFork(title string, seq string) string { return In(i18n.Locale()).OriginFork(title, seq) }
+
+// OriginFork says "Forked from “{title}” after #{seq}."
+// in the language of msgs.
+func (msgs Messages) OriginFork(title string, seq string) string {
+	return Catalog.Format(msgs.locale, "originFork", map[string]any{"title": title, "seq": seq})
+}
+
+// OriginStart says "Forked from the start of “{title}”, with an empty context."
+// in the language the app shows.
+func OriginStart(title string) string { return In(i18n.Locale()).OriginStart(title) }
+
+// OriginStart says "Forked from the start of “{title}”, with an empty context."
+// in the language of msgs.
+func (msgs Messages) OriginStart(title string) string {
+	return Catalog.Format(msgs.locale, "originStart", map[string]any{"title": title})
+}
+
+// OriginSide says "Began as a side conversation about “{title}”, with context up to #{seq}."
+// in the language the app shows.
+func OriginSide(title string, seq string) string { return In(i18n.Locale()).OriginSide(title, seq) }
+
+// OriginSide says "Began as a side conversation about “{title}”, with context up to #{seq}."
+// in the language of msgs.
+func (msgs Messages) OriginSide(title string, seq string) string {
+	return Catalog.Format(msgs.locale, "originSide", map[string]any{"title": title, "seq": seq})
+}
+
+// DetailOrigin says "Origin"
+// in the language the app shows.
+func DetailOrigin() string { return In(i18n.Locale()).DetailOrigin() }
+
+// DetailOrigin says "Origin"
+// in the language of msgs.
+func (msgs Messages) DetailOrigin() string {
+	return Catalog.Format(msgs.locale, "detailOrigin", nil)
+}
+
+// ShowOrigin says "Show the original session"
+// in the language the app shows.
+func ShowOrigin() string { return In(i18n.Locale()).ShowOrigin() }
+
+// ShowOrigin says "Show the original session"
+// in the language of msgs.
+func (msgs Messages) ShowOrigin() string {
+	return Catalog.Format(msgs.locale, "showOrigin", nil)
+}
+
+// ErrCannotFork says "This Agent cannot fork a session at a given turn."
+// in the language the app shows.
+func ErrCannotFork() string { return In(i18n.Locale()).ErrCannotFork() }
+
+// ErrCannotFork says "This Agent cannot fork a session at a given turn."
+// in the language of msgs.
+func (msgs Messages) ErrCannotFork() string {
+	return Catalog.Format(msgs.locale, "errCannotFork", nil)
+}
+
+// ErrNoForkPoint says "This turn did not complete, or where it ended in the Agent's context was not recorded, so it cannot be forked here."
+// in the language the app shows.
+func ErrNoForkPoint() string { return In(i18n.Locale()).ErrNoForkPoint() }
+
+// ErrNoForkPoint says "This turn did not complete, or where it ended in the Agent's context was not recorded, so it cannot be forked here."
+// in the language of msgs.
+func (msgs Messages) ErrNoForkPoint() string {
+	return Catalog.Format(msgs.locale, "errNoForkPoint", nil)
+}
+
+// ErrForkCompacted says "The context was compacted after this turn, so it can no longer be forked here."
+// in the language the app shows.
+func ErrForkCompacted() string { return In(i18n.Locale()).ErrForkCompacted() }
+
+// ErrForkCompacted says "The context was compacted after this turn, so it can no longer be forked here."
+// in the language of msgs.
+func (msgs Messages) ErrForkCompacted() string {
+	return Catalog.Format(msgs.locale, "errForkCompacted", nil)
+}
+
+// ErrCannotSide says "This Agent cannot be held to reading only, so it cannot be asked on the side."
+// in the language the app shows.
+func ErrCannotSide() string { return In(i18n.Locale()).ErrCannotSide() }
+
+// ErrCannotSide says "This Agent cannot be held to reading only, so it cannot be asked on the side."
+// in the language of msgs.
+func (msgs Messages) ErrCannotSide() string {
+	return Catalog.Format(msgs.locale, "errCannotSide", nil)
+}
+
+// ErrReadOnlySession says "A side conversation is read-only. It has no modes or commands."
+// in the language the app shows.
+func ErrReadOnlySession() string { return In(i18n.Locale()).ErrReadOnlySession() }
+
+// ErrReadOnlySession says "A side conversation is read-only. It has no modes or commands."
+// in the language of msgs.
+func (msgs Messages) ErrReadOnlySession() string {
+	return Catalog.Format(msgs.locale, "errReadOnlySession", nil)
+}

@@ -335,13 +335,13 @@ func (w *Workbench) SetArchived(id string, archived bool) error {
 }
 
 // ReferencesTo counts the references other sessions have to a session,
-// which deleting it would break.
+// which deleting it would break. Its side conversations go with it.
 func (w *Workbench) ReferencesTo(id string) int {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	n := 0
 	for _, r := range w.refs {
-		if r.SourceID == id && r.TargetID != id {
+		if t := w.sessions[r.TargetID]; r.SourceID == id && r.TargetID != id && (t == nil || !t.info.Temporary) {
 			n++
 		}
 	}
@@ -372,6 +372,9 @@ func (w *Workbench) SearchSessions(text string, limit int) (found []Found, more 
 	lower := strings.ToLower(text)
 	w.mu.Lock()
 	for _, s := range w.sessions {
+		if s.info.Temporary {
+			continue
+		}
 		if strings.Contains(strings.ToLower(s.info.Title), lower) {
 			found = append(found, Found{Session: s.info})
 		} else if t, ok := byText[s.info.ID]; ok {

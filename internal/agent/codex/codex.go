@@ -70,40 +70,19 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	if err != nil {
 		return nil, err
 	}
-	params := map[string]any{"cwd": opts.Workspace}
-	// No mode is the default preset, Ask for approval: not Codex's own
-	// default, which the project's trust decides (Read only in a folder
-	// Codex does not trust).
-	p, ok := presetOf(opts.Mode)
-	if !ok {
-		p, _ = presetOf(defaultPreset)
-	}
-	params["sandbox"], params["approvalPolicy"], params["approvalsReviewer"] = p.sandbox, p.policy, p.reviewer
-	if opts.Model != "" {
-		params["model"] = opts.Model
-	}
-	if opts.MCP != nil {
-		// This thread's alone: its token in its headers, which a thread's
-		// config keeps apart from the other threads'. Its tools need no
-		// approval.
-		params["config"] = map[string]any{"mcp_servers": map[string]any{"aibo": map[string]any{
-			"url":                         opts.MCP.URL,
-			"http_headers":                map[string]string{"Authorization": "Bearer " + opts.MCP.Token},
-			"default_tools_approval_mode": "approve",
-		}}}
+	params, err := startParams(ctx, srv, opts)
+	if err != nil {
+		return nil, err
 	}
 	// The effort goes with the first turn: thread/start takes none.
-	s := &session{srv: srv, events: make(chan agent.Event, 256), parse: newThread(), rules: opts.Rules, effort: opts.Effort,
+	s := &session{srv: srv, events: make(chan agent.Event, 256), parse: newThread(), rules: opts.Rules, effort: opts.Effort, readOnly: opts.ReadOnly,
 		cwd: opts.Workspace, start: maps.Clone(params), current: settings{opts.Mode, opts.Model, opts.Effort}}
-	method := "thread/start"
-	if opts.ResumeID != "" {
-		method, params["threadId"] = "thread/resume", opts.ResumeID
-	}
+	method := startMethod(opts, params)
 	// Notifications before the session is attached (thread/started) are
 	// not needed: the call's result names the thread.
 	var raw json.RawMessage
 	if err := srv.call(ctx, method, params, &raw); err != nil {
-		if opts.ResumeID != "" {
+		if method != "thread/start" {
 			return nil, fmt.Errorf("%w: %v", agent.ErrResumeFailed, err)
 		}
 		return nil, fmt.Errorf("%w: thread/start: %w", agent.ErrStartFailed, err)
@@ -115,6 +94,10 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	}
 	json.Unmarshal(raw, &res)
 	s.id = res.Thread.ID
+	if err := checkStarted(ctx, srv, opts, raw); err != nil {
+		go srv.call(context.Background(), "thread/unsubscribe", map[string]any{"threadId": s.id}, nil)
+		return nil, err
+	}
 	s.effective = threadSettings(raw)
 	s.events <- agent.NativeSessionStarted{ID: s.id}
 	s.events <- s.effective
@@ -393,6 +376,10 @@ func (s *server) request(id json.RawMessage, method string, params json.RawMessa
 	s.mu.Lock()
 	sess := s.sessions[p.ThreadID]
 	s.mu.Unlock()
+	if sess != nil && sess.readOnly {
+		sess.refuse(id, method)
+		return
+	}
 	if method == askUserInput {
 		if sess != nil {
 			sess.askUserInput(id, params)
@@ -438,6 +425,8 @@ type session struct {
 	id     string
 	events chan agent.Event
 	parse  *thread
+	// readOnly refuses every request, and takes no mode (start.go).
+	readOnly bool
 
 	mu           sync.Mutex
 	turn         string // the running turn's ID

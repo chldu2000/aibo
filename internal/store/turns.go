@@ -13,11 +13,14 @@ func (s *Store) BeginTurn(sessionID string, t model.Turn) error {
 	return beginTurn(s.db, sessionID, t)
 }
 
-func beginTurn(db interface {
+// execer is the database, or a transaction of it.
+type execer interface {
 	Exec(string, ...any) (sql.Result, error)
-}, sessionID string, t model.Turn) error {
+}
+
+func beginTurn(db execer, sessionID string, t model.Turn) error {
 	_, err := db.Exec(`INSERT INTO turns (id, session_id, started_at) VALUES (?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET started_at = excluded.started_at, native_id = '', ended_at = NULL, reason = '', native_reason = ''`,
+		ON CONFLICT(id) DO UPDATE SET started_at = excluded.started_at, native_id = '', ended_at = NULL, reason = '', native_reason = '', native_session = '', boundary = ''`,
 		t.ID, sessionID, ms(t.StartedAt))
 	return err
 }
@@ -70,7 +73,12 @@ func (s *Store) AdoptTurn(sessionID string, t model.Turn, fromSeq int) error {
 
 // EndTurn records how a turn ended.
 func (s *Store) EndTurn(t model.Turn) error {
-	_, err := s.db.Exec(`UPDATE turns SET ended_at = ?, reason = ?, native_reason = ? WHERE id = ?`, ms(t.EndedAt), string(t.Reason), t.Native, t.ID)
+	return endTurn(s.db, t)
+}
+
+func endTurn(db execer, t model.Turn) error {
+	_, err := db.Exec(`UPDATE turns SET ended_at = ?, reason = ?, native_reason = ?, native_session = ?, boundary = ? WHERE id = ?`,
+		ms(t.EndedAt), string(t.Reason), t.Native, t.NativeSession, t.Boundary, t.ID)
 	return err
 }
 
@@ -82,7 +90,7 @@ func (s *Store) SetTurnNativeID(id, nativeID string) error {
 
 // Turns returns a session's turns in the order they first began.
 func (s *Store) Turns(sessionID string) ([]model.Turn, error) {
-	rows, err := s.db.Query(`SELECT id, native_id, started_at, ended_at, reason, native_reason FROM turns WHERE session_id = ? ORDER BY rowid`, sessionID)
+	rows, err := s.db.Query(`SELECT id, native_id, started_at, ended_at, reason, native_reason, native_session, boundary FROM turns WHERE session_id = ? ORDER BY rowid`, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +100,7 @@ func (s *Store) Turns(sessionID string) ([]model.Turn, error) {
 		var t model.Turn
 		var reason string
 		var started, ended sql.NullInt64
-		if err := rows.Scan(&t.ID, &t.NativeID, &started, &ended, &reason, &t.Native); err != nil {
+		if err := rows.Scan(&t.ID, &t.NativeID, &started, &ended, &reason, &t.Native, &t.NativeSession, &t.Boundary); err != nil {
 			return nil, err
 		}
 		t.StartedAt, t.EndedAt, t.Reason = fromMS(started), fromMS(ended), agent.EndReason(reason)
@@ -131,7 +139,11 @@ func (s *Store) EndLostTurns(t time.Time) error {
 
 // AddMarker adds a marker to a session.
 func (s *Store) AddMarker(sessionID string, m model.Marker) error {
-	_, err := s.db.Exec(`INSERT INTO markers (session_id, after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	return addMarker(s.db, sessionID, m)
+}
+
+func addMarker(db execer, sessionID string, m model.Marker) error {
+	_, err := db.Exec(`INSERT INTO markers (session_id, after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		sessionID, m.AfterSeq, string(m.Kind), m.Trigger, m.PreTokens, m.PostTokens, m.Took.Milliseconds(), m.Stopped, ms(m.At))
 	return err
 }

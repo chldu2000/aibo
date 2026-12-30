@@ -97,6 +97,7 @@ type notification struct {
 		Status string `json:"status"`
 	} `json:"plan"`
 	Turn struct {
+		ID     string `json:"id"`
 		Status string `json:"status"`
 		Error  *struct {
 			Message        string          `json:"message"`
@@ -309,7 +310,7 @@ func (t *thread) handle(method string, params json.RawMessage) []agent.Event {
 		loggedOut := t.loggedOut
 		t.compacting, t.loggedOut = false, false
 		out := t.flushReasoning()
-		end := agent.TurnEnded{Native: n.Turn.Status}
+		end := agent.TurnEnded{Native: n.Turn.Status, Boundary: n.Turn.ID}
 		switch n.Turn.Status {
 		case "completed":
 			end.Reason = agent.EndCompleted

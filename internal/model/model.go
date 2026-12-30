@@ -62,6 +62,15 @@ type Session struct {
 	// ReadDirs are other workspaces the session may read, not write: the
 	// source workspaces of references it received. It keeps them.
 	ReadDirs []string
+	// Origin is the session it came out of, nil for one of its own. It does
+	// not change.
+	Origin *Origin
+	// Temporary marks a side session not saved: it is in no list, and goes
+	// when aibo starts again.
+	Temporary bool
+	// ReadOnly marks one whose Agent is kept from changing anything
+	// (agent.StartOptions.ReadOnly), whatever Mode says.
+	ReadOnly bool
 }
 
 // NativeID is the current native session's ID, or "".
@@ -254,6 +263,10 @@ const (
 // a snapshot, fixed when created.
 type Reference struct {
 	ID string
+	// OriginID, for one copied into a forked session, is the first
+	// reference it is a copy of, which its brief names: the Agent asks the
+	// fork's for it by either.
+	OriginID string
 	// SourceID is the referenced session, which may since have been
 	// deleted. SourceTitle, SourceAgent and SourceWorkspace are as they
 	// were when the reference was created.
@@ -277,6 +290,14 @@ type Reference struct {
 	// Reads are the receiving Agent's reads of the reference, oldest
 	// first.
 	Reads []ReferenceRead
+}
+
+// Name is the ID the reference's brief gives it.
+func (r Reference) Name() string {
+	if r.OriginID != "" {
+		return r.OriginID
+	}
+	return r.ID
 }
 
 // ReferenceRead records that the receiving Agent read messages From..To
