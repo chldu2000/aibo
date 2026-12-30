@@ -188,6 +188,21 @@ var migrations = []string{
 	// Latest Agent context usage, in tokens.
 	`ALTER TABLE sessions ADD COLUMN context_used INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE sessions ADD COLUMN context_size INTEGER NOT NULL DEFAULT 0;`,
+	// Turns, which messages name, and how far the user's messages got.
+	// Messages from before keep both empty.
+	`CREATE TABLE turns (
+		id            TEXT PRIMARY KEY,
+		session_id    TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+		native_id     TEXT NOT NULL DEFAULT '',
+		started_at    INTEGER NOT NULL,
+		ended_at      INTEGER,
+		reason        TEXT NOT NULL DEFAULT '',
+		native_reason TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX turns_session ON turns(session_id);
+	ALTER TABLE messages ADD COLUMN turn_id TEXT NOT NULL DEFAULT '';
+	ALTER TABLE messages ADD COLUMN delivery TEXT NOT NULL DEFAULT '';
+	ALTER TABLE messages ADD COLUMN delivery_by TEXT NOT NULL DEFAULT '';`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -443,6 +458,14 @@ func (s *Store) AppendMessage(sessionID string, m model.Message) (int, error) {
 		return 0, err
 	}
 	defer tx.Rollback()
+	seq, err := appendMessage(tx, sessionID, m)
+	if err != nil {
+		return 0, err
+	}
+	return seq, tx.Commit()
+}
+
+func appendMessage(tx *sql.Tx, sessionID string, m model.Message) (int, error) {
 	var seq int
 	if err := tx.QueryRow(`UPDATE sessions SET next_seq = next_seq + 1 WHERE id = ? RETURNING next_seq - 1`, sessionID).Scan(&seq); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -450,8 +473,9 @@ func (s *Store) AppendMessage(sessionID string, m model.Message) (int, error) {
 		}
 		return 0, err
 	}
-	if _, err := tx.Exec(`INSERT INTO messages (session_id, seq, kind, state, text, thinking, raw, created_at, finished_at, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sessionID, seq, string(m.Kind), string(m.State), m.Text, m.Thinking, rawValue(m.Raw), ms(m.CreatedAt), finished(m), detailOf(m)); err != nil {
+	if _, err := tx.Exec(`INSERT INTO messages (session_id, seq, kind, state, text, thinking, raw, created_at, finished_at, detail, turn_id, delivery, delivery_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sessionID, seq, string(m.Kind), string(m.State), m.Text, m.Thinking, rawValue(m.Raw), ms(m.CreatedAt), finished(m), detailOf(m),
+		m.TurnID, string(m.Delivery), string(m.DeliveryBy)); err != nil {
 		return 0, err
 	}
 	for i, ref := range m.Refs {
@@ -465,9 +489,6 @@ func (s *Store) AppendMessage(sessionID string, m model.Message) (int, error) {
 		} else if n != 1 {
 			return 0, fmt.Errorf("store: reference %q is no draft of session %q", ref, sessionID)
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return 0, err
 	}
 	return seq, nil
 }
@@ -522,7 +543,7 @@ func (s *Store) Messages(sessionID string) ([]model.Message, error) {
 }
 
 func (s *Store) messages(sessionID string) ([]model.Message, error) {
-	rows, err := s.db.Query(`SELECT seq, kind, state, text, thinking, raw, created_at, finished_at, detail FROM messages WHERE session_id = ? ORDER BY seq`, sessionID)
+	rows, err := s.db.Query(`SELECT seq, kind, state, text, thinking, raw, created_at, finished_at, detail, turn_id, delivery, delivery_by FROM messages WHERE session_id = ? ORDER BY seq`, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -530,10 +551,10 @@ func (s *Store) messages(sessionID string) ([]model.Message, error) {
 	var out []model.Message
 	for rows.Next() {
 		var m model.Message
-		var kind, state string
+		var kind, state, delivery, by string
 		var raw, det sql.NullString
 		var created, fin sql.NullInt64
-		if err := rows.Scan(&m.Seq, &kind, &state, &m.Text, &m.Thinking, &raw, &created, &fin, &det); err != nil {
+		if err := rows.Scan(&m.Seq, &kind, &state, &m.Text, &m.Thinking, &raw, &created, &fin, &det, &m.TurnID, &delivery, &by); err != nil {
 			return nil, err
 		}
 		if det.Valid {
@@ -545,6 +566,7 @@ func (s *Store) messages(sessionID string) ([]model.Message, error) {
 			m.Command, m.CommandOutput = d.Command, d.CommandOutput
 		}
 		m.Kind, m.State = model.MessageKind(kind), model.MessageState(state)
+		m.Delivery, m.DeliveryBy = model.DeliveryState(delivery), agent.Evidence(by)
 		if raw.Valid {
 			m.Raw = json.RawMessage(raw.String)
 		}
@@ -706,35 +728,6 @@ func rulesValue(rules []agent.Rule) any {
 		return nil
 	}
 	return string(b)
-}
-
-// AddMarker adds a marker to a session.
-func (s *Store) AddMarker(sessionID string, m model.Marker) error {
-	_, err := s.db.Exec(`INSERT INTO markers (session_id, after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sessionID, m.AfterSeq, string(m.Kind), m.Trigger, m.PreTokens, m.PostTokens, m.Took.Milliseconds(), m.Stopped, ms(m.At))
-	return err
-}
-
-// Markers returns a session's markers in order.
-func (s *Store) Markers(sessionID string) ([]model.Marker, error) {
-	rows, err := s.db.Query(`SELECT after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at FROM markers WHERE session_id = ? ORDER BY after_seq, rowid`, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []model.Marker
-	for rows.Next() {
-		var m model.Marker
-		var kind string
-		var took int64
-		var at sql.NullInt64
-		if err := rows.Scan(&m.AfterSeq, &kind, &m.Trigger, &m.PreTokens, &m.PostTokens, &took, &m.Stopped, &at); err != nil {
-			return nil, err
-		}
-		m.Kind, m.Took, m.At = model.MarkerKind(kind), time.Duration(took)*time.Millisecond, fromMS(at)
-		out = append(out, m)
-	}
-	return out, rows.Err()
 }
 
 // SetWorkspace sets a workspace's path and whether it is removed.

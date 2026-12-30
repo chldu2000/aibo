@@ -238,10 +238,13 @@ func (w *Workbench) commit(t *outgoingTurn) (model.Message, error) {
 	}
 	s, m := t.s, t.pending.m.Clone()
 	m.CreatedAt, m.FinishedAt = now, now
-	seq, err := w.st.AppendMessage(t.id, m)
+	m.TurnID, m.Delivery = t.turn, model.Submitting
+	record := &model.Turn{ID: t.turn, StartedAt: s.since}
+	seq, err := w.st.BeginTurnWith(t.id, *record, m)
 	if err != nil {
 		return model.Message{}, err
 	}
+	s.record, s.sentSeq = record, seq
 	m.Seq = seq
 	for _, rid := range m.Refs {
 		if r := w.refs[rid]; r != nil {

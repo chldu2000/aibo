@@ -115,7 +115,7 @@ func TestResponses(t *testing.T) {
 func TestDeniedAndStoppedIsAnInterruption(t *testing.T) {
 	p := newParser()
 	evs := p.line([]byte(`{"type":"result","subtype":"error_during_execution","is_error":true,"terminal_reason":"aborted_tools","errors":["x"]}`))
-	if len(evs) != 1 || evs[0] != (agent.TurnEnded{Interrupted: true}) {
+	if len(evs) != 1 || evs[0] != (agent.TurnEnded{Interrupted: true, Reason: agent.EndCanceled, Native: "aborted_tools"}) {
 		t.Errorf("events = %#v", evs)
 	}
 }
@@ -157,7 +157,7 @@ func TestSignedOut(t *testing.T) {
 	if _, ok := evs[1].(agent.NotLoggedIn); !ok {
 		t.Errorf("event 1 = %#v", evs[1])
 	}
-	if evs[2] != (agent.TurnEnded{}) {
+	if evs[2] != (agent.TurnEnded{Reason: agent.EndFailed, Native: "api_error"}) {
 		t.Errorf("event 2 = %#v", evs[2])
 	}
 }

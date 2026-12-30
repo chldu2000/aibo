@@ -234,12 +234,12 @@ func (s *session) write(v any) error {
 func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	content, err := turnContent(turn)
 	if err != nil {
-		return err
+		return agent.Undelivered(err)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closing {
-		return agent.ErrClosed
+		return agent.Undelivered(agent.ErrClosed)
 	}
 	if s.running {
 		return agent.ErrBusy
@@ -353,7 +353,12 @@ func (s *session) read(stdout io.Reader) {
 			}
 			s.events <- agent.Failed{Message: msg, Exited: true}
 		}
-		s.events <- agent.TurnEnded{Interrupted: true}
+		// Closed by aibo, the turn was stopped; else how it ended is unknown.
+		end := agent.TurnEnded{Interrupted: true}
+		if closing {
+			end.Reason = agent.EndCanceled
+		}
+		s.events <- end
 	}
 	close(s.events)
 	close(s.exited)

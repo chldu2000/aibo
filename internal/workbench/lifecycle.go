@@ -184,9 +184,30 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 			briefs = append(briefs, r.Brief)
 		}
 	}
-	text := refs.TurnText(briefs, last.Text)
+	text, seq := refs.TurnText(briefs, last.Text), last.Seq
+	// The message's turn goes on: what the Agent says now belongs to it.
+	record := &model.Turn{ID: last.TurnID, StartedAt: w.now()}
+	if record.ID != "" {
+		if err := w.st.BeginTurn(id, *record); err != nil {
+			w.mu.Unlock()
+			return nil, err
+		}
+	} else {
+		// From before turns were kept: it is one from here on.
+		record.ID = newID("t_")
+		if err := w.st.AdoptTurn(id, *record, seq); err != nil {
+			w.mu.Unlock()
+			return nil, err
+		}
+		for i := range s.msgs {
+			if m := &s.msgs[i]; m.Seq >= seq && m.TurnID == "" {
+				m.TurnID = record.ID
+			}
+		}
+	}
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
-	s.since, s.retrying, s.turn = w.now(), nil, newID("t_")
+	s.since, s.retrying, s.turn = record.StartedAt, nil, newID("t_")
+	s.record, s.sentSeq = record, 0
 	native, turn, mode := s.native, s.turn, s.info.CollaborationMode
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
@@ -198,10 +219,12 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 				return err
 			}
 		}
-		if err := native.Send(context.Background(), agent.Turn{Text: text, CollaborationMode: mode}); err != nil {
+		w.resubmitting(id, turn, seq)
+		if err := native.Send(context.Background(), agent.Turn{ID: turn, Text: text, CollaborationMode: mode}); err != nil {
 			w.fail(id, turn, StepSend, err)
 			return err
 		}
+		w.handover(id, turn, seq, model.Submitted)
 		return nil
 	}, nil
 }

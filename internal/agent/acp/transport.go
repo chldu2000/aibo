@@ -146,16 +146,16 @@ func (s *session) write(ctx context.Context, msg object) error {
 	defer cancel()
 	select {
 	case <-s.done:
-		return agent.ErrClosed
+		return agent.Undelivered(agent.ErrClosed)
 	case <-s.stopping:
-		return agent.ErrClosed
+		return agent.Undelivered(agent.ErrClosed)
 	case <-ctx.Done():
-		return ctx.Err()
+		return agent.Undelivered(ctx.Err())
 	case s.writeLock <- struct{}{}:
 	}
 	defer func() { <-s.writeLock }()
 	if err := ctx.Err(); err != nil {
-		return err
+		return agent.Undelivered(err)
 	}
 	stop := context.AfterFunc(ctx, func() { s.cmd.Cancel() })
 	defer stop()
@@ -259,6 +259,7 @@ func (s *session) read() {
 	clear(s.forms)
 	s.mu.Unlock()
 	if active {
+		// It never answered the prompt: how the turn ended is unknown.
 		s.emit(agent.TurnEnded{Interrupted: true})
 	}
 }
@@ -299,6 +300,10 @@ func (s *session) response(m envelope) {
 			err = errors.New("missing ACP stopReason")
 		}
 	}
+	reason := endReason(end.StopReason)
+	if m.Error != nil {
+		reason = agent.EndFailed
+	}
 	interrupted := end.StopReason == "cancelled" || err != nil
 	if interrupted {
 		// TurnEnded marks an unfinished reply interrupted in the workbench.
@@ -322,8 +327,25 @@ func (s *session) response(m envelope) {
 	clear(s.declined)
 	s.mu.Unlock()
 	s.cancelForms(context.Background(), forms)
-	s.emit(agent.TurnEnded{Interrupted: interrupted})
+	s.emit(agent.TurnEnded{Interrupted: interrupted, Reason: reason, Native: end.StopReason})
 }
+
+// endReason reads the stopReason of ACP v1's session/prompt; one it does
+// not list is unknown.
+func endReason(stop string) agent.EndReason {
+	switch stop {
+	case "end_turn":
+		return agent.EndCompleted
+	case "cancelled":
+		return agent.EndCanceled
+	case "max_tokens", "max_turn_requests":
+		return agent.EndLimited
+	case "refusal":
+		return agent.EndRefused
+	}
+	return agent.EndUnknown
+}
+
 func (s *session) incoming(m envelope) {
 	var p struct {
 		SessionID string

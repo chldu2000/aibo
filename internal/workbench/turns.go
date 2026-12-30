@@ -219,7 +219,7 @@ func (w *Workbench) accept(id string, o Outgoing, retry string) (func() error, e
 	}
 	// Running from here, so that nothing else starts meanwhile.
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
-	s.since, s.retrying = w.now(), nil
+	s.since, s.retrying, s.sentSeq = w.now(), nil, 0
 	s.turn, s.handing, s.stopAsked = newID("t_"), false, false
 	t := &outgoingTurn{id: id, turn: s.turn, s: s, text: text, cmd: cmd, files: files, images: images, collaborationMode: s.info.CollaborationMode}
 	if w.readDirs(id, s, ws, p.refs) && s.native != nil && w.dirsAtStart(s.info.Agent) {
@@ -273,11 +273,12 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 		// Sent with a space before it: words, not a command.
 		send = " " + send
 	}
-	if err := native.Send(context.Background(), agent.Turn{Text: refs.TurnText(t.briefs, send), Files: t.files, Images: t.images, Command: t.cmd, CollaborationMode: t.collaborationMode}); err != nil {
+	if err := native.Send(context.Background(), agent.Turn{ID: t.turn, Text: refs.TurnText(t.briefs, send), Files: t.files, Images: t.images, Command: t.cmd, CollaborationMode: t.collaborationMode}); err != nil {
 		// The Agent may have got it: it is not sent again by itself.
 		w.fail(t.id, t.turn, StepSend, err)
 		return &DeliveryError{ID: t.pending.id, Seq: m.Seq, Err: err}
 	}
+	w.handover(t.id, t.turn, m.Seq, model.Submitted)
 	if w.handed(t, native) {
 		if err := native.Interrupt(context.Background()); err != nil {
 			w.log.Warn("stopping a turn just sent", "session", t.id, "error", err.Error())
@@ -410,6 +411,13 @@ func (w *Workbench) fail(id, turn string, step Step, err error) {
 	if p := s.sending(); p != nil && p.attempt == turn {
 		p.attempt, p.state, p.err = "", PendingFailed, err
 	}
+	reason := agent.EndFailed
+	if step == StepSend || step == StepCompact {
+		var state model.DeliveryState
+		state, reason = failedDelivery(err)
+		w.delivery(id, s, s.sentSeq, state, "")
+	}
+	w.endRecord(id, s, reason, "")
 	w.finishRun(id, s)
 	if step == StepStart && errors.Is(err, agent.ErrResumeFailed) {
 		s.resumeFailed, s.readOnly = err, false
@@ -474,7 +482,11 @@ func (w *Workbench) pump(id string, native agent.Session) {
 	var changed []model.Message
 	if s.sending() == nil {
 		// Else the turn has not reached it, and starts another.
-		changed = w.endTurn(id, s, model.Interrupted)
+		reason := agent.EndUnknown
+		if w.closing {
+			reason = agent.EndCanceled
+		}
+		changed = w.endTurn(id, s, agent.TurnEnded{Interrupted: true, Reason: reason})
 	}
 	s.backgroundCommands = nil
 	w.mu.Unlock()

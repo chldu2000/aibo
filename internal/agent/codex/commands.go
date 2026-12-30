@@ -171,7 +171,8 @@ func skillInput(c *agent.Command) (map[string]any, bool) {
 // reset carries out "/clear" and "/new" as the TUI does: a new thread, in
 // the same settings, which the session goes on in. It is a turn of its
 // own, which reports ContextReset and the new native session.
-func (s *session) reset() {
+// turnID is the turn's (agent.Turn.ID).
+func (s *session) reset(turnID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	s.mu.Lock()
@@ -182,7 +183,7 @@ func (s *session) reset() {
 		s.mu.Lock()
 		s.running = false
 		s.mu.Unlock()
-		s.emit(agent.Failed{Message: "thread/start: " + err.Error()}, agent.TurnEnded{})
+		s.emit(agent.Failed{Message: "thread/start: " + err.Error()}, agent.TurnEnded{Reason: agent.EndFailed})
 		return
 	}
 	var res struct {
@@ -207,7 +208,10 @@ func (s *session) reset() {
 	s.mu.Lock()
 	s.running = false
 	s.mu.Unlock()
-	s.emit(append(evs, agent.TurnEnded{})...)
+	if turnID != "" {
+		evs = append(evs, agent.Delivered{TurnID: turnID, By: agent.ByResponse})
+	}
+	s.emit(append(evs, agent.TurnEnded{Reason: agent.EndCompleted})...)
 }
 
 // rekey files a session under its new thread, letting the old go.

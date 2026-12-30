@@ -242,7 +242,9 @@ type Session interface {
 	// Close, or when the Agent's process ends.
 	Events() <-chan Event
 	// Send starts a turn with the user's input. Its events arrive on
-	// Events, ending with TurnEnded.
+	// Events, ending with TurnEnded. An error that is no
+	// UndeliveredError, nor ErrBusy, leaves unknown whether the Agent got
+	// the input.
 	Send(ctx context.Context, turn Turn) error
 	// Interrupt stops the running turn, which then ends with
 	// TurnEnded{Interrupted: true}. Without a running turn it does nothing.
@@ -267,6 +269,9 @@ type Session interface {
 
 // Turn is the user's input for one turn.
 type Turn struct {
+	// ID is the workbench's own of this sending, which Delivered names; it
+	// does not go to the Agent. Empty when nothing is to be reported.
+	ID string
 	// Text is what the Agent receives.
 	Text string
 	// Files are the files and directories the user mentioned, which the
@@ -575,6 +580,10 @@ type NotLoggedIn struct{}
 type TurnEnded struct {
 	// Interrupted is set when the turn was stopped before it finished.
 	Interrupted bool
+	// Reason is why it ended. Native is the Agent's own word for it, kept
+	// as it came, also when the adapter does not know it.
+	Reason EndReason
+	Native string
 }
 
 // Failed reports an error of the turn or the session, in the Agent's own

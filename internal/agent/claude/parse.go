@@ -81,6 +81,7 @@ type envelope struct {
 	Result         string   `json:"result"`
 	Errors         []string `json:"errors"`
 	TerminalReason string   `json:"terminal_reason"`
+	StopReason     string   `json:"stop_reason"`
 	ModelUsage     map[string]struct {
 		ContextWindow int `json:"contextWindow"`
 	} `json:"modelUsage"`
@@ -460,7 +461,7 @@ func (p *parser) result(e envelope) []agent.Event {
 	if p.loggedOut {
 		p.loggedOut = false
 		// NotLoggedIn said so: the session shows how to sign in.
-		return []agent.Event{agent.TurnEnded{}}
+		return []agent.Event{agent.TurnEnded{Reason: agent.EndFailed, Native: nativeEnd(e)}}
 	}
 	if size := e.ModelUsage[p.model].ContextWindow; size > 0 {
 		out = append(out, agent.ContextUsage{Size: size})
@@ -475,11 +476,44 @@ func (p *parser) result(e envelope) []agent.Event {
 		}
 		out = append(out, agent.Failed{Message: msg})
 	}
-	out = append(out, agent.TurnEnded{Interrupted: interrupted})
+	end := agent.TurnEnded{Interrupted: true, Reason: agent.EndCanceled, Native: nativeEnd(e)}
+	if !interrupted {
+		end.Interrupted = false
+		end.Reason, end.Native = endReason(e)
+	}
+	out = append(out, end)
 	p.interrupting = false
 	p.child = 0
 	clear(p.started)
 	clear(p.thought)
 	clear(p.asks)
 	return out
+}
+
+// nativeEnd is Claude Code's word for how a turn ended.
+func nativeEnd(e envelope) string {
+	if e.TerminalReason != "" {
+		return e.TerminalReason
+	}
+	return e.Subtype
+}
+
+// endReason reads a result that was not interrupted: why the turn ended,
+// and the word that says so. The model's own stop_reason tells an answer
+// cut short or refused, which the result can still call a success.
+func endReason(e envelope) (agent.EndReason, string) {
+	native := nativeEnd(e)
+	switch {
+	case e.TerminalReason == "max_turns", e.Subtype == "error_max_turns", e.Subtype == "error_max_budget_usd":
+		return agent.EndLimited, native
+	case e.StopReason == "max_tokens":
+		return agent.EndLimited, e.StopReason
+	case e.StopReason == "refusal":
+		return agent.EndRefused, e.StopReason
+	case e.IsError:
+		return agent.EndFailed, native
+	case native == "completed", native == "success":
+		return agent.EndCompleted, native
+	}
+	return agent.EndUnknown, native
 }

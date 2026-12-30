@@ -97,7 +97,8 @@ type notification struct {
 	Turn struct {
 		Status string `json:"status"`
 		Error  *struct {
-			Message string `json:"message"`
+			Message        string          `json:"message"`
+			CodexErrorInfo json.RawMessage `json:"codexErrorInfo"`
 		} `json:"error"`
 	} `json:"turn"`
 	Error *struct {
@@ -303,19 +304,33 @@ func (t *thread) handle(method string, params json.RawMessage) []agent.Event {
 	case "turn/completed":
 		clear(t.files)
 		clear(t.commands)
+		loggedOut := t.loggedOut
 		t.compacting, t.loggedOut = false, false
 		out := t.flushReasoning()
+		end := agent.TurnEnded{Native: n.Turn.Status}
 		switch n.Turn.Status {
+		case "completed":
+			end.Reason = agent.EndCompleted
 		case "interrupted":
-			return append(out, agent.TurnEnded{Interrupted: true})
+			end.Interrupted, end.Reason = true, agent.EndCanceled
+			if loggedOut {
+				// The adapter stopped it, there being no use in going on.
+				end.Reason = agent.EndFailed
+			}
 		case "failed":
 			msg := ""
-			if n.Turn.Error != nil {
-				msg = n.Turn.Error.Message
+			end.Reason = agent.EndFailed
+			if e := n.Turn.Error; e != nil {
+				msg = e.Message
+				var info string
+				// The limits of codexErrorInfo; most others are objects.
+				if json.Unmarshal(e.CodexErrorInfo, &info) == nil && (info == "contextWindowExceeded" || info == "usageLimitExceeded") {
+					end.Reason, end.Native = agent.EndLimited, info
+				}
 			}
 			out = append(out, agent.Failed{Message: msg})
 		}
-		return append(out, agent.TurnEnded{})
+		return append(out, end)
 	}
 	return nil
 }

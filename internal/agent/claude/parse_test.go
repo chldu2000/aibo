@@ -211,7 +211,7 @@ func TestTodoWriteIsAPlanAndThinkingAttaches(t *testing.T) {
 		agent.PlanUpdated{PlanID: "todos", Items: []agent.PlanItem{{Text: "读", Status: agent.PlanCompleted}, {Text: "写", Status: agent.PlanInProgress}}},
 		agent.ToolFinished{ToolID: "t2", Output: "a\n[image]", IsError: true},
 		agent.Failed{Message: "too many turns"},
-		agent.TurnEnded{},
+		agent.TurnEnded{Reason: agent.EndLimited, Native: "error_max_turns"},
 	}
 	if len(evs) != len(want) {
 		t.Fatalf("events = %#v", evs)

@@ -52,7 +52,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	// Anything but another retry, or what it uses: the Agent got on.
 	switch ev.(type) {
-	case agent.Retrying, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage:
+	case agent.Retrying, agent.Delivered, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage:
 	default:
 		s.retrying = nil
 	}
@@ -61,6 +61,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		w.log.Warn("agent retrying", "session", id, "message", e.Message)
 		if s.running {
 			s.retrying = &e
+		}
+	case agent.Delivered:
+		if m := w.confirmed(id, s, e); m != nil {
+			changed = append(changed, *m)
 		}
 	case agent.SettingsReported:
 		s.reported = e
@@ -323,18 +327,18 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			}
 		}
 	case agent.TurnEnded:
-		end := model.Done
-		if e.Interrupted {
-			end = model.Interrupted
+		if e.Reason == agent.EndCompleted && s.err != nil {
+			// An error came in the turn: not all of it was done, or kept.
+			e.Reason = agent.EndFailed
 		}
-		w.log.Info("turn ended", "session", id, "interrupted", e.Interrupted, "took", now.Sub(s.since).Round(time.Millisecond))
+		w.log.Info("turn ended", "session", id, "interrupted", e.Interrupted, "reason", string(e.Reason), "native", e.Native, "took", now.Sub(s.since).Round(time.Millisecond))
 		if seq := s.commandSeq; seq != 0 && !e.Interrupted && s.err == nil && len(s.msgs) > 0 && s.msgs[len(s.msgs)-1].Seq == seq &&
 			!slices.ContainsFunc(s.markers, func(m model.Marker) bool { return m.AfterSeq == seq }) {
 			// The command ran, and said nothing: not even a marker, as
 			// "/clear" leaves.
 			w.addMarker(id, s, model.Marker{Kind: model.CommandRan, At: now})
 		}
-		changed = w.endTurn(id, s, end)
+		changed = w.endTurn(id, s, e)
 		s.info.ActiveAt, s.lastActive = now, now
 		w.st.Touch(id, now)
 	case agent.ContextReset:
@@ -408,7 +412,7 @@ func (w *Workbench) item(id string, s *session, key string, m model.Message) (i 
 	if i, ok := s.items[key]; ok {
 		return i, false, !s.msgs[i].State.Ended()
 	}
-	m.State = model.Streaming
+	m.State, m.TurnID = model.Streaming, s.turnID()
 	seq, err := w.st.AppendMessage(id, m)
 	if err != nil {
 		s.err = &Failure{StepSave, err}
@@ -444,9 +448,13 @@ func childItem(p *model.Message, key string, kind model.MessageKind, now time.Ti
 	return &p.Children[len(p.Children)-1]
 }
 
-// endTurn ends the running turn, ending its messages still streaming as
-// state. w.mu is held. It returns the messages it changed.
-func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []model.Message {
+// endTurn ends the running turn as end says, and its messages still
+// streaming with it. w.mu is held. It returns the messages it changed.
+func (w *Workbench) endTurn(id string, s *session, end agent.TurnEnded) []model.Message {
+	state := model.Done
+	if end.Interrupted {
+		state = model.Interrupted
+	}
 	var changed []model.Message
 	now := w.now()
 	for _, i := range s.items {
@@ -476,6 +484,9 @@ func (w *Workbench) endTurn(id string, s *session, state model.MessageState) []m
 		s.streams[m.Seq].finish(m)
 		w.saveMessage(id, s, *m)
 		changed = append(changed, m.Clone())
+	}
+	if m := w.endRecord(id, s, end.Reason, end.Native); m != nil {
+		changed = append(changed, *m)
 	}
 	sort.Slice(changed, func(i, j int) bool { return changed[i].Seq < changed[j].Seq })
 	if s.running && !s.since.IsZero() {

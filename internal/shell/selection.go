@@ -57,9 +57,9 @@ func (s *Shell) startSelecting(v *sessionView) {
 	}
 }
 
-// recent is the range of the last n turns that have ended: from the user
-// message that starts the first of them (or the session's start), to the
-// last message that has ended. Tool calls do not count as turns; those
+// recent is the range of the last n turns that have ended
+// (model.TurnGroups): from the first message of the first of them (or the
+// session's start), to the last message that has ended. Tool calls do not count as turns; those
 // within the turns are in the range.
 func (v *sessionView) recent(n int) (from, to int, ok bool) {
 	last := -1
@@ -72,16 +72,19 @@ func (v *sessionView) recent(n int) (from, to int, ok bool) {
 	if last < 0 {
 		return 0, 0, false
 	}
-	from = v.msgs[0].Seq
+	groups := model.TurnGroups(v.msgs)
+	seen := map[int]bool{}
+	first := last
 	for i := last; i >= 0; i-- {
-		if v.msgs[i].Kind == model.UserMessage {
-			if n--; n == 0 {
-				from = v.msgs[i].Seq
+		if !seen[groups[i]] {
+			if len(seen) == n {
 				break
 			}
+			seen[groups[i]] = true
 		}
+		first = i
 	}
-	return from, v.msgs[last].Seq, true
+	return v.msgs[first].Seq, v.msgs[last].Seq, true
 }
 
 func (s *Shell) stopSelecting(v *sessionView) {
@@ -120,23 +123,20 @@ func (v *sessionView) choose(from, to int) {
 	v.sel.from, v.sel.to, v.sel.filled = from, to, false
 }
 
-// wholeTurns widens the choice to the turns it touches: from the user
-// message that starts the first (or the session's start), to the message
-// before the next user message (or the session's end).
+// wholeTurns widens the choice to all the messages of the turns it touches
+// (model.TurnGroups).
 func (v *sessionView) wholeTurns() {
-	if len(v.msgs) == 0 {
-		return
-	}
-	from, to := v.msgs[0].Seq, v.msgs[len(v.msgs)-1].Seq
-	for _, m := range v.msgs {
-		if m.Kind != model.UserMessage {
-			continue
+	groups := model.TurnGroups(v.msgs)
+	touched := map[int]bool{}
+	for i, m := range v.msgs {
+		if m.Seq >= v.sel.from && m.Seq <= v.sel.to {
+			touched[groups[i]] = true
 		}
-		if m.Seq <= v.sel.from {
-			from = m.Seq
-		} else if m.Seq > v.sel.to {
-			to = m.Seq - 1
-			break
+	}
+	from, to := v.sel.from, v.sel.to
+	for i, m := range v.msgs {
+		if touched[groups[i]] {
+			from, to = min(from, m.Seq), max(to, m.Seq)
 		}
 	}
 	v.choose(from, to)

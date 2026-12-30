@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"strings"
@@ -54,6 +55,33 @@ type Agent struct {
 	commandsErr  error
 	commandLists int
 	live         []*session
+	// inputs is what the sessions declare (SetInputs); ending how turns
+	// end that are not interrupted (EndTurnsWith).
+	inputs map[agent.InputKind]agent.InputSupport
+	ending agent.TurnEnded
+}
+
+// SetInputs sets what the fake's sessions declare for each kind of input
+// (agent.InputDeclarer); none at first. With text Acknowledged, each turn
+// sent is confirmed (agent.Delivered) before its other events.
+func (a *Agent) SetInputs(in map[agent.InputKind]agent.InputSupport) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.inputs = maps.Clone(in)
+}
+
+// EndTurnsWith makes the turns that are not interrupted end with e, rather
+// than completed.
+func (a *Agent) EndTurnsWith(e agent.TurnEnded) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.ending = e
+}
+
+func (s *session) InputSupport() map[agent.InputKind]agent.InputSupport {
+	s.agent.mu.Lock()
+	defer s.agent.mu.Unlock()
+	return maps.Clone(s.agent.inputs)
 }
 
 // SetCommands sets the fake's Agent commands. fromSession makes it tell
@@ -112,7 +140,7 @@ func (a *Agent) Commands(context.Context, string) ([]agent.Command, error) {
 
 // New returns a fake Agent answering every turn with respond.
 func New(respond Responder) *Agent {
-	return &Agent{respond: respond, decisions: make(chan Decision, 64), modes: make(chan string, 64)}
+	return &Agent{respond: respond, ending: agent.TurnEnded{Reason: agent.EndCompleted}, decisions: make(chan Decision, 64), modes: make(chan string, 64)}
 }
 
 // Decision is an answer to an approval request a Responder emitted.
@@ -298,7 +326,7 @@ func (s *session) Events() <-chan agent.Event { return s.events }
 
 func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	s.agent.mu.Lock()
-	err, held := s.agent.sendFails, s.agent.sendsHeld
+	err, held, acked := s.agent.sendFails, s.agent.sendsHeld, s.agent.inputs[agent.InputText].Acknowledged
 	s.agent.mu.Unlock()
 	if held != nil {
 		<-held
@@ -320,6 +348,9 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	opts := s.opts
 	go func() {
 		defer s.turns.Done()
+		if acked && turn.ID != "" {
+			s.events <- agent.Delivered{TurnID: turn.ID, NativeID: "fake-" + turn.ID, By: agent.ByResponse}
+		}
 		if turn.Text == CompactTurn {
 			s.events <- agent.Compacted{Trigger: "manual", PreTokens: 1000, PostTokens: 100}
 		} else {
@@ -328,7 +359,13 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 		s.mu.Lock()
 		s.cancel = nil
 		s.mu.Unlock()
-		s.events <- agent.TurnEnded{Interrupted: ctx.Err() != nil}
+		s.agent.mu.Lock()
+		end := s.agent.ending
+		s.agent.mu.Unlock()
+		if ctx.Err() != nil {
+			end = agent.TurnEnded{Interrupted: true, Reason: agent.EndCanceled}
+		}
+		s.events <- end
 		cancel()
 	}()
 	return nil

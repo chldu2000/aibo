@@ -249,7 +249,7 @@ func (s *server) send(v any) error {
 		return err
 	}
 	if s.isDead() {
-		return fmt.Errorf("%w: the app-server exited", agent.ErrClosed)
+		return agent.Undelivered(fmt.Errorf("%w: the app-server exited", agent.ErrClosed))
 	}
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
@@ -343,7 +343,8 @@ func (s *server) read(stdout io.Reader) {
 			if ch != nil {
 				r := response{result: m.Result}
 				if m.Error != nil {
-					r.err = fmt.Errorf("%s（%d）", m.Error.Message, m.Error.Code)
+					// Turned down: what the request carried was not taken.
+					r.err = agent.Undelivered(fmt.Errorf("%s（%d）", m.Error.Message, m.Error.Code))
 				}
 				ch <- r
 			}
@@ -540,7 +541,7 @@ func (s *session) notify(threadID, method string, params json.RawMessage) {
 func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 	s.mu.Lock()
 	if s.closed || s.closing || s.running {
-		err := agent.ErrClosed
+		err := agent.Undelivered(agent.ErrClosed)
 		if s.running {
 			err = agent.ErrBusy
 		}
@@ -551,7 +552,7 @@ func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 	s.interrupting = false
 	if turn.Command != nil && turn.Command.Handling == agent.ByReset {
 		s.mu.Unlock()
-		go s.reset()
+		go s.reset(turn.ID)
 		return nil
 	}
 	var method string
@@ -589,6 +590,9 @@ func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 	}
 	if s.running { // the turn may have ended already
 		s.turn = res.Turn.ID
+	}
+	if turn.ID != "" && !s.closed {
+		s.events <- agent.Delivered{TurnID: turn.ID, NativeID: res.Turn.ID, By: agent.ByResponse}
 	}
 	return nil
 }
@@ -641,7 +645,13 @@ func (s *session) ended(msg string) {
 		if msg != "" {
 			s.events <- agent.Failed{Message: msg}
 		}
-		s.events <- agent.TurnEnded{Interrupted: true}
+		// Let go by aibo, the turn was stopped; the server gone, how it
+		// ended is unknown.
+		end := agent.TurnEnded{Interrupted: true}
+		if s.closing {
+			end.Reason = agent.EndCanceled
+		}
+		s.events <- end
 		s.running = false
 	}
 	close(s.events)

@@ -237,7 +237,11 @@ type session struct {
 	err        error
 	// turn identifies the last turn begun, "" once canceled: what a turn
 	// does late, when it is no longer the last, is dropped.
-	turn       string
+	turn string
+	// record is the running turn as recorded, nil until it is and once it
+	// ended; sentSeq the user message last handed over in turn, 0 for none.
+	record     *model.Turn
+	sentSeq    int
 	connecting Connecting
 	// outbox are the messages not recorded; recorded the last that was.
 	outbox   []*pendingSend
@@ -292,6 +296,10 @@ func Open(o Options) (*Workbench, error) {
 	}
 	// Messages a previous run left streaming were cut off by it.
 	if err := st.InterruptStreaming(o.Now()); err != nil {
+		st.Close()
+		return nil, err
+	}
+	if err := st.EndLostTurns(o.Now()); err != nil {
 		st.Close()
 		return nil, err
 	}
@@ -647,19 +655,6 @@ func (w *Workbench) Markers(id string) []model.Marker {
 	return append([]model.Marker(nil), s.markers...)
 }
 
-// TurnEnds returns where a session's turns ended, how long each took and
-// whether it was stopped, in order. Turns from before these were kept
-// have none.
-func (w *Workbench) TurnEnds(id string) []model.Marker {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	s, ok := w.sessions[id]
-	if !ok || w.load(id, s) != nil {
-		return nil
-	}
-	return append([]model.Marker(nil), s.turns...)
-}
-
 // addMarker marks something after the session's last message. w.mu is
 // held.
 func (w *Workbench) addMarker(id string, s *session, m model.Marker) {
@@ -738,7 +733,13 @@ func (w *Workbench) acceptCompact(id string) (func() error, error) {
 		w.mu.Unlock()
 		return nil, ErrNothingToCompact
 	}
-	s.running, s.err, s.items, s.turn = true, nil, map[string]int{}, newID("t_")
+	record := &model.Turn{ID: newID("t_"), StartedAt: w.now()}
+	if err := w.st.BeginTurn(id, *record); err != nil {
+		w.mu.Unlock()
+		return nil, err
+	}
+	s.running, s.err, s.items, s.turn = true, nil, map[string]int{}, record.ID
+	s.record, s.sentSeq = record, 0
 	native, turn := s.native, s.turn
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})

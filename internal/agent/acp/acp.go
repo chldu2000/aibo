@@ -237,12 +237,12 @@ func (s *session) Events() <-chan agent.Event { return s.events }
 func (s *session) Send(ctx context.Context, t agent.Turn) error {
 	blocks := make([]object, 0, len(t.Images)+1)
 	if len(t.Images) > 0 && !s.image {
-		return errors.New("ACP agent does not accept image prompts")
+		return agent.Undelivered(errors.New("ACP agent does not accept image prompts"))
 	}
 	for _, im := range t.Images {
 		data, err := os.ReadFile(im.Path)
 		if err != nil {
-			return err
+			return agent.Undelivered(err)
 		}
 		blocks = append(blocks, object{"type": "image", "mimeType": im.MIME, "data": base64.StdEncoding.EncodeToString(data)})
 	}
@@ -262,5 +262,5 @@ func (s *session) Send(ctx context.Context, t agent.Turn) error {
 	return s.prompt(ctx, blocks)
 }
 func (s *session) Compact(context.Context) error {
-	return errors.New("ACP does not expose a compaction operation")
+	return agent.Undelivered(errors.New("ACP does not expose a compaction operation"))
 }

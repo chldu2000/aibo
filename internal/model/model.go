@@ -101,6 +101,13 @@ type Message struct {
 	Seq   int
 	Kind  MessageKind
 	State MessageState
+	// TurnID is the turn it belongs to (Turn.ID): empty from before turns
+	// were kept, or when the Agent sent it outside any turn.
+	TurnID string `json:",omitempty"`
+	// Delivery is how far a user message got, and DeliveryBy what shows
+	// that the Agent has it, once Accepted.
+	Delivery   DeliveryState  `json:",omitempty"`
+	DeliveryBy agent.Evidence `json:",omitempty"`
 	// Text is the user's own words for a user message (without any
 	// reference blocks), or the Agent's text.
 	Text string
