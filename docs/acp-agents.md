@@ -29,7 +29,7 @@
 
 ### 修改和移除
 
-在 **设置 → Agent** 中，点击 OpenCode 或自定义 Agent 卡片上的 **编辑…**，即可修改显示名称、可执行文件、启动参数和 MCP 工具前缀。参数每行一个，例如 `--config` 与含空格的配置路径应分别占一行，路径无需加引号。Agent ID 固定，旧会话仍指向同一实例。保存后，新会话和已有会话的下一轮使用新配置，正在进行的轮次可以完成。
+在 **设置 → Agent** 中，点击 OpenCode 或自定义 Agent 卡片上的 **编辑…**，即可修改显示名称、可执行文件、启动参数、MCP 工具前缀和协议版本。参数每行一个，例如 `--config` 与含空格的配置路径应分别占一行，路径无需加引号。Agent ID 固定，旧会话仍指向同一实例。保存后，新会话和已有会话的下一轮使用新配置，正在进行的轮次可以完成。
 
 点击卡片上的 **移除…** 并确认后，该 Agent 会从新建会话菜单移除。历史消息仍可查看。要继续使用原会话，可用相同 ID 重新添加 Agent，或点击 **恢复默认 OpenCode**（**恢复默认 Cursor**）。恢复后的 OpenCode 使用默认命令 `opencode` 和启动参数 `acp`，Cursor 使用 `cursor-agent` 和 `acp`。续聊还需要 Agent 保有对应的原生会话数据。
 
@@ -59,6 +59,7 @@
 | `args` | 启动参数数组，默认空数组。每项作为一个参数直接传入，其中的空格无需再加引号。 |
 | `toolPrefix` | 引用摘要中，Agent 在 MCP 工具名前看到的前缀。默认 `aibo_`。OpenCode 1.19.6 使用 `aibo_read_reference`，2.4.2 的 Code Mode 使用 `aibo.read_reference`。内置 OpenCode 会根据检测到的版本选择。 |
 | `modes` | 可选。按模式 ID 标注 ACP 不报告的信息：`risk` 为 `safe`、`caution` 或 `danger`（省略即 `caution`，对应界面上的安全、注意、危险），`readOnly` 表示该模式不改文件，`default` 表示新会话的默认模式（最多一个）。没有标注的模式按“注意”、非只读显示，切换前不会再确认，所以 Agent 有不经询问就执行操作的模式时，请标为 `danger`。例如 `"modes": {"bypassPermissions": {"risk": "danger"}}`。设置页编辑 Agent 时保留这一项，但不提供编辑界面。 |
+| `protocol` | 可选。`v1` 只用 ACP v1，`v2` 只用 ACP v2（预览），`auto` 先请求 v2，Agent 只支持 v1 时改用 v1 重新连接。省略即 `v1`。更改在下次连接时生效。 |
 
 文件中没有 `opencode`（`cursor`）条目时，aibo 加载预置的 OpenCode（Cursor）。在设置页移除它会保存 `{"id":"opencode","removed":true}`（`cursor` 同理），重启后仍然生效。移除自定义 Agent 则直接删去对应条目。请为不同的 Agent 分配不同的 `id`。
 
@@ -66,7 +67,9 @@
 
 | 操作 | 当前行为 |
 | --- | --- |
-| 新建与对话 | 每个工作台会话独占一个 stdio 进程，协商 ACP v1。用户登记的可执行文件在启动会话和读取模型、模式列表（见下）时进行协议握手。回复、思考、计划和工具结果进入工作台时间线。回复按 Agent 给的 `messageId` 分条；没有 `messageId` 时（ACP v1 里它是可选的，Cursor CLI 就不给），工具调用和计划更新之前的文字是一条，之后的是另一条，按发生的顺序显示。 |
+| 新建与对话 | 每个工作台会话独占一个 stdio 进程，按 `protocol` 设置协商版本，默认 ACP v1。用户登记的可执行文件在启动会话和读取模型、模式列表（见下）时进行协议握手。回复、思考、计划和工具结果进入工作台时间线。回复按 Agent 给的 `messageId` 分条；没有 `messageId` 时（ACP v1 里它是可选的，Cursor CLI 就不给），工具调用和计划更新之前的文字是一条，之后的是另一条，按发生的顺序显示。 |
+| 协议版本 | `auto` 最多回退一次，而且只在 Agent 明确表示不支持 v2 时回退。登录失败、超时和进程退出按原样报告，不降级。双方没有共同版本时，错误会列出请求的版本、Agent 支持的版本和可用的设置。Agent 卡片显示上次协商到的版本。v2 仍是预览功能，aibo 的实现只用模拟 Agent 验证过。 |
+| 追加消息 | 以 v2 连接时，可以在 Agent 工作中追加文字消息，由 Agent 决定处理时机。Agent 没有说明归属时，消息只标为“追加消息”。等待审批或回答时只能排队。v1 连接只提供排队。 |
 | 引用 | 工作台会话要求 Agent 声明支持 HTTP MCP。新建和续接都会传入当前工作区和该会话的 MCP 地址、Bearer 令牌。缺少 HTTP 支持时，启动会报告原因。 |
 | 审批与停止 | 显示 Agent 给出的选项，用原选项 ID 答复。等待审批时停止，会同时通知 Agent 取消轮次并取消挂起的审批。Agent 提前退出时，工作台结束该轮并保留已收到的内容。 |
 | 表单提问 | aibo 在握手时声明 `clientCapabilities.elicitation.form`。在回合中的会话作用域内，`elicitation/create` 以问题卡显示单选、多选、文本、数字和开关。提交时回 `accept` 和类型化的 `content`，拒绝时回 `decline`，停止回合或关闭会话时回 `cancel`。会话外的表单回 `decline`，未声明的模式回 `-32602`。 |
@@ -99,6 +102,13 @@ go test ./internal/contract -run '^TestContractCursor' -count=1 -v -timeout 20m
 ```
 
 Windows Cursor CLI 2026.11.22 已用这两个测试验证。
+
+`TestContractACPFallback*` 检查 OpenCode 和 Cursor 在三种协议设置下的表现：只用 v2 时报告版本不匹配，默认和自动设置都以 v1 启动。测试不发消息。Agent 开始支持 v2 后会跳过，这时需要另行验收 v2。
+
+```powershell
+$env:AIBO_CONTRACT = "1"
+go test ./internal/contract -run ContractACPFallback -count=1 -v -timeout 20m
+```
 
 `TestContractACPFileChanges` 让 OpenCode 和 Cursor 各改一个文件、新建一个文件，检查改动和差异，**会用掉一轮额度**。OpenCode 这一项用你自己的 OpenCode 配置（登录和模型在里面），只在临时工作区里改文件。2026-11-28 在 Windows 上通过。
 

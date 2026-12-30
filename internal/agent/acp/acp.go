@@ -1,5 +1,8 @@
-// Package acp drives local Agent Client Protocol v1 executables over stdio.
-// Each native session owns a process, including when resuming in the same workspace.
+// Package acp drives local Agent Client Protocol executables over stdio, in
+// v1 or v2 as each connection agrees (negotiate.go). The process, the
+// transport and the settings are shared; what v2 does otherwise is in the
+// v2 files. Each native session owns a process, including when resuming in
+// the same workspace.
 package acp
 
 import (
@@ -33,6 +36,9 @@ type Agent struct {
 	start  time.Duration  // SetStartTimeout; 0 is defaultStart
 	log    *slog.Logger
 	lists  catalog
+
+	policy     Policy     // SetPolicy
+	negotiated Negotiated // the last handshake that succeeded
 }
 
 func New(kind agent.Kind, name, command string, args []string, toolPrefix string) *Agent {
@@ -61,6 +67,9 @@ func (a *Agent) ConfigureCommand(path string, pre, env []string) {
 	a.mu.Lock()
 	moved := a.path != path || !slices.Equal(a.pre, pre)
 	a.path, a.pre, a.env = path, slices.Clone(pre), slices.Clone(env)
+	if moved {
+		a.negotiated = Negotiated{}
+	}
 	a.mu.Unlock()
 	if moved {
 		a.forget() // another program may offer other models and modes
@@ -104,14 +113,6 @@ type sessionInfo struct {
 }
 
 func (a *Agent) Start(ctx context.Context, o agent.StartOptions) (agent.Session, error) {
-	s, err := a.launch(o.Workspace)
-	if err != nil {
-		return nil, err
-	}
-	s.learn = a.learn
-	a.lists.mu.Lock()
-	s.preferMode = a.lists.configuredDefault()
-	a.lists.mu.Unlock()
 	a.mu.Lock()
 	limit := a.start
 	a.mu.Unlock()
@@ -120,7 +121,15 @@ func (a *Agent) Start(ctx context.Context, o agent.StartOptions) (agent.Session,
 	}
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	if err = s.initialize(ctx, o); err != nil {
+	s, can, err := a.connect(ctx, o.Workspace, false)
+	if err != nil {
+		return nil, err
+	}
+	s.learn = a.learn
+	a.lists.mu.Lock()
+	s.preferMode = a.lists.configuredDefault()
+	a.lists.mu.Unlock()
+	if err = s.initialize(ctx, can, o); err != nil {
 		s.Close()
 		return nil, err
 	}
@@ -150,35 +159,13 @@ func (a *Agent) launch(dir string) (*session, error) {
 	return s, nil
 }
 
-// handshake negotiates ACP v1 and returns what the Agent can do.
-func (s *session) handshake(ctx context.Context) (capabilities, error) {
-	var hello struct {
-		ProtocolVersion   int
-		AgentCapabilities capabilities
-	}
-	caps := object{"elicitation": object{"form": object{}}}
-	if s.clientMeta != nil {
-		caps["_meta"] = s.clientMeta
-	}
-	err := s.call(ctx, "initialize", object{"protocolVersion": 1, "clientCapabilities": caps, "clientInfo": object{"name": "aibo", "version": "1"}}, func(raw json.RawMessage) error { return json.Unmarshal(raw, &hello) })
-	if err != nil {
-		return capabilities{}, fmt.Errorf("%w: initialize: %w", agent.ErrStartFailed, err)
-	}
-	if hello.ProtocolVersion != 1 {
-		return capabilities{}, fmt.Errorf("%w: unsupported ACP version %d", agent.ErrStartFailed, hello.ProtocolVersion)
-	}
-	return hello.AgentCapabilities, nil
-}
-
-func (s *session) initialize(ctx context.Context, o agent.StartOptions) error {
-	caps, err := s.handshake(ctx)
-	if err != nil {
-		return err
-	}
-	s.image = caps.PromptCapabilities.Image
+// initialize begins the session, or resumes it, on a connection that shook
+// hands, and sets what o asks for.
+func (s *session) initialize(ctx context.Context, can offers, o agent.StartOptions) error {
+	s.image = can.image
 	servers := []object{}
 	if o.MCP != nil {
-		if !caps.MCPCapabilities.HTTP {
+		if !can.httpMCP {
 			return fmt.Errorf("%w: agent does not support HTTP MCP", agent.ErrStartFailed)
 		}
 		servers = append(servers, object{"type": "http", "name": "aibo", "url": o.MCP.URL, "headers": []object{{"name": "Authorization", "value": "Bearer " + o.MCP.Token}}})
@@ -189,15 +176,21 @@ func (s *session) initialize(ctx context.Context, o agent.StartOptions) error {
 		failure = agent.ErrResumeFailed
 		params["sessionId"] = o.ResumeID
 		switch {
-		case caps.SessionCapabilities.Resume != nil:
+		case can.resume:
 			method = "session/resume"
-		case caps.LoadSession:
+		case can.load:
 			method = "session/load"
 		default:
 			return fmt.Errorf("%w: ACP agent cannot resume or load sessions", failure)
 		}
 	}
-	err = s.call(ctx, method, params, func(raw json.RawMessage) error {
+	if s.v2 != nil && o.ResumeID != "" {
+		// The Agent tells the state the session is in before it answers.
+		s.v2.mu.Lock()
+		s.open(o.ResumeID)
+		s.v2.mu.Unlock()
+	}
+	err := s.call(ctx, method, params, func(raw json.RawMessage) error {
 		var info sessionInfo
 		if err := json.Unmarshal(raw, &info); err != nil {
 			return err
@@ -208,6 +201,16 @@ func (s *session) initialize(ctx context.Context, o agent.StartOptions) error {
 		}
 		if id == "" {
 			return errors.New("ACP agent returned an empty sessionId")
+		}
+		if s.v2 != nil {
+			s.emit(agent.NativeSessionStarted{ID: id})
+			if o.ResumeID == "" {
+				s.open(id)
+			}
+			// What the answer lists is all there is, whatever was told before.
+			s.tellCommands(raw)
+			s.configure(s.settings(info.ConfigOptions), nil, o.ResumeID == "")
+			return nil
 		}
 		s.id = id
 		s.emit(agent.NativeSessionStarted{ID: id})
@@ -239,14 +242,26 @@ func (s *session) Events() <-chan agent.Event { return s.events }
 func (s *session) SupportsImages() bool { return s.image }
 
 func (s *session) Send(ctx context.Context, t agent.Turn) error {
+	blocks, err := s.blocks(t)
+	if err != nil {
+		return err
+	}
+	if s.v2 != nil {
+		return s.promptV2(ctx, t.ID, blocks, false)
+	}
+	return s.prompt(ctx, blocks)
+}
+
+// blocks are t as a prompt's content.
+func (s *session) blocks(t agent.Turn) ([]object, error) {
 	blocks := make([]object, 0, len(t.Images)+1)
 	if len(t.Images) > 0 && !s.image {
-		return agent.Undelivered(agent.ErrImagesUnsupported)
+		return nil, agent.Undelivered(agent.ErrImagesUnsupported)
 	}
 	for _, im := range t.Images {
 		data, err := os.ReadFile(im.Path)
 		if err != nil {
-			return agent.Undelivered(err)
+			return nil, agent.Undelivered(err)
 		}
 		blocks = append(blocks, object{"type": "image", "mimeType": im.MIME, "data": base64.StdEncoding.EncodeToString(data)})
 	}
@@ -263,7 +278,7 @@ func (s *session) Send(ctx context.Context, t agent.Turn) error {
 	} else {
 		blocks = append(blocks, text)
 	}
-	return s.prompt(ctx, blocks)
+	return blocks, nil
 }
 func (s *session) Compact(context.Context) error {
 	return agent.Undelivered(errors.New("ACP does not expose a compaction operation"))

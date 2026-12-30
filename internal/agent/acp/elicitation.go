@@ -23,7 +23,7 @@ func (s *session) elicit(m envelope) {
 		s.write(ctx, object{"id": m.ID, "error": object{"code": -32602, "message": "unsupported elicitation mode or parameters"}})
 		return
 	}
-	if (len(p.RequestID) > 0 && string(p.RequestID) != "null") || p.SessionID == "" || p.SessionID != s.id {
+	if (len(p.RequestID) > 0 && string(p.RequestID) != "null") || !s.ours(p.SessionID) {
 		s.answerForm(ctx, m.ID, agent.ElicitationResult{Action: "decline"})
 		return
 	}
@@ -35,9 +35,14 @@ func (s *session) elicit(m envelope) {
 	}
 	id := "acp-form-" + string(m.ID)
 	s.mu.Lock()
-	if s.closing || s.cancelling || s.active == 0 {
+	// A v2 Agent can ask between turns, for what works in the background.
+	cancelling, idle := s.cancelling, s.active == 0
+	if s.v2 != nil {
+		cancelling, idle = s.v2.cancelling, false
+	}
+	if s.closing || cancelling || idle {
 		action := "cancel"
-		if !s.closing && !s.cancelling {
+		if !s.closing && !cancelling {
 			action = "decline"
 		}
 		s.mu.Unlock()

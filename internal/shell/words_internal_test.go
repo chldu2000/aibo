@@ -43,6 +43,25 @@ func TestSaySlashCommand(t *testing.T) {
 	}
 }
 
+// Without a common version it says what each side has, and which setting
+// would do, if any; a fallback that failed, both handshakes.
+func TestSayVersion(t *testing.T) {
+	s := &Shell{}
+	for _, c := range []struct {
+		err  agent.VersionError
+		want string
+	}{
+		{agent.VersionError{Requested: 2, Peer: []int{1}}, locales.ErrNoCommonVersion("2", "v1") + "\n" + locales.ErrVersionUseV1()},
+		{agent.VersionError{Requested: 1, Peer: []int{2, 3}}, locales.ErrNoCommonVersion("1", "v2, v3") + "\n" + locales.ErrVersionUseV2()},
+		{agent.VersionError{Requested: 2}, locales.ErrNoCommonVersion("2", locales.ProtocolPeerNone()) + "\n" + locales.ErrVersionUpdate()},
+		{agent.VersionError{Requested: 1, Peer: []int{3}, Before: "refused"}, locales.ErrNoCommonVersion("1", "v3") + "\n" + locales.ErrVersionUpdate() + "\n" + locales.ErrVersionBefore("refused")},
+	} {
+		if got := s.say(fmt.Errorf("%w: initialize: %w", agent.ErrStartFailed, &c.err)); got != c.want {
+			t.Errorf("%+v: said %q, want %q", c.err, got, c.want)
+		}
+	}
+}
+
 // A command given no choice names the control to choose with.
 func TestSayPick(t *testing.T) {
 	s := &Shell{}

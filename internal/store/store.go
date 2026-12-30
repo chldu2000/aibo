@@ -576,7 +576,7 @@ func (s *Store) messages(sessionID string) ([]model.Message, error) {
 				return nil, fmt.Errorf("store: message #%d: %w", m.Seq, err)
 			}
 			m.Tool, m.Plan, m.Children, m.Mentions, m.Attachments = d.Tool, d.Plan, d.Children, d.Mentions, d.Attachments
-			m.Command, m.CommandOutput, m.Steered = d.Command, d.CommandOutput, d.Steered
+			m.Command, m.CommandOutput, m.Steered, m.Appended = d.Command, d.CommandOutput, d.Steered, d.Appended
 		}
 		m.Kind, m.State = model.MessageKind(kind), model.MessageState(state)
 		m.Delivery, m.DeliveryBy = model.DeliveryState(delivery), agent.Evidence(by)
@@ -713,14 +713,15 @@ type detail struct {
 	// CommandOutput marks a reply an Agent command printed.
 	CommandOutput bool `json:"command_output,omitempty"`
 	Steered       bool `json:"steered,omitempty"`
+	Appended      bool `json:"appended,omitempty"`
 }
 
 func detailOf(m model.Message) any {
-	if m.Tool == nil && m.Plan == nil && m.Children == nil && m.Mentions == nil && m.Attachments == nil && m.Command == nil && !m.CommandOutput && !m.Steered {
+	if m.Tool == nil && m.Plan == nil && m.Children == nil && m.Mentions == nil && m.Attachments == nil && m.Command == nil && !m.CommandOutput && !m.Steered && !m.Appended {
 		return nil
 	}
 	b, err := json.Marshal(detail{Tool: m.Tool, Plan: m.Plan, Children: m.Children, Mentions: m.Mentions, Attachments: m.Attachments,
-		Command: m.Command, CommandOutput: m.CommandOutput, Steered: m.Steered})
+		Command: m.Command, CommandOutput: m.CommandOutput, Steered: m.Steered, Appended: m.Appended})
 	if err != nil {
 		return nil
 	}

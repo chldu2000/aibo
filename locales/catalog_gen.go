@@ -2278,11 +2278,121 @@ func (msgs Messages) QueueSteerUnknown() string {
 	return Catalog.Format(msgs.locale, "queueSteerUnknown", nil)
 }
 
-// RetryResends says "“{message}” is what will be sent again. Messages steered in are not."
+// AppendWith says "Add message ({key})"
+// in the language the app shows.
+func AppendWith(key string) string { return In(i18n.Locale()).AppendWith(key) }
+
+// AppendWith says "Add message ({key})"
+// in the language of msgs.
+func (msgs Messages) AppendWith(key string) string {
+	return Catalog.Format(msgs.locale, "appendWith", map[string]any{"key": key})
+}
+
+// QueueAppendHint says "Enter queues · {key} adds the message, which the Agent handles when it decides to"
+// in the language the app shows.
+func QueueAppendHint(key string) string { return In(i18n.Locale()).QueueAppendHint(key) }
+
+// QueueAppendHint says "Enter queues · {key} adds the message, which the Agent handles when it decides to"
+// in the language of msgs.
+func (msgs Messages) QueueAppendHint(key string) string {
+	return Catalog.Format(msgs.locale, "queueAppendHint", map[string]any{"key": key})
+}
+
+// AppendQueueHint says "Enter adds the message, which the Agent handles when it decides to · {key} queues"
+// in the language the app shows.
+func AppendQueueHint(key string) string { return In(i18n.Locale()).AppendQueueHint(key) }
+
+// AppendQueueHint says "Enter adds the message, which the Agent handles when it decides to · {key} queues"
+// in the language of msgs.
+func (msgs Messages) AppendQueueHint(key string) string {
+	return Catalog.Format(msgs.locale, "appendQueueHint", map[string]any{"key": key})
+}
+
+// Appended says "Added while the Agent worked"
+// in the language the app shows.
+func Appended() string { return In(i18n.Locale()).Appended() }
+
+// Appended says "Added while the Agent worked"
+// in the language of msgs.
+func (msgs Messages) Appended() string {
+	return Catalog.Format(msgs.locale, "appended", nil)
+}
+
+// QueueAppend says "Add queued message {n} now instead"
+// in the language the app shows.
+func QueueAppend(n string) string { return In(i18n.Locale()).QueueAppend(n) }
+
+// QueueAppend says "Add queued message {n} now instead"
+// in the language of msgs.
+func (msgs Messages) QueueAppend(n string) string {
+	return Catalog.Format(msgs.locale, "queueAppend", map[string]any{"n": n})
+}
+
+// QueueAppendAgain says "Try to add queued message {n} again"
+// in the language the app shows.
+func QueueAppendAgain(n string) string { return In(i18n.Locale()).QueueAppendAgain(n) }
+
+// QueueAppendAgain says "Try to add queued message {n} again"
+// in the language of msgs.
+func (msgs Messages) QueueAppendAgain(n string) string {
+	return Catalog.Format(msgs.locale, "queueAppendAgain", map[string]any{"n": n})
+}
+
+// QueueAppending says "Being handed over. The Agent decides when to handle it"
+// in the language the app shows.
+func QueueAppending() string { return In(i18n.Locale()).QueueAppending() }
+
+// QueueAppending says "Being handed over. The Agent decides when to handle it"
+// in the language of msgs.
+func (msgs Messages) QueueAppending() string {
+	return Catalog.Format(msgs.locale, "queueAppending", nil)
+}
+
+// QueueNotAppended says "Not added: the Agent did not take it"
+// in the language the app shows.
+func QueueNotAppended() string { return In(i18n.Locale()).QueueNotAppended() }
+
+// QueueNotAppended says "Not added: the Agent did not take it"
+// in the language of msgs.
+func (msgs Messages) QueueNotAppended() string {
+	return Catalog.Format(msgs.locale, "queueNotAppended", nil)
+}
+
+// ErrCannotAppend says "The Agent takes no added message right now. You can queue it."
+// in the language the app shows.
+func ErrCannotAppend() string { return In(i18n.Locale()).ErrCannotAppend() }
+
+// ErrCannotAppend says "The Agent takes no added message right now. You can queue it."
+// in the language of msgs.
+func (msgs Messages) ErrCannotAppend() string {
+	return Catalog.Format(msgs.locale, "errCannotAppend", nil)
+}
+
+// ErrNoTurnToAppend says "The Agent was no longer working when the message came."
+// in the language the app shows.
+func ErrNoTurnToAppend() string { return In(i18n.Locale()).ErrNoTurnToAppend() }
+
+// ErrNoTurnToAppend says "The Agent was no longer working when the message came."
+// in the language of msgs.
+func (msgs Messages) ErrNoTurnToAppend() string {
+	return Catalog.Format(msgs.locale, "errNoTurnToAppend", nil)
+}
+
+// ErrInputDropped says "The Agent dropped the message without taking it."
+// in the language the app shows.
+func ErrInputDropped() string { return In(i18n.Locale()).ErrInputDropped() }
+
+// ErrInputDropped says "The Agent dropped the message without taking it."
+// in the language of msgs.
+func (msgs Messages) ErrInputDropped() string {
+	return Catalog.Format(msgs.locale, "errInputDropped", nil)
+}
+
+// RetryResends says "“{message}” is what will be sent again. Messages steered in or added are not."
 // in the language the app shows.
 func RetryResends(message string) string { return In(i18n.Locale()).RetryResends(message) }
 
-// RetryResends says "“{message}” is what will be sent again. Messages steered in are not."
+// RetryResends says "“{message}” is what will be sent again. Messages steered in or added are not."
 // in the language of msgs.
 func (msgs Messages) RetryResends(message string) string {
 	return Catalog.Format(msgs.locale, "retryResends", map[string]any{"message": message})
@@ -4166,14 +4276,180 @@ func (msgs Messages) AgentConfigChanged() string {
 	return Catalog.Format(msgs.locale, "agentConfigChanged", nil)
 }
 
-// ACPRequirements says "Choose a local Agent that supports ACP v1 over stdio and HTTP MCP."
+// ACPRequirements says "Choose a local Agent that supports ACP v1 or v2 over stdio and HTTP MCP."
 // in the language the app shows.
 func ACPRequirements() string { return In(i18n.Locale()).ACPRequirements() }
 
-// ACPRequirements says "Choose a local Agent that supports ACP v1 over stdio and HTTP MCP."
+// ACPRequirements says "Choose a local Agent that supports ACP v1 or v2 over stdio and HTTP MCP."
 // in the language of msgs.
 func (msgs Messages) ACPRequirements() string {
 	return Catalog.Format(msgs.locale, "aCPRequirements", nil)
+}
+
+// AgentProtocol says "Protocol version"
+// in the language the app shows.
+func AgentProtocol() string { return In(i18n.Locale()).AgentProtocol() }
+
+// AgentProtocol says "Protocol version"
+// in the language of msgs.
+func (msgs Messages) AgentProtocol() string {
+	return Catalog.Format(msgs.locale, "agentProtocol", nil)
+}
+
+// AgentProtocolHint says "ACP v2 is a preview. Automatic asks for v2 first, and connects again in v1 when the Agent speaks that. A change appli…"
+// in the language the app shows.
+func AgentProtocolHint() string { return In(i18n.Locale()).AgentProtocolHint() }
+
+// AgentProtocolHint says "ACP v2 is a preview. Automatic asks for v2 first, and connects again in v1 when the Agent speaks that. A change appli…"
+// in the language of msgs.
+func (msgs Messages) AgentProtocolHint() string {
+	return Catalog.Format(msgs.locale, "agentProtocolHint", nil)
+}
+
+// AgentProtocolInvalid says "The protocol in agents.json must be v1, v2 or auto."
+// in the language the app shows.
+func AgentProtocolInvalid() string { return In(i18n.Locale()).AgentProtocolInvalid() }
+
+// AgentProtocolInvalid says "The protocol in agents.json must be v1, v2 or auto."
+// in the language of msgs.
+func (msgs Messages) AgentProtocolInvalid() string {
+	return Catalog.Format(msgs.locale, "agentProtocolInvalid", nil)
+}
+
+// ProtocolV1 says "ACP v1 only (default)"
+// in the language the app shows.
+func ProtocolV1() string { return In(i18n.Locale()).ProtocolV1() }
+
+// ProtocolV1 says "ACP v1 only (default)"
+// in the language of msgs.
+func (msgs Messages) ProtocolV1() string {
+	return Catalog.Format(msgs.locale, "protocolV1", nil)
+}
+
+// ProtocolV2 says "ACP v2 only (preview)"
+// in the language the app shows.
+func ProtocolV2() string { return In(i18n.Locale()).ProtocolV2() }
+
+// ProtocolV2 says "ACP v2 only (preview)"
+// in the language of msgs.
+func (msgs Messages) ProtocolV2() string {
+	return Catalog.Format(msgs.locale, "protocolV2", nil)
+}
+
+// ProtocolAuto says "Automatic (v2, else v1)"
+// in the language the app shows.
+func ProtocolAuto() string { return In(i18n.Locale()).ProtocolAuto() }
+
+// ProtocolAuto says "Automatic (v2, else v1)"
+// in the language of msgs.
+func (msgs Messages) ProtocolAuto() string {
+	return Catalog.Format(msgs.locale, "protocolAuto", nil)
+}
+
+// ProtocolLine says "Protocol: {policy}"
+// in the language the app shows.
+func ProtocolLine(policy string) string { return In(i18n.Locale()).ProtocolLine(policy) }
+
+// ProtocolLine says "Protocol: {policy}"
+// in the language of msgs.
+func (msgs Messages) ProtocolLine(policy string) string {
+	return Catalog.Format(msgs.locale, "protocolLine", map[string]any{"policy": policy})
+}
+
+// ProtocolNone says "{line} · No connection yet"
+// in the language the app shows.
+func ProtocolNone(line string) string { return In(i18n.Locale()).ProtocolNone(line) }
+
+// ProtocolNone says "{line} · No connection yet"
+// in the language of msgs.
+func (msgs Messages) ProtocolNone(line string) string {
+	return Catalog.Format(msgs.locale, "protocolNone", map[string]any{"line": line})
+}
+
+// ProtocolProbed says "{line} · Last connected in ACP v{version} · Capabilities from reading its models and modes"
+// in the language the app shows.
+func ProtocolProbed(line string, version string) string {
+	return In(i18n.Locale()).ProtocolProbed(line, version)
+}
+
+// ProtocolProbed says "{line} · Last connected in ACP v{version} · Capabilities from reading its models and modes"
+// in the language of msgs.
+func (msgs Messages) ProtocolProbed(line string, version string) string {
+	return Catalog.Format(msgs.locale, "protocolProbed", map[string]any{"line": line, "version": version})
+}
+
+// ProtocolSession says "{line} · Last connected in ACP v{version} · Capabilities from a session"
+// in the language the app shows.
+func ProtocolSession(line string, version string) string {
+	return In(i18n.Locale()).ProtocolSession(line, version)
+}
+
+// ProtocolSession says "{line} · Last connected in ACP v{version} · Capabilities from a session"
+// in the language of msgs.
+func (msgs Messages) ProtocolSession(line string, version string) string {
+	return Catalog.Format(msgs.locale, "protocolSession", map[string]any{"line": line, "version": version})
+}
+
+// ErrNoCommonVersion says "aibo and the Agent share no protocol version. aibo asked for ACP v{requested}; the Agent reported {peer}."
+// in the language the app shows.
+func ErrNoCommonVersion(requested string, peer string) string {
+	return In(i18n.Locale()).ErrNoCommonVersion(requested, peer)
+}
+
+// ErrNoCommonVersion says "aibo and the Agent share no protocol version. aibo asked for ACP v{requested}; the Agent reported {peer}."
+// in the language of msgs.
+func (msgs Messages) ErrNoCommonVersion(requested string, peer string) string {
+	return Catalog.Format(msgs.locale, "errNoCommonVersion", map[string]any{"requested": requested, "peer": peer})
+}
+
+// ProtocolPeerNone says "none"
+// in the language the app shows.
+func ProtocolPeerNone() string { return In(i18n.Locale()).ProtocolPeerNone() }
+
+// ProtocolPeerNone says "none"
+// in the language of msgs.
+func (msgs Messages) ProtocolPeerNone() string {
+	return Catalog.Format(msgs.locale, "protocolPeerNone", nil)
+}
+
+// ErrVersionUseV1 says "Under Settings → Agents, set its protocol version to v1 only."
+// in the language the app shows.
+func ErrVersionUseV1() string { return In(i18n.Locale()).ErrVersionUseV1() }
+
+// ErrVersionUseV1 says "Under Settings → Agents, set its protocol version to v1 only."
+// in the language of msgs.
+func (msgs Messages) ErrVersionUseV1() string {
+	return Catalog.Format(msgs.locale, "errVersionUseV1", nil)
+}
+
+// ErrVersionUseV2 says "Under Settings → Agents, set its protocol version to v2 only or automatic."
+// in the language the app shows.
+func ErrVersionUseV2() string { return In(i18n.Locale()).ErrVersionUseV2() }
+
+// ErrVersionUseV2 says "Under Settings → Agents, set its protocol version to v2 only or automatic."
+// in the language of msgs.
+func (msgs Messages) ErrVersionUseV2() string {
+	return Catalog.Format(msgs.locale, "errVersionUseV2", nil)
+}
+
+// ErrVersionUpdate says "Update the Agent, or aibo."
+// in the language the app shows.
+func ErrVersionUpdate() string { return In(i18n.Locale()).ErrVersionUpdate() }
+
+// ErrVersionUpdate says "Update the Agent, or aibo."
+// in the language of msgs.
+func (msgs Messages) ErrVersionUpdate() string {
+	return Catalog.Format(msgs.locale, "errVersionUpdate", nil)
+}
+
+// ErrVersionBefore says "The handshake before: {detail}"
+// in the language the app shows.
+func ErrVersionBefore(detail string) string { return In(i18n.Locale()).ErrVersionBefore(detail) }
+
+// ErrVersionBefore says "The handshake before: {detail}"
+// in the language of msgs.
+func (msgs Messages) ErrVersionBefore(detail string) string {
+	return Catalog.Format(msgs.locale, "errVersionBefore", map[string]any{"detail": detail})
 }
 
 // AgentDisplayName says "Display name"

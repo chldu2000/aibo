@@ -110,6 +110,9 @@ type Message struct {
 	DeliveryBy agent.Evidence `json:",omitempty"`
 	// Steered marks a user message that joined a turn already running.
 	Steered bool `json:",omitempty"`
+	// Appended marks one the Agent took in its own time while it worked,
+	// without telling which turn it is of: TurnID is empty.
+	Appended bool `json:",omitempty"`
 	// Text is the user's own words for a user message (without any
 	// reference blocks), or the Agent's text.
 	Text string

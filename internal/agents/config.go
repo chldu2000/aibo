@@ -32,6 +32,9 @@ type ACPConfig struct {
 	// Modes label the Agent's modes by ID (ModeConfig); nil for a built-in
 	// ACP Agent is its built-in labels.
 	Modes map[string]ModeConfig `json:"modes,omitempty"`
+	// Protocol is which versions of ACP to speak; "" is PolicyV1, as in
+	// every configuration from before it was kept.
+	Protocol Policy `json:"protocol,omitempty"`
 	// Removed is set for a built-in ACP Agent the user removed.
 	Removed bool `json:"removed,omitempty"`
 }
@@ -129,6 +132,9 @@ func (c ACPConfig) validate() error {
 	}
 	if strings.TrimSpace(c.Command) == "" || (!filepath.IsAbs(c.Command) && (filepath.Base(c.Command) != c.Command || c.Command == "." || c.Command == "..")) {
 		return ErrInvalidCommand
+	}
+	if !slices.Contains([]Policy{"", PolicyV1, PolicyV2, PolicyAuto}, c.Protocol) {
+		return ErrInvalidProtocol
 	}
 	return validateModes(c.Modes)
 }
@@ -236,6 +242,7 @@ func (r *Registry) applyACP(c ACPConfig) agent.Agent {
 	a.SetClientMeta(b.meta)
 	a.SetProbeWithoutDelete(b.undeleted)
 	a.SetStartTimeout(b.start)
+	a.SetPolicy(c.Protocol)
 	r.acp[c.ID] = a
 	return a
 }
@@ -342,6 +349,6 @@ func (r *Registry) saveACP(c ACPConfig, add bool) (agent.Agent, error) {
 func (c ACPConfig) equal(other ACPConfig) bool {
 	p, q := c.ToolPrefix, other.ToolPrefix
 	return c.ID == other.ID && c.Name == other.Name && c.Command == other.Command &&
-		c.Removed == other.Removed && slices.Equal(c.Args, other.Args) &&
+		c.Removed == other.Removed && c.Protocol == other.Protocol && slices.Equal(c.Args, other.Args) &&
 		(p == q || p != nil && q != nil && *p == *q) && equalModes(c.Modes, other.Modes)
 }

@@ -2,6 +2,8 @@ package shell
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/chldu2000/aibo/internal/agent"
 	"github.com/chldu2000/aibo/internal/agents"
@@ -65,6 +67,7 @@ var known = []struct {
 	{workbench.ErrCannotSteer, locales.ErrCannotSteer, false},
 	{workbench.ErrSteerInput, locales.ErrSteerInput, false},
 	{agent.ErrNoTurnToSteer, locales.ErrNoTurnToSteer, false},
+	{agent.ErrInputDropped, locales.ErrInputDropped, false},
 	{workbench.ErrBadSettings, locales.ErrBadSettings, false},
 	{workbench.ErrNotReadable, locales.ErrNotReadable, false},
 	{workbench.ErrNotImage, locales.ErrNotImage, false},
@@ -87,6 +90,7 @@ var known = []struct {
 	{agents.ErrInvalidRisk, locales.AgentModesInvalid, false},
 	{agents.ErrManyDefaults, locales.AgentModesInvalid, false},
 	{agents.ErrEmptyModeName, locales.AgentModesInvalid, false},
+	{agents.ErrInvalidProtocol, locales.AgentProtocolInvalid, false},
 	{agents.ErrNoInAppLogin, locales.ErrNoInAppLogin, false},
 	{appdata.ErrUnavailable, locales.ErrDataUnavailable, true},
 	{appdata.ErrLocked, locales.ErrDataLocked, false},
@@ -117,6 +121,10 @@ func (s *Shell) say(err error) string {
 	if errors.As(err, &slash) {
 		return saySlash(slash)
 	}
+	var version *agent.VersionError
+	if errors.As(err, &version) {
+		return sayVersion(version)
+	}
 	for _, k := range known {
 		if errors.Is(err, k.err) {
 			if k.detail {
@@ -126,6 +134,31 @@ func (s *Shell) say(err error) string {
 		}
 	}
 	return err.Error()
+}
+
+// sayVersion words that an Agent shares no protocol version with aibo: what
+// each has, and which setting would do.
+func sayVersion(e *agent.VersionError) string {
+	var peer []string
+	for _, v := range e.Peer {
+		peer = append(peer, fmt.Sprintf("v%d", v))
+	}
+	if peer == nil {
+		peer = []string{locales.ProtocolPeerNone()}
+	}
+	out := []string{locales.ErrNoCommonVersion(fmt.Sprint(e.Requested), strings.Join(peer, ", "))}
+	switch {
+	case e.Speaks(2) && e.Requested != 2:
+		out = append(out, locales.ErrVersionUseV2())
+	case e.Speaks(1) && e.Requested != 1:
+		out = append(out, locales.ErrVersionUseV1())
+	default:
+		out = append(out, locales.ErrVersionUpdate())
+	}
+	if e.Before != "" {
+		out = append(out, locales.ErrVersionBefore(e.Before))
+	}
+	return strings.Join(out, "\n")
 }
 
 // sayFailure words why a turn failed; agentName names the Agent, which

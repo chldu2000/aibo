@@ -12,6 +12,7 @@ import (
 
 type agentForm struct {
 	id, name, command, args, prefix string
+	protocol                        agents.Policy
 	err                             string
 	saving                          bool
 	original                        *agents.ACPConfig
@@ -19,7 +20,7 @@ type agentForm struct {
 }
 
 func editAgentForm(cfg agents.ACPConfig) *agentForm {
-	f := &agentForm{original: &cfg, id: string(cfg.ID), name: cfg.Name, command: cfg.Command, args: strings.Join(cfg.Args, "\n")}
+	f := &agentForm{original: &cfg, id: string(cfg.ID), name: cfg.Name, command: cfg.Command, args: strings.Join(cfg.Args, "\n"), protocol: cfg.Protocol}
 	if cfg.ToolPrefix != nil {
 		f.prefix = *cfg.ToolPrefix
 	} else if cfg.ID != agents.OpenCode {
@@ -88,6 +89,7 @@ func (s *Shell) addAgentForm(c *ui.Context, f *agentForm) {
 			e.Placeholder(locales.AutoToolPrefix())
 		}
 	})
+	protocolField(c, f)
 	if f.err != "" {
 		ui.Text(c, f.err).FontSize(12).TextColor(t.Warning)
 	}
@@ -106,7 +108,7 @@ func (s *Shell) addAgentForm(c *ui.Context, f *agentForm) {
 
 func (s *Shell) saveAgent(f *agentForm) {
 	prefix := strings.TrimSpace(f.prefix)
-	cfg := agents.ACPConfig{ID: agent.Kind(strings.TrimSpace(f.id)), Name: strings.TrimSpace(f.name), Command: strings.TrimSpace(f.command), ToolPrefix: &prefix}
+	cfg := agents.ACPConfig{ID: agent.Kind(strings.TrimSpace(f.id)), Name: strings.TrimSpace(f.name), Command: strings.TrimSpace(f.command), ToolPrefix: &prefix, Protocol: f.protocol}
 	for _, arg := range strings.Split(strings.ReplaceAll(f.args, "\r\n", "\n"), "\n") {
 		if arg != "" {
 			cfg.Args = append(cfg.Args, arg)

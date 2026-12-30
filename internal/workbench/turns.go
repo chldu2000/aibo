@@ -252,7 +252,7 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 		return nil, err
 	}
 	// Running from here, so that nothing else starts meanwhile.
-	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
+	s.running, s.err, s.items, s.needsLogin = true, nil, s.openItems(), false
 	s.since, s.retrying, s.sentSeq = w.now(), nil, 0
 	s.turn, s.handing, s.stopAsked = newID("t_"), false, false
 	s.halt, s.stopped, s.steerable = NotPaused, false, takesSteering(cmd)
@@ -514,6 +514,8 @@ func (w *Workbench) Stop(id string) error {
 		return nil
 	}
 	s.stopAsked = s.handing
+	// Between turns, what the Agent holds is all there is to stop.
+	w.awaitSteers(id, s, true)
 	native := s.native
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})

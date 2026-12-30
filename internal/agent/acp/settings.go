@@ -28,6 +28,7 @@ const (
 
 type configOption struct {
 	ID, Name, Category, Type string
+	ConfigID                 string // ID, as ACP v2 calls it (settings)
 	CurrentValue             json.RawMessage
 	Options                  json.RawMessage
 }
@@ -205,10 +206,17 @@ func (s *session) report() {
 }
 
 func (s *session) setOption(ctx context.Context, id, value string) error {
-	return s.call(ctx, "session/set_config_option", object{"sessionId": s.id, "configId": id, "value": value}, func(raw json.RawMessage) error {
+	params := object{"sessionId": s.id, "configId": id, "value": value}
+	if s.v2 != nil {
+		params["type"] = "id" // a value of a list
+	}
+	return s.call(ctx, "session/set_config_option", params, func(raw json.RawMessage) error {
 		var info sessionInfo
 		if err := json.Unmarshal(raw, &info); err != nil {
 			return err
+		}
+		if s.v2 != nil {
+			info.ConfigOptions = s.settings(info.ConfigOptions)
 		}
 		s.replace(info.ConfigOptions)
 		return nil
@@ -216,10 +224,7 @@ func (s *session) setOption(ctx context.Context, id, value string) error {
 }
 
 func (s *session) SetModel(ctx context.Context, model, effort string) error {
-	s.mu.Lock()
-	busy := s.active != 0
-	s.mu.Unlock()
-	if busy {
+	if s.busy() {
 		return agent.ErrBusy
 	}
 	err := s.setModel(ctx, model, effort)

@@ -21,11 +21,27 @@ type envelope struct {
 	ID             json.RawMessage
 	Method         string
 	Params, Result json.RawMessage
-	Error          *struct {
-		Code    int
-		Message string
-	}
+	Error          *rpcError
 }
+
+// rpcError is a JSON-RPC error, as the peer gave it.
+type rpcError struct {
+	Code    int
+	Message string
+	Data    json.RawMessage
+}
+
+func (e *rpcError) Error() string { return fmt.Sprintf("ACP %d: %s", e.Code, e.Message) }
+
+// The JSON-RPC and ACP error codes aibo tells apart.
+const (
+	codeAuthRequired       = -32000
+	codeUnsupportedVersion = -32022
+	codeInvalidParams      = -32602
+	codeNoMethod           = -32601
+	codeCancelled          = -32800
+)
+
 type request struct {
 	receive func(json.RawMessage) error
 	result  chan error
@@ -37,6 +53,10 @@ type session struct {
 	log            *slog.Logger
 	events         chan agent.Event
 	stopping, done chan struct{}
+	// sending is held, shared, by whoever sends to events, and alone to set
+	// ended and close them: timers and callers send too, not only the reader.
+	sending sync.RWMutex
+	ended   bool
 	// commands notes that the Agent told its commands; early is an
 	// available_commands_update that came before the session had its ID,
 	// and earlyID the session it is of.
@@ -50,6 +70,11 @@ type session struct {
 	// clientMeta is what the handshake tells the Agent in
 	// clientCapabilities._meta (Agent.SetClientMeta).
 	clientMeta map[string]any
+
+	// v2 is what an ACP v2 connection keeps (v2.go), nil on a v1 one. It is
+	// set once the handshake is over, before the session begins, and a
+	// connection never changes its version.
+	v2 *lifecycle
 
 	// The reader sets id during the handshake, before Start returns.
 	id                        string
@@ -100,7 +125,9 @@ func launch(kind agent.Kind, cmd *exec.Cmd, log *slog.Logger) (*session, error) 
 	agent.ProcessStarted(kind, cmd)
 	s := &session{
 		cmd: cmd, stdin: in, stdout: out, log: log.With("pid", cmd.Process.Pid),
-		events: make(chan agent.Event, 128), stopping: make(chan struct{}), done: make(chan struct{}), commands: commandsTold{ch: make(chan struct{})},
+		// Until Start returns nobody reads them, and a v2 session resumed
+		// while it works can tell a lot by then.
+		events: make(chan agent.Event, 1024), stopping: make(chan struct{}), done: make(chan struct{}), commands: commandsTold{ch: make(chan struct{})},
 		writeLock: make(chan struct{}, 1), requests: map[int]request{},
 		pending: map[string]permission{}, tools: map[string]bool{}, declined: map[string]bool{},
 	}
@@ -109,20 +136,39 @@ func launch(kind agent.Kind, cmd *exec.Cmd, log *slog.Logger) (*session, error) 
 	return s, nil
 }
 
+// emit sends ev, waiting for room until Close. One that comes after the
+// events ended is dropped: nobody follows the session any more.
 func (s *session) emit(ev agent.Event) {
+	s.sending.RLock()
+	defer s.sending.RUnlock()
+	if s.ended {
+		return
+	}
 	select {
 	case s.events <- ev:
 	case <-s.stopping:
 	}
 }
+
+// endEvents closes events once those sending have sent, or given up at Close.
+func (s *session) endEvents() {
+	s.sending.Lock()
+	defer s.sending.Unlock()
+	s.ended = true
+	close(s.events)
+}
+
 func (s *session) Close() error {
 	s.closeOnce.Do(func() {
 		s.control.Lock()
 		s.mu.Lock()
 		s.closing = true
-		forms := s.forms
+		forms, v2 := s.forms, s.v2
 		s.forms = nil
 		s.mu.Unlock()
+		if v2 != nil {
+			s.closeV2(v2)
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		s.cancelForms(ctx, forms)
 		cancel()
@@ -214,7 +260,7 @@ func (s *session) prompt(ctx context.Context, blocks []object) error {
 }
 func (s *session) read() {
 	defer close(s.done)
-	defer close(s.events)
+	defer s.endEvents()
 	sc := bufio.NewScanner(s.stdout)
 	sc.Buffer(make([]byte, 65536), 32<<20)
 	var err error
@@ -223,9 +269,12 @@ func (s *session) read() {
 		if err = json.Unmarshal(sc.Bytes(), &m); err != nil {
 			break
 		}
-		if m.Method != "" {
+		switch {
+		case s.v2 != nil:
+			s.receiveV2(m)
+		case m.Method != "":
 			s.incoming(m)
-		} else {
+		default:
 			s.response(m)
 		}
 	}
@@ -242,10 +291,18 @@ func (s *session) read() {
 	}
 	timer.Stop()
 	s.log.Info("ACP process ended")
+	active := s.v2 != nil && s.lostV2()
+	s.mu.Lock()
+	// A v2 Agent can go once it is told that the session closes.
+	closing := s.closing && s.v2 != nil
+	s.mu.Unlock()
 	select {
 	case <-s.stopping:
 		return
 	default:
+		if closing {
+			return
+		}
 	}
 	message := "ACP agent closed its output"
 	if err != nil {
@@ -253,7 +310,7 @@ func (s *session) read() {
 	}
 	s.emit(agent.Failed{Message: message, Exited: true})
 	s.mu.Lock()
-	active := s.active != 0
+	active = active || s.active != 0
 	s.active = 0
 	clear(s.pending)
 	clear(s.forms)
@@ -273,13 +330,13 @@ func (s *session) response(m envelope) {
 	active := s.active
 	s.mu.Unlock()
 	if m.Error != nil {
-		err = fmt.Errorf("ACP %d: %s", m.Error.Code, m.Error.Message)
+		err = m.Error
 	}
 	if ok {
 		if err == nil && r.receive != nil {
 			err = r.receive(m.Result)
 		}
-		if m.Error != nil && m.Error.Code == -32000 { // ACP's auth_required
+		if m.Error != nil && m.Error.Code == codeAuthRequired {
 			r.result <- fmt.Errorf("%w: %w", agent.ErrNotLoggedIn, err)
 		} else {
 			r.result <- err
@@ -312,7 +369,7 @@ func (s *session) response(m envelope) {
 		s.finishReply()
 	}
 	if err != nil {
-		if m.Error != nil && m.Error.Code == -32000 {
+		if m.Error != nil && m.Error.Code == codeAuthRequired {
 			s.emit(agent.NotLoggedIn{})
 		}
 		s.emit(agent.Failed{Message: err.Error()})
@@ -369,7 +426,7 @@ func (s *session) incoming(m envelope) {
 			return
 		}
 		s.log.Debug("unsupported ACP request", "method", m.Method)
-		s.write(context.Background(), object{"id": m.ID, "error": object{"code": -32601, "message": "method not supported"}})
+		s.refuse(m.ID, codeNoMethod, "method not supported")
 		return
 	}
 	if m.Method != "session/update" {

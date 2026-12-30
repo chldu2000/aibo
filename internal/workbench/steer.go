@@ -19,6 +19,12 @@ import (
 // in the running turn, or as the message that begins the next. Until that is
 // settled the session is busy: nothing else begins a turn. Whether a message
 // joined cannot always be told; only the user then has it sent again.
+//
+// An Agent that takes messages while it works, but not into the turn, as one
+// of ACP v2, has them appended instead (Appends), along the same path: when
+// it takes one is its own to decide, and can be a turn's length away. One it
+// took into the work at hand is recorded as of no turn, as nothing says it is
+// of the one that ran.
 
 // Errors of steering, which the shell words for the user.
 var (
@@ -88,17 +94,40 @@ func (w *Workbench) CanSteerQueued(id, queuedID string) error {
 	return ErrNoSuchQueued
 }
 
+// Appends reports whether what SteerMessage hands over now is appended, for
+// the Agent to take in its own time, rather than steered into the turn.
+func (w *Workbench) Appends(id string) bool {
+	support := w.InputSupport(id)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	s := w.sessions[id]
+	return s != nil && appends(s.native, support)
+}
+
+func steers(native agent.Session, support map[agent.InputKind]agent.InputSupport) bool {
+	_, ok := native.(agent.Steerer)
+	return ok && support[agent.InputText].Steer
+}
+
+func appends(native agent.Session, support map[agent.InputKind]agent.InputSupport) bool {
+	_, ok := native.(agent.Appender)
+	return ok && !steers(native, support) && support[agent.InputText].WhileRunning
+}
+
 // canSteer says why a message with the references given cannot join the
-// running turn of an Agent declaring support. w.mu is held.
+// running turn of an Agent declaring support, nor be appended. w.mu is held.
 func (w *Workbench) canSteer(s *session, support map[agent.InputKind]agent.InputSupport, o Outgoing, given []string) error {
-	if _, ok := s.native.(agent.Steerer); !ok || !support[agent.InputText].Steer {
+	takes := func(kind agent.InputKind) bool { return support[kind].Steer }
+	if appends(s.native, support) {
+		takes = func(kind agent.InputKind) bool { return support[kind].WhileRunning }
+	} else if !steers(s.native, support) {
 		return ErrSteerInput
 	}
 	if !s.running || s.record == nil || s.handing || s.stopped || !s.steerable || w.closing || len(w.pending(s)) > 0 {
 		return ErrCannotSteer
 	}
 	if o.Command != "" || slashCommand.MatchString(o.Text) ||
-		len(o.Mentions) > 0 && !support[agent.InputFile].Steer || len(o.Attachments) > 0 && !support[agent.InputImage].Steer {
+		len(o.Mentions) > 0 && !takes(agent.InputFile) || len(o.Attachments) > 0 && !takes(agent.InputImage) {
 		return ErrSteerInput
 	}
 	// The turn runs with the workspaces it could read as it began.
@@ -142,7 +171,7 @@ func (w *Workbench) SteerQueued(id, queuedID string, version int) error {
 	}
 	var start func()
 	if err == nil {
-		start, err = w.steer(id, s, q, func(next model.Queued) error { return w.st.UpdateQueued(next, nil) })
+		start, err = w.steer(id, s, q, appends(s.native, support), func(next model.Queued) error { return w.st.UpdateQueued(next, nil) })
 	}
 	w.mu.Unlock()
 	if err != nil {
@@ -178,8 +207,9 @@ func (w *Workbench) QueueSteered(id, queuedID string, version int) error {
 }
 
 // steer marks q, checked with canSteer, as on its way, with save, and
-// returns what hands it over, to be called without w.mu, which is held.
-func (w *Workbench) steer(id string, s *session, q *queued, save func(model.Queued) error) (func(), error) {
+// returns what hands it over, to be called without w.mu, which is held:
+// appended, or else into the turn.
+func (w *Workbench) steer(id string, s *session, q *queued, appended bool, save func(model.Queued) error) (func(), error) {
 	images, err := w.turnImages(id, q.Attachments)
 	if err != nil {
 		return nil, err
@@ -203,7 +233,7 @@ func (w *Workbench) steer(id string, s *session, q *queued, save func(model.Queu
 		return nil, err
 	}
 	q.Queued, q.err = next, nil
-	q.attempt, q.target = newID("t_"), s.record.ID
+	q.attempt, q.target, q.appended = newID("t_"), s.record.ID, appended
 	s.queueRev++
 
 	text := strings.TrimSpace(q.Text)
@@ -212,17 +242,23 @@ func (w *Workbench) steer(id string, s *session, q *queued, save func(model.Queu
 	}
 	turn := agent.Turn{ID: q.attempt, Text: refs.TurnText(briefs, text), Files: files, Images: images, CollaborationMode: s.info.CollaborationMode}
 	native := s.native
+	var hand func(context.Context, agent.Turn) error
+	if appended {
+		hand = native.(agent.Appender).Append
+	} else {
+		hand = native.(agent.Steerer).Steer
+	}
 	// One after another, in the order the user gave them.
 	before, done := s.lastSteer, make(chan struct{})
 	s.lastSteer = done
-	w.log.Info("steering", "session", id, "references", len(briefs))
+	w.log.Info("steering", "session", id, "references", len(briefs), "appended", appended)
 	return func() {
 		go func() {
 			defer close(done)
 			if before != nil {
 				<-before
 			}
-			if err := native.(agent.Steerer).Steer(context.Background(), turn); err != nil {
+			if err := hand(context.Background(), turn); err != nil {
 				w.mu.Lock()
 				if s := w.sessions[id]; s != nil {
 					w.steerFailed(id, s, turn.ID, err)
@@ -249,14 +285,18 @@ func (s *session) steered(attempt string) *queued {
 }
 
 // joined records a message the Agent confirmed as one of the turn it
-// joined. w.mu is held. It returns the message, or nil if it could not be
-// recorded.
+// joined, or, appended, as of none. w.mu is held. It returns the message, or
+// nil if it could not be recorded.
 func (w *Workbench) joined(id string, s *session, q *queued, by agent.Evidence) *model.Message {
 	m := w.steeredMessage(q, by)
-	m.Steered, m.TurnID = true, q.target
-	if s.record != nil && q.State == model.QueuedSteering {
+	switch {
+	case q.appended:
+		m.Appended = true
+	case s.record != nil && q.State == model.QueuedSteering:
 		// Of several steered too late, the first began this turn.
-		m.TurnID = s.record.ID
+		m.Steered, m.TurnID = true, s.record.ID
+	default:
+		m.Steered, m.TurnID = true, q.target
 	}
 	return w.recordSteered(id, s, q, m, func() (int, error) { return w.st.RecordSteered(id, m, q.ID) })
 }
@@ -267,7 +307,7 @@ func (w *Workbench) joined(id string, s *session, q *queued, by agent.Evidence) 
 func (w *Workbench) begun(id string, s *session, q *queued, by agent.Evidence) *model.Message {
 	now := w.now()
 	record := &model.Turn{ID: q.attempt, StartedAt: now}
-	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
+	s.running, s.err, s.items, s.needsLogin = true, nil, s.openItems(), false
 	s.since, s.retrying, s.turn = now, nil, record.ID
 	s.record, s.sentSeq, s.commandSeq = nil, 0, 0
 	s.halt, s.stopped, s.handing, s.stopAsked, s.steerable = NotPaused, false, false, false, true
@@ -362,10 +402,15 @@ func (w *Workbench) loseSteers(id string, s *session) {
 
 // awaitSteers lets go of the native session when, a while after its turn
 // ended, it has not told what became of what was steered: whether it works
-// on it cannot be told, and nothing else could begin. w.mu is held.
-func (w *Workbench) awaitSteers(id string, s *session) {
+// on it cannot be told, and nothing else could begin. Messages appended wait
+// for as long as the Agent holds them, unless the user stopped it: it lets go
+// of them then. w.mu is held.
+func (w *Workbench) awaitSteers(id string, s *session, stopped bool) {
 	native, turn := s.native, s.turn
 	if s.running || native == nil || !s.steering() {
+		return
+	}
+	if !stopped && !slices.ContainsFunc(s.queue, func(q *queued) bool { return q.State == model.QueuedSteering && !q.appended }) {
 		return
 	}
 	time.AfterFunc(w.steerWait, func() {

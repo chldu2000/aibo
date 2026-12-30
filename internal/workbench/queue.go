@@ -79,6 +79,9 @@ type QueuedMessage struct {
 	Sending bool
 	// Editing is set while a window edits it (EditingQueued).
 	Editing bool
+	// Appended is set when it was handed over to be appended, rather than to
+	// steer (Workbench.Appends).
+	Appended bool
 	// Err is why it could not be sent.
 	Err error
 }
@@ -94,6 +97,8 @@ type queued struct {
 	// certainly did not arrive, and target the turn it was to join: what the
 	// Agent tells late still settles it.
 	attempt, target string
+	// appended is set when it was handed over with agent.Appender.
+	appended bool
 }
 
 // taken reports whether it is on its way to the Agent, to begin a turn or to
@@ -110,7 +115,7 @@ func (w *Workbench) Queue(id string) Queue {
 	}
 	out := Queue{Paused: s.paused, Revision: s.queueRev}
 	for _, q := range s.queue {
-		out.Items = append(out.Items, QueuedMessage{Queued: q.Clone(), Sending: q.claimed, Editing: w.edited(q.ID), Err: q.err})
+		out.Items = append(out.Items, QueuedMessage{Queued: q.Clone(), Sending: q.claimed, Editing: w.edited(q.ID), Appended: q.appended, Err: q.err})
 	}
 	return out
 }
@@ -205,7 +210,7 @@ func (w *Workbench) addQueued(id string, o Outgoing, steer bool) error {
 	start := func() {}
 	if err == nil && steer {
 		if err = w.canSteer(s, support, o, q.Refs); err == nil {
-			start, err = w.steer(id, s, q, func(next model.Queued) error { return w.st.AddQueued(id, next) })
+			start, err = w.steer(id, s, q, appends(s.native, support), func(next model.Queued) error { return w.st.AddQueued(id, next) })
 		}
 	} else if err == nil {
 		err = w.st.AddQueued(id, q.Queued)

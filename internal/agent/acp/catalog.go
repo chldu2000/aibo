@@ -186,19 +186,15 @@ func (a *Agent) probeLists(gen int) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	s, err := a.launch(dir)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	s, can, err := a.connect(ctx, dir, true)
 	if err != nil {
 		return err
 	}
 	// Close ends the process before the directory goes.
 	defer s.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	caps, err := s.handshake(ctx)
-	if err != nil {
-		return err
-	}
-	deletes := caps.SessionCapabilities.Delete != nil
+	deletes := can.delete
 	if !deletes && !undeleted {
 		return errNoProbe
 	}
@@ -218,6 +214,11 @@ func (a *Agent) probeLists(gen int) error {
 		}
 		if info.SessionID == "" {
 			return errors.New("ACP agent returned an empty sessionId")
+		}
+		if s.v2 != nil {
+			s.open(info.SessionID)
+			s.configure(s.settings(info.ConfigOptions), nil, true)
+			return nil
 		}
 		s.id = info.SessionID
 		s.configure(info.ConfigOptions, info.Modes, true)

@@ -18,6 +18,8 @@ import (
 
 // availableCommand is one command as ACP tells it.
 type availableCommand struct {
+	// Type is ACP v2's; only "command" is known. v1 has none.
+	Type        string `json:"type"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Input       *struct {
@@ -37,7 +39,7 @@ func offered(raw json.RawMessage) ([]agent.Command, bool) {
 	out := []agent.Command{}
 	seen := map[string]bool{}
 	for _, c := range u.AvailableCommands {
-		if c.Name == "" || seen[c.Name] {
+		if c.Name == "" || seen[c.Name] || c.Type != "" && c.Type != "command" {
 			continue
 		}
 		seen[c.Name] = true
@@ -103,6 +105,7 @@ func (s *session) awaitCommands() {
 		select {
 		case <-s.commands.ch:
 		case <-s.stopping:
+		case <-s.done:
 		case <-time.After(wait):
 			s.commands.tell(s, []agent.Command{}, true)
 		}

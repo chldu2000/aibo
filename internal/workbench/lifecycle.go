@@ -177,7 +177,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	}
 	var last *model.Message
 	for i := len(s.msgs) - 1; i >= 0; i-- {
-		if s.msgs[i].Kind == model.UserMessage && !s.msgs[i].Steered {
+		if s.msgs[i].Kind == model.UserMessage && !s.msgs[i].Steered && !s.msgs[i].Appended {
 			last = &s.msgs[i]
 			break
 		}
@@ -238,7 +238,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 			}
 		}
 	}
-	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
+	s.running, s.err, s.items, s.needsLogin = true, nil, s.openItems(), false
 	s.since, s.retrying, s.turn = record.StartedAt, nil, newID("t_")
 	s.record, s.sentSeq = record, 0
 	s.halt, s.stopped, s.handing, s.stopAsked, s.steerable = NotPaused, false, true, false, takesSteering(cmd)
@@ -273,7 +273,7 @@ func (w *Workbench) finishRun(id string, s *session) {
 	w.history.check = true
 	s.running, s.commandSeq, s.connecting = false, 0, NotConnecting
 	w.retire(id, s)
-	w.awaitSteers(id, s)
+	w.awaitSteers(id, s, s.stopped)
 }
 
 // retire lets go of a connection superseded while the session was busy,

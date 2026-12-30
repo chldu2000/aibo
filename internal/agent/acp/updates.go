@@ -175,38 +175,33 @@ type permission struct {
 	choices map[string]agent.OptionKind
 }
 
-func (s *session) permission(m envelope) {
-	var p struct {
-		ToolCall toolCall
-		Options  []struct{ OptionID, Kind, Name string }
-	}
-	if json.Unmarshal(m.Params, &p) != nil {
-		s.answer(m.ID, "")
-		return
-	}
-	tc := p.ToolCall
-	a := agent.ApprovalRequested{ID: tc.ToolCallID + "/" + string(m.ID), ToolID: tc.ToolCallID, Tool: tc.Title, Input: tc.RawInput, Action: agent.ActionTool}
+type permissionOption struct{ OptionID, Kind, Name string }
+
+// describe says what a call of kind asks for: a command, or edits.
+func describe(a *agent.ApprovalRequested, kind string) {
 	var input struct{ Command, Cwd string }
-	_ = json.Unmarshal(tc.RawInput, &input)
-	switch tc.Kind {
+	_ = json.Unmarshal(a.Input, &input)
+	switch kind {
 	case "execute":
 		a.Action, a.Command, a.Cwd = agent.ActionCommand, input.Command, input.Cwd
 		if a.Command == "" {
 			// The Cursor CLI asks without the input, titling the call with
 			// the command in backticks.
-			a.Command = tc.Title
-			if t := tc.Title; len(t) > 2 && t[0] == '`' && t[len(t)-1] == '`' && !strings.Contains(t[1:len(t)-1], "`") {
+			a.Command = a.Tool
+			if t := a.Tool; len(t) > 2 && t[0] == '`' && t[len(t)-1] == '`' && !strings.Contains(t[1:len(t)-1], "`") {
 				a.Command = t[1 : len(t)-1]
 			}
 		}
 	case "edit", "delete", "move":
 		a.Action = agent.ActionEdit
 	}
-	for _, loc := range tc.Locations {
-		a.Paths = append(a.Paths, loc.Path)
-	}
+}
+
+// answers are the options of a permission aibo knows, and their kinds by ID.
+func answers(options []permissionOption) ([]agent.ApprovalOption, map[string]agent.OptionKind) {
+	var out []agent.ApprovalOption
 	choices := map[string]agent.OptionKind{}
-	for _, o := range p.Options {
+	for _, o := range options {
 		var kind agent.OptionKind
 		switch o.Kind {
 		case "allow_once":
@@ -221,10 +216,30 @@ func (s *session) permission(m envelope) {
 			continue
 		}
 		if o.OptionID != "" {
-			a.Options = append(a.Options, agent.ApprovalOption{ID: o.OptionID, Kind: kind, Label: o.Name, NoNote: kind.Denies()})
+			out = append(out, agent.ApprovalOption{ID: o.OptionID, Kind: kind, Label: o.Name, NoNote: kind.Denies()})
 			choices[o.OptionID] = kind
 		}
 	}
+	return out, choices
+}
+
+func (s *session) permission(m envelope) {
+	var p struct {
+		ToolCall toolCall
+		Options  []permissionOption
+	}
+	if json.Unmarshal(m.Params, &p) != nil {
+		s.answer(m.ID, "")
+		return
+	}
+	tc := p.ToolCall
+	a := agent.ApprovalRequested{ID: tc.ToolCallID + "/" + string(m.ID), ToolID: tc.ToolCallID, Tool: tc.Title, Input: tc.RawInput, Action: agent.ActionTool}
+	describe(&a, tc.Kind)
+	for _, loc := range tc.Locations {
+		a.Paths = append(a.Paths, loc.Path)
+	}
+	var choices map[string]agent.OptionKind
+	a.Options, choices = answers(p.Options)
 	s.mu.Lock()
 	if s.cancelling || len(choices) == 0 {
 		s.mu.Unlock()
@@ -272,6 +287,9 @@ func (s *session) RespondApproval(ctx context.Context, id, optionID, _ string) e
 	return s.answerContext(ctx, p.rpcID, optionID)
 }
 func (s *session) Interrupt(ctx context.Context) error {
+	if s.v2 != nil {
+		return s.interruptV2(ctx)
+	}
 	s.control.Lock()
 	defer s.control.Unlock()
 	s.mu.Lock()

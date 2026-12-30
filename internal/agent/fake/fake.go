@@ -104,6 +104,9 @@ func (s *session) Steer(_ context.Context, turn agent.Turn) error {
 	return nil
 }
 
+// Append is Steer for an Agent that declares WhileRunning alone.
+func (s *session) Append(ctx context.Context, turn agent.Turn) error { return s.Steer(ctx, turn) }
+
 // emit writes an event, unless the session is closed.
 func (s *session) emit(e agent.Event) {
 	s.mu.Lock()

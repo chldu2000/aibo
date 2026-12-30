@@ -132,9 +132,9 @@ func (s *Shell) queueRow(c *ui.Context, x model.Session, m workbench.QueuedMessa
 			if with := s.carried(x, m.Queued); len(with) > 0 {
 				ui.Text(c, strings.Join(with, " · ")).FontSize(11).TextColor(t.TextMuted).MaxLines(1)
 			}
-			steeredState(c, m.State)
+			steeredState(c, m.State, m.Appended)
 			if m.Err != nil && m.State != model.QueuedUnknown {
-				ui.Text(c, s.say(m.Err)).FontSize(11).TextColor(t.Warning).Selectable()
+				ui.Text(c, s.sayNotSteered(m.Err, m.Appended)).FontSize(11).TextColor(t.Warning).Selectable()
 			}
 			if m.Editing {
 				ui.Text(c, locales.QueueEditing()).FontSize(11).TextColor(t.TextMuted)

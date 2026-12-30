@@ -16,6 +16,10 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	if addr := os.Getenv("AIBO_ACP_PEER"); addr != "" {
+		relay(addr)
+		os.Exit(0)
+	}
 	if v := os.Getenv("AIBO_ACP_FAKE"); v != "" {
 		if p := os.Getenv("AIBO_ACP_ARGS"); p != "" {
 			os.WriteFile(p, []byte(strings.Join(os.Args[1:], "\n")), 0o600)

@@ -452,7 +452,7 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			s.collaborationControl(c, x, running)
 			ui.Spacer(c)
 			empty := strings.TrimSpace(v.draft) == "" && bare || v.attaching > 0
-			if do := s.sendButtons(c, enter, other, empty); do != actNone && s.act(do, x.ID, v, v.draft) {
+			if do := s.sendButtons(c, enter, other, s.wb.Appends(x.ID), empty); do != actNone && s.act(do, x.ID, v, v.draft) {
 				v.draft = ""
 			}
 			if running && roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Margin(0, 0, 0, 6).Clicked() {

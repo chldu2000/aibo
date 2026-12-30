@@ -116,6 +116,8 @@ func (s *Shell) takeBack(id string, v *sessionView, p workbench.PendingMessage) 
 func (s *Shell) userWords(c *ui.Context, x model.Session, m model.Message) {
 	if m.Steered {
 		ui.Text(c, locales.Steered()).FontSize(11).TextColor(c.Theme().TextMuted)
+	} else if m.Appended {
+		ui.Text(c, locales.Appended()).FontSize(11).TextColor(c.Theme().TextMuted)
 	}
 	for _, id := range m.Refs {
 		s.referenceCard(c, id)

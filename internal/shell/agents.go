@@ -120,6 +120,7 @@ func (s *Shell) agentSettings(c *ui.Context) {
 				}
 				ui.Text(c, line).FontSize(12).TextColor(t.Text)
 			}
+			s.protocolLine(c, st.Kind)
 			if why := problem(st); why != "" && st.State != agents.Checking {
 				ui.Text(c, why).FontSize(12).TextColor(t.Warning)
 			}

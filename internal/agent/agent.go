@@ -372,6 +372,9 @@ type ReplyDelta struct {
 	// CommandOutput marks what an Agent command printed, not the model's
 	// words, as Claude Code's "/context".
 	CommandOutput bool
+	// Replace makes Text the reply's whole text so far, in place of what the
+	// deltas before it built. Not for a subagent's (Parent).
+	Replace bool
 }
 
 // ThinkingDelta appends to the reasoning of the reply ReplyID, starting
@@ -380,6 +383,8 @@ type ThinkingDelta struct {
 	ReplyID string
 	Parent  string
 	Text    string
+	// Replace is as ReplyDelta's.
+	Replace bool
 }
 
 // ReplyDone ends the reply ReplyID. Text, when not empty, is its full

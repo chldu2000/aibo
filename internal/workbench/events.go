@@ -135,6 +135,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if i, created, ok := w.item(id, s, itemKey("r", e.ReplyID), model.Message{Kind: model.AgentReply, Text: e.Text, Raw: e.Raw, CommandOutput: e.CommandOutput, CreatedAt: now}); ok {
 			if !created {
 				m := &s.msgs[i]
+				if e.Replace {
+					s.stream(m.Seq).body.Reset()
+					m.Text = ""
+				}
 				appendDelta(&s.stream(m.Seq).body, &m.Text, e.Text)
 				if len(e.Raw) > 0 {
 					s.msgs[i].Raw = e.Raw
@@ -152,6 +156,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		}
 		if i, _, ok := w.item(id, s, itemKey("r", e.ReplyID), model.Message{Kind: model.AgentReply, CreatedAt: now}); ok {
 			m := &s.msgs[i]
+			if e.Replace {
+				s.stream(m.Seq).thinking.Reset()
+				m.Thinking = ""
+			}
 			appendDelta(&s.stream(m.Seq).thinking, &m.Thinking, e.Text)
 			touch(i, false)
 		}
@@ -452,6 +460,19 @@ func (w *Workbench) item(id string, s *session, key string, m model.Message) (i 
 	s.items[key] = len(s.msgs) - 1
 	s.lastFlush = w.now()
 	return len(s.msgs) - 1, true, true
+}
+
+// openItems are the items not ended as a turn begins: an ACP v2 Agent can
+// work, and tell of it, with no turn of aibo's, and go on into the next.
+// w.mu is held.
+func (s *session) openItems() map[string]int {
+	open := map[string]int{}
+	for key, i := range s.items {
+		if !s.msgs[i].State.Ended() {
+			open[key] = i
+		}
+	}
+	return open
 }
 
 // child runs fn on the tool call parent, running a subagent, to change

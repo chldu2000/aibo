@@ -1,8 +1,10 @@
 package shell
 
 import (
+	"errors"
 	"strings"
 
+	"github.com/chldu2000/aibo/internal/agent"
 	"github.com/chldu2000/aibo/internal/model"
 	"github.com/chldu2000/aibo/internal/workbench"
 	"github.com/chldu2000/aibo/locales"
@@ -10,7 +12,9 @@ import (
 )
 
 // What the composer does with its draft: send it, queue it, or steer: have
-// it join the running turn (workbench.SteerMessage).
+// it join the running turn (workbench.SteerMessage). With an Agent that takes
+// it in its own time (workbench.Appends), the same is worded as adding a
+// message, which promises no more than that.
 
 // sendAction is what a key or a button of the composer does.
 type sendAction int
@@ -58,11 +62,22 @@ func (s *Shell) act(do sendAction, id string, v *sessionView, text string) bool 
 		return s.send(id, text)
 	}
 	if err := s.wb.SteerMessage(id, outgoing(v, text)); err != nil {
-		s.notice = s.say(err)
+		s.notice = s.sayNotSteered(err, s.wb.Appends(id))
 		return false
 	}
 	v.mentions, v.attachments, v.command = nil, nil, nil
 	return true
+}
+
+// sayNotSteered words why a message could not be steered, or appended.
+func (s *Shell) sayNotSteered(err error, appended bool) string {
+	switch {
+	case appended && errors.Is(err, workbench.ErrCannotSteer):
+		return locales.ErrCannotAppend()
+	case appended && errors.Is(err, agent.ErrNoTurnToSteer):
+		return locales.ErrNoTurnToAppend()
+	}
+	return s.say(err)
 }
 
 // sendKey handles Enter, and Ctrl+Enter, in the composer of session id, as
@@ -80,7 +95,7 @@ func (s *Shell) sendKey(id string, v *sessionView, k ui.TextKey, enter, other se
 			}
 			// It would steer, but cannot.
 			if err := s.wb.CanSteer(id, outgoing(v, k.Text())); err != nil {
-				s.notice = s.say(err)
+				s.notice = s.sayNotSteered(err, s.wb.Appends(id))
 			}
 			return true
 		}
@@ -92,11 +107,16 @@ func (s *Shell) sendKey(id string, v *sessionView, k ui.TextKey, enter, other se
 }
 
 // sendButtons shows what the keys do, in words and as buttons: Enter's, and
-// before it, the other's. They return what was clicked.
-func (s *Shell) sendButtons(c *ui.Context, enter, other sendAction, empty bool) (clicked sendAction) {
+// before it, the other's. They return what was clicked. appends words
+// steering as adding a message.
+func (s *Shell) sendButtons(c *ui.Context, enter, other sendAction, appends, empty bool) (clicked sendAction) {
 	t := c.Theme()
 	hint := ""
 	switch {
+	case enter == actSteer && appends:
+		hint = locales.AppendQueueHint(cmdKey("Enter"))
+	case other == actSteer && appends:
+		hint = locales.QueueAppendHint(cmdKey("Enter"))
 	case enter == actSteer:
 		hint = locales.SteerQueueHint(cmdKey("Enter"))
 	case other == actSteer:
@@ -117,6 +137,9 @@ func (s *Shell) sendButtons(c *ui.Context, enter, other sendAction, empty bool) 
 		case actSteer:
 			// Of its own, so that a click never does what was not shown.
 			key, symbol, words = "steer", "arrow.turn.down.right", locales.SteerWith(shortcut)
+			if appends {
+				words = locales.AppendWith(shortcut)
+			}
 		}
 		if empty {
 			bg = t.Border
@@ -131,14 +154,18 @@ func (s *Shell) sendButtons(c *ui.Context, enter, other sendAction, empty bool) 
 }
 
 // steeredState says what became of a message of the queue meant to join a
-// turn.
-func steeredState(c *ui.Context, state model.QueuedState) {
+// turn, or to be appended.
+func steeredState(c *ui.Context, state model.QueuedState, appended bool) {
 	t := c.Theme()
+	sending, not := locales.QueueSteering(), locales.QueueNotSteered()
+	if appended {
+		sending, not = locales.QueueAppending(), locales.QueueNotAppended()
+	}
 	switch state {
 	case model.QueuedSteering:
-		ui.Text(c, locales.QueueSteering()).FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, sending).FontSize(11).TextColor(t.TextMuted)
 	case model.QueuedNotSteered:
-		ui.Text(c, locales.QueueNotSteered()).FontSize(11).TextColor(t.Warning)
+		ui.Text(c, not).FontSize(11).TextColor(t.Warning)
 	case model.QueuedUnknown:
 		ui.Text(c, locales.QueueSteerUnknown()).FontSize(11).TextColor(t.Warning)
 	}
@@ -149,9 +176,13 @@ func steeredState(c *ui.Context, state model.QueuedState) {
 func (s *Shell) steerControls(c *ui.Context, x model.Session, m workbench.QueuedMessage, no string) {
 	held := m.State != model.QueuedWaiting
 	if s.wb.CanSteerQueued(x.ID, m.ID) == nil {
-		words := locales.QueueSteer(no)
+		first, again := locales.QueueSteer(no), locales.QueueSteerAgain(no)
+		if s.wb.Appends(x.ID) {
+			first, again = locales.QueueAppend(no), locales.QueueAppendAgain(no)
+		}
+		words := first
 		if held {
-			words = locales.QueueSteerAgain(no)
+			words = again
 		}
 		if iconButton(c, "arrow.turn.down.right", words).Clicked() {
 			s.queueDone(s.wb.SteerQueued(x.ID, m.ID, m.Version))
@@ -163,13 +194,14 @@ func (s *Shell) steerControls(c *ui.Context, x model.Session, m workbench.Queued
 }
 
 // resends says what sending the last turn's message again repeats, "" when
-// that is just the last message: what was steered into the turn is not.
+// that is just the last message: what was steered into the turn, or appended,
+// is not.
 func resends(msgs []model.Message) string {
 	steered := false
 	for i := len(msgs) - 1; i >= 0; i-- {
 		switch m := msgs[i]; {
 		case m.Kind != model.UserMessage:
-		case m.Steered:
+		case m.Steered, m.Appended:
 			steered = true
 		case steered:
 			words := oneLine(m.Text, 60)
