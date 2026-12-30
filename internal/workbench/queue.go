@@ -90,7 +90,15 @@ type queued struct {
 	// or given back.
 	claimed bool
 	err     error
+	// attempt is the ID it was last steered under (agent.Turn.ID), "" once it
+	// certainly did not arrive, and target the turn it was to join: what the
+	// Agent tells late still settles it.
+	attempt, target string
 }
+
+// taken reports whether it is on its way to the Agent, to begin a turn or to
+// join one, and can no longer be changed. w.mu is held.
+func (q *queued) taken() bool { return q.claimed || q.State == model.QueuedSteering }
 
 // Queue returns a session's queue.
 func (w *Workbench) Queue(id string) Queue {
@@ -109,6 +117,9 @@ func (w *Workbench) Queue(id string) Queue {
 
 // openQueues reads the queues a previous run left, which wait for the user.
 func (w *Workbench) openQueues() error {
+	if err := w.st.LoseSteering(); err != nil {
+		return err
+	}
 	all, err := w.st.Queues()
 	if err != nil {
 		return err
@@ -135,6 +146,13 @@ func (w *Workbench) openQueues() error {
 // (agent.ErrImagesUnsupported); while none is connected, that is found out
 // before the message leaves the queue.
 func (w *Workbench) QueueMessage(id string, o Outgoing) error {
+	return w.addQueued(id, o, false)
+}
+
+// addQueued puts a message in the queue, to wait there, or with steer, to
+// join the running turn (SteerMessage).
+func (w *Workbench) addQueued(id string, o Outgoing, steer bool) error {
+	support := w.InputSupport(id)
 	o = o.clone()
 	if _, err := w.turnImages(id, o.Attachments); err != nil {
 		return err
@@ -184,7 +202,12 @@ func (w *Workbench) QueueMessage(id string, o Outgoing) error {
 		q.Refs = append(q.Refs, r.ID)
 	}
 	err := w.checkQueued(s, q.Queued)
-	if err == nil {
+	start := func() {}
+	if err == nil && steer {
+		if err = w.canSteer(s, support, o, q.Refs); err == nil {
+			start, err = w.steer(id, s, q, func(next model.Queued) error { return w.st.AddQueued(id, next) })
+		}
+	} else if err == nil {
 		err = w.st.AddQueued(id, q.Queued)
 	}
 	if err != nil {
@@ -193,14 +216,15 @@ func (w *Workbench) QueueMessage(id string, o Outgoing) error {
 	}
 	s.queue = append(s.queue, q)
 	s.queueRev++
-	if !s.running && s.paused == NotPaused {
+	if !s.busy() && s.paused == NotPaused {
 		// The turn it was to follow ended just before, as s.halt says.
 		s.paused = s.halt
 	}
 	n := len(s.queue)
 	w.mu.Unlock()
-	w.log.Info("message queued", "session", id, "queued", n)
+	w.log.Info("message queued", "session", id, "queued", n, "steered", steer)
 	w.notify(Change{SessionID: id})
+	start()
 	w.advance(id)
 	return nil
 }
@@ -226,7 +250,7 @@ func (w *Workbench) changeable(id, queuedID string, version int) (*session, int,
 	}
 	i := slices.IndexFunc(s.queue, func(q *queued) bool { return q.ID == queuedID })
 	switch {
-	case i < 0 || s.queue[i].claimed:
+	case i < 0 || s.queue[i].taken():
 		return nil, 0, ErrNoSuchQueued
 	case s.queue[i].Version != version:
 		return nil, 0, ErrQueueChanged
@@ -257,7 +281,7 @@ func (w *Workbench) EditQueued(id, queuedID string, version int, o Outgoing, ref
 		return err
 	}
 	q := s.queue[i]
-	next := model.Queued{ID: q.ID, Version: q.Version + 1, Text: o.Text, Mentions: o.Mentions, Attachments: o.Attachments, CreatedAt: q.CreatedAt}
+	next := model.Queued{ID: q.ID, State: q.State, Version: q.Version + 1, Text: o.Text, Mentions: o.Mentions, Attachments: o.Attachments, CreatedAt: q.CreatedAt}
 	var dropped []string
 	for _, r := range q.Refs {
 		if slices.Contains(refs, r) {
@@ -274,7 +298,8 @@ func (w *Workbench) EditQueued(id, queuedID string, version int, o Outgoing, ref
 		return err
 	}
 	attachments := q.Attachments
-	q.Queued, q.err = next, nil
+	// What the Agent may have is no longer this message.
+	q.Queued, q.err, q.attempt = next, nil, ""
 	s.queueRev++
 	for _, r := range dropped {
 		delete(w.refs, r)
@@ -345,7 +370,7 @@ func (w *Workbench) ClearQueue(id string, revision int) error {
 	}
 	var gone []*queued
 	for _, q := range s.queue {
-		if !q.claimed {
+		if !q.taken() {
 			gone = append(gone, q)
 		}
 	}
@@ -428,7 +453,9 @@ func (w *Workbench) ResumeQueue(id string) error {
 	}
 	s.paused, s.halt = NotPaused, NotPaused
 	for _, q := range s.queue {
-		q.err = nil
+		if q.State == model.QueuedWaiting {
+			q.err = nil
+		}
 	}
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
@@ -504,16 +531,22 @@ func (w *Workbench) edited(queuedID string) bool {
 }
 
 // claim takes the first message of the queue to send it, or returns nil
-// when it is not its turn: a turn runs or is still being handed over, the
-// queue is paused, or the message is taken already or being edited.
+// when it is not its turn: a turn runs or is still being handed over, one is
+// being steered, the queue is paused, or the message is taken already or
+// being edited. Those that did not join a turn are passed over: they wait
+// for the user.
 func (w *Workbench) claim(id string) (*queued, Outgoing) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	s := w.sessions[id]
-	if s == nil || w.closing || s.running || s.handing || s.paused != NotPaused || s.resumeFailed != nil || len(s.queue) == 0 {
+	if s == nil || w.closing || s.busy() || s.handing || s.paused != NotPaused || s.resumeFailed != nil {
 		return nil, Outgoing{}
 	}
-	q := s.queue[0]
+	i := slices.IndexFunc(s.queue, func(q *queued) bool { return q.State == model.QueuedWaiting })
+	if i < 0 {
+		return nil, Outgoing{}
+	}
+	q := s.queue[i]
 	if q.claimed || w.edited(q.ID) {
 		return nil, Outgoing{}
 	}

@@ -259,7 +259,7 @@ func (w *Workbench) RevokeRule(sessionID string, i int) error {
 	s.info.Rules = rules
 	var stop agent.Session
 	if s.native != nil {
-		if s.running {
+		if s.busy() {
 			s.restart = true
 		} else {
 			stop = w.detach(sessionID, s)

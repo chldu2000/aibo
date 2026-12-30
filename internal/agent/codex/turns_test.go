@@ -46,8 +46,12 @@ func TestSendIsConfirmed(t *testing.T) {
 	if e := next(t, s); e != (agent.Delivered{TurnID: "t_1", NativeID: "native", By: agent.ByResponse}) {
 		t.Errorf("event = %#v", e)
 	}
-	if in := s.InputSupport()[agent.InputText]; in != (agent.InputSupport{Acknowledged: true}) {
-		t.Errorf("declared %+v", in)
+	in := s.InputSupport()
+	if x := in[agent.InputText]; !x.Acknowledged || !x.Steer || x.Priority {
+		t.Errorf("declared for text: %+v", x)
+	}
+	if in[agent.InputImage].Steer || in[agent.InputCommand].Steer {
+		t.Errorf("steers what no contract test covers: %+v", in)
 	}
 	if err := s.Send(t.Context(), agent.Turn{Text: "again"}); !errors.Is(err, agent.ErrBusy) || !agent.IsUndelivered(err) {
 		t.Errorf("while a turn runs: %v", err)

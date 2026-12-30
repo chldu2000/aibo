@@ -18,7 +18,7 @@ func (w *Workbench) SetModel(sessionID, model, effort string) error {
 		w.mu.Unlock()
 		return ErrNoSuchSession
 	}
-	if s.running {
+	if s.busy() {
 		w.mu.Unlock()
 		return ErrTurnRunning
 	}

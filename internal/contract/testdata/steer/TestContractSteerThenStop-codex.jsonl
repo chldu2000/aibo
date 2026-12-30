@@ -1,0 +1,66 @@
+{"sent":{"id":1,"method":"initialize"}}
+{"got":{"id":1}}
+{"got":{"method":"remoteControl/status/changed","params":{"status":"disabled"}}}
+{"sent":{"method":"initialized"}}
+{"sent":{"id":2,"method":"experimentalFeature/list"}}
+{"got":{"id":2}}
+{"sent":{"id":3,"method":"thread/start"}}
+{"got":{"id":3,"result":{"thread":{"id":"id-1"}}}}
+{"got":{"method":"thread/started","params":{"thread":{"id":"id-1"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"sent":{"id":4,"method":"turn/start","params":{"input":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":4,"result":{"turn":{"id":"id-2","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"id-2","status":"inProgress"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"skills/changed"}}
+{"sent":{"id":5,"method":"skills/list"}}
+{"got":{"id":5}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"account/updated"}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-3","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-3","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-4","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-4","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-5","status":"inProgress","type":"commandExecution"},"threadId":"id-1","turnId":"id-2"}}}
+{"sent":{"id":6,"method":"turn/steer","params":{"clientUserMessageId":"id-6","expectedTurnId":"id-2","input":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":6,"result":{"turnId":"id-2"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"item/started","params":{"item":{"clientId":"id-6","content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-7","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"clientId":"id-6","content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-7","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"sent":{"id":7,"method":"turn/interrupt","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"id":7}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-1","turn":{"id":"id-2","status":"interrupted"}}}}
+{"sent":{"id":8,"method":"turn/start","params":{"input":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":8,"result":{"turn":{"id":"id-8","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"id-8","status":"inProgress"}}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-9","type":"userMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-9","type":"userMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-5","status":"completed","type":"commandExecution"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-10","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-10","text":"\u003ctext WALRUS\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-1","turn":{"id":"id-8","status":"completed"}}}}
+{"sent":{"id":9,"method":"thread/unsubscribe","params":{"threadId":"id-1"}}}
+{"got":{"id":9,"result":{"status":"unsubscribed"}}}

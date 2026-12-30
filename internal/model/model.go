@@ -108,6 +108,8 @@ type Message struct {
 	// that the Agent has it, once Accepted.
 	Delivery   DeliveryState  `json:",omitempty"`
 	DeliveryBy agent.Evidence `json:",omitempty"`
+	// Steered marks a user message that joined a turn already running.
+	Steered bool `json:",omitempty"`
 	// Text is the user's own words for a user message (without any
 	// reference blocks), or the Agent's text.
 	Text string

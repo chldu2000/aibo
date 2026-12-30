@@ -26,6 +26,8 @@ P0.1 的实现、各适配器的映射和未验证部分见 [01-turns-and-delive
 
 P0.2 的实现、未验证部分和已知限制见 [02-session-queue](issues/02-session-queue.md)。
 
+P0.3 的实现、待跑的契约测试和已知限制见 [03-steering](issues/03-steering.md)。
+
 P0.2 可独立发布。工作台排队和停止在 ACP v1 下即可使用，P0.4 独立交付。
 
 ## 首版体验

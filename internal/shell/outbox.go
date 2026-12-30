@@ -114,6 +114,9 @@ func (s *Shell) takeBack(id string, v *sessionView, p workbench.PendingMessage) 
 
 // userWords shows what a message of the user's carries, and its words.
 func (s *Shell) userWords(c *ui.Context, x model.Session, m model.Message) {
+	if m.Steered {
+		ui.Text(c, locales.Steered()).FontSize(11).TextColor(c.Theme().TextMuted)
+	}
 	for _, id := range m.Refs {
 		s.referenceCard(c, id)
 	}

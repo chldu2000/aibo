@@ -61,6 +61,56 @@ type Agent struct {
 	ending agent.TurnEnded
 	// noImages makes the sessions take no images (RefuseImages).
 	noImages bool
+	// steers are the inputs steered; steer answers them (SteerWith).
+	steers []agent.Turn
+	steer  Steer
+}
+
+// Steer answers an input steered: its error is Session.Steer's, and emit
+// writes events of the session, also once Steer returned.
+type Steer func(turn agent.Turn, emit func(agent.Event)) error
+
+// SteerWith makes fn answer every input steered. nil confirms them again
+// while a turn runs, as at first. The sessions take steered input only as
+// they declare (SetInputs).
+func (a *Agent) SteerWith(fn Steer) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.steer = fn
+}
+
+// Steers returns the inputs steered so far, in order.
+func (a *Agent) Steers() []agent.Turn {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]agent.Turn(nil), a.steers...)
+}
+
+func (s *session) Steer(_ context.Context, turn agent.Turn) error {
+	s.agent.mu.Lock()
+	s.agent.steers = append(s.agent.steers, turn)
+	fn := s.agent.steer
+	s.agent.mu.Unlock()
+	if fn != nil {
+		return fn(turn, s.emit)
+	}
+	s.mu.Lock()
+	running := s.cancel != nil
+	s.mu.Unlock()
+	if !running {
+		return agent.Undelivered(agent.ErrNoTurnToSteer)
+	}
+	s.emit(agent.Delivered{TurnID: turn.ID, By: agent.ByEcho})
+	return nil
+}
+
+// emit writes an event, unless the session is closed.
+func (s *session) emit(e agent.Event) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed {
+		s.events <- e
+	}
 }
 
 // RefuseImages sets whether the fake's sessions, running ones too, take no

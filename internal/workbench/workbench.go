@@ -45,6 +45,9 @@ type Options struct {
 	// that is looked at (a minute when zero).
 	IdleTimeout time.Duration
 	IdleCheck   time.Duration
+	// SteerWait is how long after a turn ended its Agent has to tell what
+	// became of messages steered into it (30 seconds when zero).
+	SteerWait time.Duration
 	// Ready, when set, says why a message cannot go to an Agent now (not
 	// installed, signed out): the message is not sent.
 	Ready func(agent.Kind) error
@@ -119,7 +122,8 @@ type Change struct {
 type Status struct {
 	// Connected is set while the session has a native session running.
 	Connected bool
-	// Running is set while a turn is running.
+	// Running is set while a turn is running, and after it until the Agent
+	// has told what became of the messages steered into it.
 	Running bool
 	// Connecting says, while the running turn's message waits for its
 	// native session, how that comes about.
@@ -180,6 +184,7 @@ type Workbench struct {
 	now       func() time.Time
 	budgets   refs.Budgets
 	idle      time.Duration
+	steerWait time.Duration // Options.SteerWait
 	settings  Settings
 	ready     func(agent.Kind) error
 	loggedOut func(agent.Kind)
@@ -259,6 +264,11 @@ type session struct {
 	// handing is set until the Agent took what the turn sends it; stopAsked
 	// when the user stops the turn meanwhile.
 	handing, stopAsked bool
+	// steerable is set when the running turn is one messages can join, as
+	// compacting is not; lastSteer is closed once the last message steered
+	// was handed over (steer.go).
+	steerable bool
+	lastSteer chan struct{}
 	// items maps the running turn's replies, tool calls and plans, by
 	// the keys of itemKey, to indexes in msgs.
 	items     map[string]int
@@ -341,6 +351,9 @@ func Open(o Options) (*Workbench, error) {
 	w := &Workbench{log: log, st: st, agents: slices.Clone(o.Agents), now: o.Now, budgets: settings.Budgets, idle: settings.IdleTimeout, settings: settings, ready: o.Ready, loggedOut: o.OnNotLoggedIn, done: make(chan struct{}), sessions: map[string]*session{}, viewing: map[string]string{}, refs: map[string]*model.Reference{}, listeners: map[int]func(Change){}}
 	w.watchWorkspace = o.WatchWorkspace
 	w.trackMemory = o.TrackMemory
+	if w.steerWait = o.SteerWait; w.steerWait == 0 {
+		w.steerWait = steerWait
+	}
 	for _, a := range o.Agents {
 		w.watchLists(a)
 	}
@@ -503,7 +516,7 @@ func (w *Workbench) replaceAgent(kind agent.Kind, a agent.Agent) {
 			if s.paused == NotPaused {
 				s.pause(PausedAgent)
 			}
-			if s.running {
+			if s.busy() {
 				s.restart = true
 			} else if s.native != nil {
 				idle = append(idle, w.detach(id, s))
@@ -651,7 +664,7 @@ func (w *Workbench) Status(id string) Status {
 	if !ok {
 		return Status{}
 	}
-	return Status{Connected: s.native != nil, Running: s.running, Connecting: s.connecting, Error: s.err, Approvals: len(w.pending(s)),
+	return Status{Connected: s.native != nil, Running: s.busy(), Connecting: s.connecting, Error: s.err, Approvals: len(w.pending(s)),
 		ResumeFailed: s.resumeFailed, ReadOnly: s.readOnly, NeedsLogin: s.needsLogin, Since: s.since, Retrying: s.retrying,
 		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread}
 }

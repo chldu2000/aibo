@@ -1,6 +1,8 @@
 package store_test
 
 import (
+	"database/sql"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -120,6 +122,87 @@ func TestQueueIsKept(t *testing.T) {
 	}
 	if got := queueIDs(t, st); got != "" {
 		t.Errorf("the queue outlived its session: %q", got)
+	}
+}
+
+// A queue from before messages were steered (version 18) waits as it did.
+func TestQueueStateUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	if err := store.OpenVersion(dir, 18); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(dir, store.DBFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO workspaces (id, path, created_at) VALUES ('w', '/p', 1)`,
+		`INSERT INTO sessions (id, workspace_id, agent, model, created_at, active_at) VALUES ('s', 'w', 'fake', '', 1, 1)`,
+		`INSERT INTO queue (id, session_id, position, version, text, detail, created_at) VALUES ('a', 's', 1, 3, 'one', '{}', 1)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db.Close()
+	st := queueStore(t, dir)
+	defer st.Close()
+	all, err := st.Queues()
+	if q := all["s"]; err != nil || len(q) != 1 || q[0].State != model.QueuedWaiting || q[0].Version != 3 || q[0].Text != "one" {
+		t.Errorf("queue = %+v, %v", q, err)
+	}
+}
+
+// What was being steered as aibo ended is unknown; the others stay as they
+// are.
+func TestLoseSteering(t *testing.T) {
+	st := queueStore(t, t.TempDir())
+	defer st.Close()
+	now := withSession(t, st)
+	for id, state := range map[string]model.QueuedState{"a": model.QueuedSteering, "b": model.QueuedWaiting, "c": model.QueuedNotSteered} {
+		if err := st.AddQueued("s", model.Queued{ID: id, State: state, Version: 1, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.LoseSteering(); err != nil {
+		t.Fatal(err)
+	}
+	all, _ := st.Queues()
+	for _, q := range all["s"] {
+		want, version := model.QueuedUnknown, 2
+		if q.ID != "a" {
+			want, version = map[string]model.QueuedState{"b": model.QueuedWaiting, "c": model.QueuedNotSteered}[q.ID], 1
+		}
+		if q.State != want || q.Version != version {
+			t.Errorf("%s = %+v", q.ID, q)
+		}
+	}
+}
+
+// A message that joined a turn leaves the queue as it is recorded, or
+// neither, and says so when read again.
+func TestRecordSteered(t *testing.T) {
+	st := queueStore(t, t.TempDir())
+	defer st.Close()
+	now := withSession(t, st)
+	if err := st.AddQueued("s", model.Queued{ID: "a", State: model.QueuedSteering, Version: 1, CreatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	m := model.Message{Kind: model.UserMessage, State: model.Done, Text: "one", TurnID: "t", Steered: true, CreatedAt: now, FinishedAt: now}
+	if _, err := st.RecordSteered("s", m, "none"); err == nil {
+		t.Error("recorded a message that is not queued")
+	}
+	if ms, _ := st.Messages("s"); len(ms) != 0 || queueIDs(t, st) != "a" {
+		t.Errorf("messages = %+v, queue = %q", ms, queueIDs(t, st))
+	}
+	if _, err := st.RecordSteered("s", m, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if ms, _ := st.Messages("s"); len(ms) != 1 || !ms[0].Steered || ms[0].TurnID != "t" || queueIDs(t, st) != "" {
+		t.Errorf("messages = %+v, queue = %q", ms, queueIDs(t, st))
+	}
+	if _, err := st.RecordSteered("s", m, "a"); err == nil {
+		t.Error("recorded the message twice")
 	}
 }
 

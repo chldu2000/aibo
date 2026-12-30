@@ -214,6 +214,8 @@ var migrations = []string{
 		created_at INTEGER NOT NULL
 	);
 	CREATE INDEX queue_session ON queue(session_id, position);`,
+	// Queued messages handed over to join a running turn (model.QueuedState).
+	`ALTER TABLE queue ADD COLUMN state TEXT NOT NULL DEFAULT '';`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before
@@ -574,7 +576,7 @@ func (s *Store) messages(sessionID string) ([]model.Message, error) {
 				return nil, fmt.Errorf("store: message #%d: %w", m.Seq, err)
 			}
 			m.Tool, m.Plan, m.Children, m.Mentions, m.Attachments = d.Tool, d.Plan, d.Children, d.Mentions, d.Attachments
-			m.Command, m.CommandOutput = d.Command, d.CommandOutput
+			m.Command, m.CommandOutput, m.Steered = d.Command, d.CommandOutput, d.Steered
 		}
 		m.Kind, m.State = model.MessageKind(kind), model.MessageState(state)
 		m.Delivery, m.DeliveryBy = model.DeliveryState(delivery), agent.Evidence(by)
@@ -710,14 +712,15 @@ type detail struct {
 	Command     *model.CommandCall `json:"command,omitempty"`
 	// CommandOutput marks a reply an Agent command printed.
 	CommandOutput bool `json:"command_output,omitempty"`
+	Steered       bool `json:"steered,omitempty"`
 }
 
 func detailOf(m model.Message) any {
-	if m.Tool == nil && m.Plan == nil && m.Children == nil && m.Mentions == nil && m.Attachments == nil && m.Command == nil && !m.CommandOutput {
+	if m.Tool == nil && m.Plan == nil && m.Children == nil && m.Mentions == nil && m.Attachments == nil && m.Command == nil && !m.CommandOutput && !m.Steered {
 		return nil
 	}
 	b, err := json.Marshal(detail{Tool: m.Tool, Plan: m.Plan, Children: m.Children, Mentions: m.Mentions, Attachments: m.Attachments,
-		Command: m.Command, CommandOutput: m.CommandOutput})
+		Command: m.Command, CommandOutput: m.CommandOutput, Steered: m.Steered})
 	if err != nil {
 		return nil
 	}
@@ -752,28 +755,6 @@ func (s *Store) ReaddWorkspace(id string) error {
 	_, err := s.db.Exec(`UPDATE workspaces SET removed = 0,
 		position = (SELECT MIN(position) - 1 FROM workspaces) WHERE id = ?`, id)
 	return err
-}
-
-// SearchMessages returns the sessions with messages containing text (in
-// any case, for Latin letters), with the first such message's text.
-func (s *Store) SearchMessages(text string) (map[string]string, error) {
-	// One row a session: with min(), SQLite takes the bare text from the
-	// row of the least seq.
-	rows, err := s.db.Query(`SELECT session_id, text, min(seq) FROM messages WHERE instr(lower(text), lower(?)) > 0 GROUP BY session_id`, text)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var id, t string
-		var seq int
-		if err := rows.Scan(&id, &t, &seq); err != nil {
-			return nil, err
-		}
-		out[id] = t
-	}
-	return out, rows.Err()
 }
 
 // SetCollaborationMode sets the independent preset for the session.

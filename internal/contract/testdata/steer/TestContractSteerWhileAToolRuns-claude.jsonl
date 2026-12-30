@@ -1,0 +1,30 @@
+{"sent":{"request":{"subtype":"initialize"},"request_id":"id-1","type":"control_request"}}
+{"got":{"response":{"request_id":"id-1","subtype":"success"},"type":"control_response"}}
+{"sent":{"request":{"subtype":"get_settings"},"request_id":"id-2","type":"control_request"}}
+{"got":{"response":{"request_id":"id-2","subtype":"success"},"type":"control_response"}}
+{"sent":{"message":{"content":"\u003ctext ALPHA\u003e","role":"user"},"type":"user","uuid":"id-3"}}
+{"got":{"type":"command_lifecycle","uuid":"id-4"}}
+{"got":{"type":"command_lifecycle","uuid":"id-5"}}
+{"got":{"subtype":"init","type":"system","uuid":"id-6"}}
+{"got":{"status":"requesting","subtype":"status","type":"system","uuid":"id-7"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext ALPHA\u003e","role":"user"},"type":"user","uuid":"id-3"}}
+{"got":{"subtype":"thinking_tokens","type":"system","uuid":"id-8"}}
+{"got":{"subtype":"thinking_tokens","type":"system","uuid":"id-9"}}
+{"got":{"message":{"content":[{"type":"thinking"}],"id":"id-10","role":"assistant","type":"message"},"request_id":"id-12","type":"assistant","uuid":"id-11"}}
+{"got":{"message":{"content":[{"id":"id-14","type":"tool_use"}],"id":"id-10","role":"assistant","type":"message"},"request_id":"id-12","type":"assistant","uuid":"id-13"}}
+{"sent":{"message":{"content":"\u003ctext PELICAN\u003e","role":"user"},"priority":"next","type":"user","uuid":"id-15"}}
+{"got":{"type":"rate_limit_event","uuid":"id-16"}}
+{"got":{"type":"command_lifecycle","uuid":"id-17"}}
+{"got":{"request":{"subtype":"can_use_tool","tool_use_id":"id-14"},"request_id":"id-18","type":"control_request"}}
+{"sent":{"response":{"request_id":"id-18","subtype":"success"},"type":"control_response"}}
+{"got":{"response":{"request_id":"id-18","subtype":"success"},"type":"control_response"}}
+{"got":{"subtype":"task_started","tool_use_id":"id-14","type":"system","uuid":"id-19"}}
+{"got":{"status":"completed","subtype":"task_notification","tool_use_id":"id-14","type":"system","uuid":"id-20"}}
+{"got":{"message":{"content":[{"content":"\u003ctext\u003e","is_error":false,"tool_use_id":"id-14","type":"tool_result"}],"role":"user"},"type":"user","uuid":"id-21"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext PELICAN\u003e","role":"user"},"type":"user","uuid":"id-15"}}
+{"got":{"type":"command_lifecycle","uuid":"id-22"}}
+{"got":{"status":"requesting","subtype":"status","type":"system","uuid":"id-23"}}
+{"got":{"message":{"content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-25","role":"assistant","type":"message"},"request_id":"id-24","type":"assistant","uuid":"id-26"}}
+{"got":{"type":"command_lifecycle","uuid":"id-27"}}
+{"got":{"is_error":false,"stop_reason":"end_turn","subtype":"success","terminal_reason":"completed","type":"result","uuid":"id-28"}}
+{"got":{"type":"command_lifecycle","uuid":"id-29"}}

@@ -257,7 +257,7 @@ func (s *Shell) signedOut(x model.Session, st workbench.Status) bool {
 }
 
 // loginBanner says a session's Agent is signed out, how to sign in, and
-// offers to send the last message again.
+// offers to send the message that began the last turn again.
 func (s *Shell) loginBanner(c *ui.Context, x model.Session, st workbench.Status) {
 	r := s.opts.Agents
 	if !s.signedOut(x, st) {
@@ -270,6 +270,9 @@ func (s *Shell) loginBanner(c *ui.Context, x model.Session, st workbench.Status)
 		text := locales.AgentSignedOut(name)
 		if d.HoldsSignedOut {
 			text = locales.SignedOutHeld(name)
+		}
+		if again := resends(s.view(x.ID).msgs); st.NeedsLogin && again != "" {
+			text += "\n" + again
 		}
 		ui.Text(c, text).TextColor(t.Text).Grow(1)
 		if d.Login == agents.LoginTerminal && r != nil && s.opts.OpenTerminal != nil {

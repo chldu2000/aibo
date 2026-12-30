@@ -162,7 +162,7 @@ func (w *Workbench) RetryPendingAsync(id, pendingID string, done func(error)) er
 		w.mu.Unlock()
 		return ErrNoSuchPending
 	}
-	if s.running {
+	if s.busy() {
 		w.mu.Unlock()
 		return ErrTurnRunning
 	}

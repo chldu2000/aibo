@@ -81,7 +81,7 @@ func (w *Workbench) trimHistories() []string {
 		if s == nil || !s.loaded {
 			return true
 		}
-		if s.running || s.starting != nil || s.retrying != nil || s.unsaved ||
+		if s.busy() || s.starting != nil || s.retrying != nil || s.unsaved ||
 			len(s.streams) != 0 || len(s.items) != 0 || len(w.pending(s)) != 0 ||
 			(s.background != nil && s.background.native == s.native && s.background.pending) {
 			return false

@@ -427,14 +427,11 @@ func (s *Shell) newSession(ws model.Workspace, kind agent.Kind) {
 // there if it does not go (pendingRow). While a turn runs, or others wait,
 // it is queued behind them.
 func (s *Shell) send(id string, text string) bool {
-	o := workbench.Outgoing{Text: text}
 	v := s.views[id]
+	o := outgoing(v, text)
 	var command *agent.Command
 	if v != nil {
-		o.Mentions, o.Attachments, command = v.mentions, v.attachments, v.command
-		if command != nil {
-			o.Command = command.Name
-		}
+		command = v.command
 	}
 	err := workbench.ErrTurnRunning
 	if !s.wb.Status(id).Running {

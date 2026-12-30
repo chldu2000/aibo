@@ -1,0 +1,96 @@
+{"sent":{"id":1,"method":"initialize"}}
+{"got":{"id":1}}
+{"got":{"method":"remoteControl/status/changed","params":{"status":"disabled"}}}
+{"sent":{"method":"initialized"}}
+{"sent":{"id":2,"method":"experimentalFeature/list"}}
+{"got":{"id":2}}
+{"sent":{"id":3,"method":"thread/start"}}
+{"got":{"id":3,"result":{"thread":{"id":"id-1"}}}}
+{"got":{"method":"thread/started","params":{"thread":{"id":"id-1"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"sent":{"id":4,"method":"turn/start","params":{"input":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":4,"result":{"turn":{"id":"id-2","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"id-2","status":"inProgress"}}}}
+{"got":{"method":"skills/changed"}}
+{"sent":{"id":5,"method":"skills/list"}}
+{"got":{"id":5}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-1"}}}
+{"got":{"method":"account/updated"}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-3","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-3","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-4","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-4","text":"\u003ctext ALPHA\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"sent":{"id":6,"method":"turn/steer","params":{"clientUserMessageId":"id-5","expectedTurnId":"id-2","input":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":6,"result":{"turnId":"id-2"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"item/started","params":{"item":{"clientId":"id-5","content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-6","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"clientId":"id-5","content":[{"text":"\u003ctext PELICAN\u003e","type":"text"}],"id":"id-6","type":"userMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-7","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-7","text":"\u003ctext PELICAN\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-2"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-1","turn":{"id":"id-2","status":"completed"}}}}
+{"sent":{"id":7,"method":"turn/start","params":{"input":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":7,"result":{"turn":{"id":"id-8","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"id-8","status":"inProgress"}}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-9","type":"userMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-9","type":"userMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-10","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"sent":{"id":8,"method":"turn/steer","params":{"clientUserMessageId":"id-11","expectedTurnId":"id-8","input":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":8,"result":{"turnId":"id-8"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-10","text":"\u003ctext ALPHA\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"item/started","params":{"item":{"clientId":"id-11","content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-12","type":"userMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"clientId":"id-11","content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-12","type":"userMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-13","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-13","text":"\u003ctext WALRUS\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-8"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-1","turn":{"id":"id-8","status":"completed"}}}}
+{"sent":{"id":9,"method":"turn/start","params":{"input":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":9,"result":{"turn":{"id":"id-14","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-1","turn":{"id":"id-14","status":"inProgress"}}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-15","type":"userMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext ALPHA\u003e","type":"text"}],"id":"id-15","type":"userMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-16","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-14"}}}
+{"sent":{"id":10,"method":"turn/steer","params":{"clientUserMessageId":"id-17","expectedTurnId":"id-14","input":[{"text":"\u003ctext OTTER\u003e","type":"text"}],"threadId":"id-1"}}}
+{"got":{"id":10,"result":{"turnId":"id-14"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-16","text":"\u003ctext ALPHA\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"item/started","params":{"item":{"clientId":"id-17","content":[{"text":"\u003ctext OTTER\u003e","type":"text"}],"id":"id-18","type":"userMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"item/completed","params":{"item":{"clientId":"id-17","content":[{"text":"\u003ctext OTTER\u003e","type":"text"}],"id":"id-18","type":"userMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-19","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-19","text":"\u003ctext OTTER\u003e","type":"agentMessage"},"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-1","turnId":"id-14"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-1"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-1","turn":{"id":"id-14","status":"completed"}}}}
+{"sent":{"id":11,"method":"thread/unsubscribe","params":{"threadId":"id-1"}}}
+{"got":{"id":11,"result":{"status":"unsubscribed"}}}

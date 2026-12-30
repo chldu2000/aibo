@@ -373,13 +373,15 @@ func streamLeft(wide float32, gutter bool) float32 {
 	return left
 }
 
-// composer is the glass input card: Enter sends, or queues while the Agent
-// replies or others wait (queues), and Shift+Enter breaks the line. The
-// round button does what Enter does; another stops the Agent's reply.
+// composer is the glass input card: Enter sends, or queues or steers while
+// the Agent replies or others wait (sendActions), and Shift+Enter breaks the
+// line. The last round button before Stop does what Enter does.
 func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 	t := c.Theme()
 	running := s.wb.Status(x.ID).Running
 	drafts := s.wb.Drafts(x.ID)
+	enter, other := s.sendActions(x.ID, v, running)
+	bare := v.command == nil && len(drafts) == 0 && len(v.mentions) == 0 && len(v.attachments) == 0
 	card := ui.Column(c).Gap(6).Padding(10, 12).Radius(18).Grow(1).MaxWidth(streamWidth).Material(glass.Glass{})
 	card.Children(func() {
 		if v.command != nil || len(drafts) > 0 || len(v.mentions) > 0 || len(v.attachments) > 0 || v.attaching > 0 {
@@ -415,16 +417,7 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			v.pasted = true
 			return false
 		}).OnTextKey(func(k ui.TextKey) bool {
-			if s.commandKey(x.ID, v, k) {
-				return true
-			}
-			if k.Key != ui.KeyEnter || k.Mods != 0 {
-				return false
-			}
-			if v.attaching == 0 && (strings.TrimSpace(k.Text()) != "" || v.command != nil || len(drafts) > 0 || len(v.mentions) > 0 || len(v.attachments) > 0) && s.send(x.ID, k.Text()) {
-				k.SetText("")
-			}
-			return true
+			return s.commandKey(x.ID, v, k) || s.sendKey(x.ID, v, k, enter, other, bare)
 		})
 		if s.focusComposer == x.ID {
 			input.Focus()
@@ -458,20 +451,9 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			s.modeControl(c, x)
 			s.collaborationControl(c, x, running)
 			ui.Spacer(c)
-			symbol, action := "arrow.up", locales.Send()
-			if s.queues(x.ID, v, running) {
-				symbol, action = "plus", locales.QueueSend()
-				ui.Text(c, locales.QueueHint()).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Shrink(1).MinWidth(0).Padding(0, 6)
-			}
-			bg := t.Accent
-			empty := strings.TrimSpace(v.draft) == "" && v.command == nil && len(drafts) == 0 && len(v.mentions) == 0 && len(v.attachments) == 0 || v.attaching > 0
-			if empty {
-				bg = t.Border
-			}
-			if roundButton(c, symbol, action, bg, t.AccentText).Clicked() && !empty {
-				if s.send(x.ID, v.draft) {
-					v.draft = ""
-				}
+			empty := strings.TrimSpace(v.draft) == "" && bare || v.attaching > 0
+			if do := s.sendButtons(c, enter, other, empty); do != actNone && s.act(do, x.ID, v, v.draft) {
+				v.draft = ""
 			}
 			if running && roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Margin(0, 0, 0, 6).Clicked() {
 				if err := s.wb.Stop(x.ID); err != nil {

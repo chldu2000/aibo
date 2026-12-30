@@ -223,7 +223,7 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 		w.mu.Unlock()
 		return nil, ErrEmptyMessage
 	}
-	if s.running {
+	if s.busy() {
 		w.mu.Unlock()
 		return nil, ErrTurnRunning
 	}
@@ -255,7 +255,7 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
 	s.since, s.retrying, s.sentSeq = w.now(), nil, 0
 	s.turn, s.handing, s.stopAsked = newID("t_"), false, false
-	s.halt, s.stopped = NotPaused, false
+	s.halt, s.stopped, s.steerable = NotPaused, false, takesSteering(cmd)
 	t := &outgoingTurn{id: id, turn: s.turn, s: s, text: text, cmd: cmd, files: files, images: images, collaborationMode: s.info.CollaborationMode}
 	if w.readDirs(id, s, ws, p.refs) && s.native != nil && w.dirsAtStart(s.info.Agent) {
 		// The Agent reads other workspaces only from its start.
@@ -538,6 +538,7 @@ func (w *Workbench) pump(id string, native agent.Session) {
 		return
 	}
 	s.native = nil
+	w.loseSteers(id, s)
 	w.commandsGone(id, s)
 	w.mcp.Revoke(id)
 	w.log.Warn("native session ended by itself", "session", id, "running", s.running)

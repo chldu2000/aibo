@@ -86,7 +86,7 @@ func (w *Workbench) reapIdle() {
 	var ids []string
 	w.mu.Lock()
 	for id, s := range w.sessions {
-		if s.native == nil || s.running || len(w.pending(s)) > 0 || now.Sub(s.lastActive) < w.idle {
+		if s.native == nil || s.busy() || len(w.pending(s)) > 0 || now.Sub(s.lastActive) < w.idle {
 			continue
 		}
 		stop, ids = append(stop, w.detach(id, s)), append(ids, id)
@@ -119,9 +119,10 @@ func (w *Workbench) watchIdle(every time.Duration) {
 // send again.
 var ErrNothingToRetry = errors.New("no message to retry")
 
-// Retry sends the session's last user message again, with all it carried,
-// as when the Agent was signed out: it is not recorded again. A queue
-// paused stays so after it (ResumeQueue).
+// Retry sends the user message that began the session's last turn again,
+// with all it carried, as when the Agent was signed out: it is not recorded
+// again. Those steered into the turn are not sent again: the Agent may have
+// acted on them. A queue paused stays so after it (ResumeQueue).
 func (w *Workbench) Retry(id string) error {
 	rest, err := w.acceptRetry(id)
 	if err != nil {
@@ -152,7 +153,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	case !ok:
 		w.mu.Unlock()
 		return nil, ErrNoSuchSession
-	case s.running:
+	case s.busy():
 		w.mu.Unlock()
 		return nil, ErrTurnRunning
 	case s.resumeFailed != nil:
@@ -176,7 +177,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	}
 	var last *model.Message
 	for i := len(s.msgs) - 1; i >= 0; i-- {
-		if s.msgs[i].Kind == model.UserMessage {
+		if s.msgs[i].Kind == model.UserMessage && !s.msgs[i].Steered {
 			last = &s.msgs[i]
 			break
 		}
@@ -240,7 +241,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
 	s.since, s.retrying, s.turn = record.StartedAt, nil, newID("t_")
 	s.record, s.sentSeq = record, 0
-	s.halt, s.stopped, s.handing, s.stopAsked = NotPaused, false, true, false
+	s.halt, s.stopped, s.handing, s.stopAsked, s.steerable = NotPaused, false, true, false, takesSteering(cmd)
 	if cmd != nil {
 		s.commandSeq = seq
 	}
@@ -271,6 +272,16 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 func (w *Workbench) finishRun(id string, s *session) {
 	w.history.check = true
 	s.running, s.commandSeq, s.connecting = false, 0, NotConnecting
+	w.retire(id, s)
+	w.awaitSteers(id, s)
+}
+
+// retire lets go of a connection superseded while the session was busy,
+// once it no longer is. The caller holds w.mu.
+func (w *Workbench) retire(id string, s *session) {
+	if s.busy() {
+		return
+	}
 	if s.restart && s.native != nil {
 		go w.detach(id, s).Close()
 	}
@@ -284,6 +295,7 @@ func (w *Workbench) detach(id string, s *session) agent.Session {
 	n := s.native
 	s.native = nil
 	s.backgroundCommands = nil
+	w.loseSteers(id, s)
 	w.commandsGone(id, s)
 	w.mcp.Revoke(id)
 	return n

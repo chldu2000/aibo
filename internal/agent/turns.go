@@ -1,6 +1,9 @@
 package agent
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 // How a turn's input is handed to an Agent, and how the turn ends.
 
@@ -58,9 +61,9 @@ const (
 )
 
 // Delivered reports that the Agent confirmed having the input of
-// Turn.ID. It says nothing of the model having read it. An adapter whose
-// Agent confirms nothing never reports it: having written the input to
-// the process is not a confirmation. It can come after TurnEnded.
+// Turn.ID, sent or steered. It says nothing of the model having read it. An
+// adapter whose Agent confirms nothing never reports it: having written the
+// input to the process is not a confirmation. It can come after TurnEnded.
 type Delivered struct {
 	TurnID string
 	// NativeID is the Agent's own ID of the turn, when it told one.
@@ -68,7 +71,43 @@ type Delivered struct {
 	By       Evidence
 }
 
-func (Delivered) isEvent() {}
+// ErrNoTurnToSteer: no turn runs that takes input.
+var ErrNoTurnToSteer = errors.New("no running turn takes input")
+
+// Steerer is an optional Session capability: input that joins the running
+// turn. Which kinds of input can, InputDeclarer says (InputSupport.Steer).
+type Steerer interface {
+	// Steer hands input over to join the turn that runs now, never to begin
+	// one: without a turn it fails with ErrNoTurnToSteer, the input
+	// undelivered. Its errors tell as Send's do whether the Agent got the
+	// input. Returning nil says only that it was handed over: one of
+	// Delivered, TurnStarted and SteerFailed, naming turn.ID, says what
+	// became of it, unless the session ends first. It can come before Steer
+	// returns.
+	Steer(ctx context.Context, turn Turn) error
+}
+
+// TurnStarted reports that the input InputID, handed over with Steer, came
+// too late for the turn it was meant for, which ended, and that the Agent
+// begins a turn of its own with it. It confirms the input as Delivered does,
+// and comes before the replies and tool calls of that turn, which ends with
+// TurnEnded.
+type TurnStarted struct {
+	InputID string
+	By      Evidence
+}
+
+// SteerFailed reports, after Steer returned nil, that the input InputID will
+// not join a turn, when Err is an UndeliveredError, or else that nothing
+// tells whether it did.
+type SteerFailed struct {
+	InputID string
+	Err     error
+}
+
+func (Delivered) isEvent()   {}
+func (TurnStarted) isEvent() {}
+func (SteerFailed) isEvent() {}
 
 // InputKind is a kind of input a turn carries.
 type InputKind string

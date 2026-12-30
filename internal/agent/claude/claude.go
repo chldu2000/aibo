@@ -67,6 +67,8 @@ func (a *Agent) args(opts agent.StartOptions) []string {
 	args := []string{"-p",
 		"--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
 		"--include-partial-messages", "--forward-subagent-text",
+		// Each user message comes back once taken (steer.go).
+		"--replay-user-messages",
 		// Approvals come as can_use_tool control requests.
 		"--permission-prompt-tool", "stdio",
 	}
@@ -218,6 +220,9 @@ type session struct {
 	running bool
 	closing bool
 	nextReq int
+	// stopNext is set when the user stopped a turn with messages steered
+	// into it still waiting: a turn one of them begins is stopped too.
+	stopNext bool
 }
 
 func (s *session) Events() <-chan agent.Event { return s.events }
@@ -245,22 +250,11 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 		return agent.ErrBusy
 	}
 	s.running = true
-	err = s.write(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": content}})
+	err = s.writeUser(turn.ID, content, false)
 	if err != nil {
 		s.running = false
 	}
 	return err
-}
-
-func (s *session) Interrupt(context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !s.running || s.parser.interrupting {
-		return nil
-	}
-	s.parser.interrupting = true
-	s.nextReq++
-	return s.write(map[string]any{"type": "control_request", "request_id": fmt.Sprintf("interrupt-%d", s.nextReq), "request": map[string]any{"subtype": "interrupt"}})
 }
 
 // Close ends the process: stdin closed, it ends by itself, or is killed
@@ -321,12 +315,7 @@ func (s *session) read(stdout io.Reader) {
 			continue
 		}
 		s.mu.Lock()
-		evs := s.parser.line(sc.Bytes())
-		for _, e := range evs {
-			if _, ok := e.(agent.TurnEnded); ok {
-				s.running = false
-			}
-		}
+		evs := s.receive(sc.Bytes())
 		s.mu.Unlock()
 		for _, e := range evs {
 			s.events <- e
@@ -334,7 +323,7 @@ func (s *session) read(stdout io.Reader) {
 	}
 	err := s.cmd.Wait()
 	s.mu.Lock()
-	running, closing := s.running, s.closing
+	running, closing, ended := s.running, s.closing, s.parser.ended
 	exit := "ok"
 	if err != nil {
 		exit = err.Error()
@@ -342,17 +331,17 @@ func (s *session) read(stdout io.Reader) {
 	s.log.Info("process exited", "exit", exit, "closing", closing, "during_turn", running)
 	s.running = false
 	s.mu.Unlock()
-	if running {
-		if !closing {
-			msg := ""
-			if err != nil {
-				msg = err.Error()
-			}
-			if t := strings.TrimSpace(s.stderr.String()); t != "" {
-				msg = strings.TrimSpace(msg + "\n" + t)
-			}
-			s.events <- agent.Failed{Message: msg, Exited: true}
+	if running && !closing {
+		msg := ""
+		if err != nil {
+			msg = err.Error()
 		}
+		if t := strings.TrimSpace(s.stderr.String()); t != "" {
+			msg = strings.TrimSpace(msg + "\n" + t)
+		}
+		s.events <- agent.Failed{Message: msg, Exited: true}
+	}
+	if running && !ended { // between turns, none is left to end
 		// Closed by aibo, the turn was stopped; else how it ended is unknown.
 		end := agent.TurnEnded{Interrupted: true}
 		if closing {

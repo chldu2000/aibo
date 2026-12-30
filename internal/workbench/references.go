@@ -435,21 +435,29 @@ func (rd reader) SearchReference(sessionID string, q mcpserver.SearchReference) 
 // references given, about to be delivered, from other workspaces,
 // reporting whether there were new ones. w.mu is held.
 func (w *Workbench) readDirs(id string, s *session, ws model.Workspace, given []model.Reference) bool {
-	if a, ok := w.agent(s.info.Agent).(agent.ReadDirSupport); ok && !a.SupportsReadDirs() {
+	dirs := w.newDirs(s, ws, given)
+	if len(dirs) == 0 {
 		return false
 	}
-	added := false
+	s.info.ReadDirs = append(s.info.ReadDirs, dirs...)
+	w.st.SetReadDirs(id, s.info.ReadDirs)
+	return true
+}
+
+// newDirs are the workspaces of the references given that the session, in
+// ws, is still to be let read; none when its Agent cannot be. w.mu is held.
+func (w *Workbench) newDirs(s *session, ws model.Workspace, given []model.Reference) []string {
+	if a, ok := w.agent(s.info.Agent).(agent.ReadDirSupport); ok && !a.SupportsReadDirs() {
+		return nil
+	}
+	var out []string
 	for _, r := range given {
 		d := r.SourceWorkspace
-		if d == "" || d == ws.Path || slices.Contains(s.info.ReadDirs, d) {
-			continue
+		if d != "" && d != ws.Path && !slices.Contains(s.info.ReadDirs, d) && !slices.Contains(out, d) {
+			out = append(out, d)
 		}
-		s.info.ReadDirs, added = append(s.info.ReadDirs, d), true
 	}
-	if added {
-		w.st.SetReadDirs(id, s.info.ReadDirs)
-	}
-	return added
+	return out
 }
 
 // dirsAtStart reports whether the Agent takes readable workspaces only

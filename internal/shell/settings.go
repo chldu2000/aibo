@@ -207,6 +207,13 @@ func (s *Shell) generalSettings(c *ui.Context) {
 			}
 		}
 	})
+	field(c, locales.EnterSteers(), locales.EnterSteersExplain(cmdKey("Enter")), func() {
+		on := st.EnterSteers
+		if ui.Switch(c, &on).Label(locales.EnterSteersSwitch()).Changed() {
+			st.EnterSteers = on
+			s.saveSettings(st)
+		}
+	})
 	field(c, locales.MentionIgnored(), locales.MentionIgnoredExplain(), func() {
 		on := st.MentionIgnored
 		if ui.Switch(c, &on).Label(locales.MentionIgnoredSwitch()).Changed() {

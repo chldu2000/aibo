@@ -42,7 +42,7 @@ func (w *Workbench) acceptCompact(id string) (func() error, error) {
 	case w.closing:
 		w.mu.Unlock()
 		return nil, errWorkbenchClosing
-	case s.running:
+	case s.busy():
 		w.mu.Unlock()
 		return nil, ErrTurnRunning
 	case s.resumeFailed != nil:
@@ -74,7 +74,7 @@ func (w *Workbench) acceptCompact(id string) (func() error, error) {
 	}
 	s.running, s.err, s.items, s.turn = true, nil, map[string]int{}, record.ID
 	s.record, s.sentSeq = record, 0
-	s.halt, s.stopped, s.handing, s.stopAsked = NotPaused, false, true, false
+	s.halt, s.stopped, s.handing, s.stopAsked, s.steerable = NotPaused, false, true, false, false
 	native, turn := s.native, s.turn
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})

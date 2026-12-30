@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/chldu2000/aibo/internal/agent"
@@ -51,6 +52,12 @@ type parser struct {
 	// printed are the messages of local commands' output already told:
 	// "/compact" tells the earlier ones again.
 	printed map[string]bool
+	// waiting are the user messages not repeated yet, in order; ended is set
+	// from a turn's result until one of them, steered, begins the next turn;
+	// cancels are the messages asked to be taken back, by request ID.
+	waiting []written
+	ended   bool
+	cancels map[string]string
 }
 
 // interruptedNote is the user message Claude Code adds when a turn is
@@ -59,7 +66,7 @@ const interruptedNote = "[Request interrupted by user]"
 
 func newParser() *parser {
 	return &parser{log: agent.Discard, started: map[string]bool{}, thought: map[string]string{}, plans: map[string]bool{}, asks: map[string]canUseTool{},
-		printed: map[string]bool{}}
+		printed: map[string]bool{}, cancels: map[string]string{}}
 }
 
 type envelope struct {
@@ -109,6 +116,9 @@ type envelope struct {
 	// user: the result of its tool_result, as Claude Code keeps it: for a
 	// file changed, its patch (changes)
 	ToolUseResult json.RawMessage `json:"tool_use_result"`
+	// user: set on what aibo wrote, repeated under the UUID it gave
+	IsReplay bool   `json:"isReplay"`
+	UUID     string `json:"uuid"`
 }
 
 type streamEvent struct {
@@ -155,7 +165,8 @@ func (p *parser) line(raw []byte) []agent.Event {
 	if err := json.Unmarshal(raw, &e); err != nil {
 		return nil // not an event: Claude Code's own noise
 	}
-	if e.Type == "user" && p.held != nil && strings.Contains(string(e.Message), interruptedNote) {
+	ours := e.IsReplay && slices.ContainsFunc(p.waiting, func(m written) bool { return m.uuid == e.UUID })
+	if e.Type == "user" && !ours && p.held != nil && strings.Contains(string(e.Message), interruptedNote) {
 		p.held = nil // the reply was cut short
 	}
 	var out []agent.Event
@@ -222,12 +233,18 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 	case "assistant":
 		return p.assistant(e, raw)
 	case "user":
+		if e.IsReplay && e.UUID != "" {
+			if evs := p.echo(e.UUID); evs != nil {
+				return evs
+			}
+		}
 		return p.user(e, raw)
 	case "result":
-		return p.result(e)
+		return append(p.result(e), p.resultOver()...)
 	case "control_response":
-		// Only get_settings' answers say anything: what the session uses.
-		// The others (initialize, set_model, interrupt…) only acknowledge.
+		// get_settings' answers say what the session uses, and
+		// cancel_async_message's whether the message was taken back. The
+		// others (initialize, set_model, interrupt…) only acknowledge.
 		var r struct {
 			RequestID string `json:"request_id"`
 			Response  struct {
@@ -237,9 +254,13 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 				} `json:"applied"`
 			} `json:"response"`
 		}
-		if json.Unmarshal(e.Response, &r) == nil && strings.HasPrefix(r.RequestID, settingsReq) && r.Response.Applied != nil {
+		if json.Unmarshal(e.Response, &r) != nil {
+			return nil
+		}
+		if strings.HasPrefix(r.RequestID, settingsReq) && r.Response.Applied != nil {
 			return []agent.Event{agent.SettingsReported{Model: r.Response.Applied.Model, Effort: r.Response.Applied.Effort}}
 		}
+		return p.canceled(r.RequestID, e.Response)
 	case "control_request":
 		var r struct {
 			Subtype string `json:"subtype"`

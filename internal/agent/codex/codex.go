@@ -441,6 +441,7 @@ type session struct {
 
 	mu           sync.Mutex
 	turn         string // the running turn's ID
+	steerable    bool   // the last turn takes input as it runs: a review does not
 	running      bool
 	closed       bool
 	closing      bool
@@ -549,7 +550,7 @@ func (s *session) Send(ctx context.Context, turn agent.Turn) error {
 		return err
 	}
 	s.running = true
-	s.interrupting = false
+	s.interrupting, s.steerable = false, !isReview(turn.Command)
 	if turn.Command != nil && turn.Command.Handling == agent.ByReset {
 		s.mu.Unlock()
 		go s.reset(turn.ID)

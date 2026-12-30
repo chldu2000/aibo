@@ -52,7 +52,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	// Anything but another retry, or what it uses: the Agent got on.
 	switch ev.(type) {
-	case agent.Retrying, agent.Delivered, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage:
+	case agent.Retrying, agent.Delivered, agent.SteerFailed, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage:
 	default:
 		s.retrying = nil
 	}
@@ -63,9 +63,30 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 			s.retrying = &e
 		}
 	case agent.Delivered:
-		if m := w.confirmed(id, s, e); m != nil {
+		var m *model.Message
+		if q := s.steered(e.TurnID); q != nil {
+			m = w.joined(id, s, q, e.By)
+		} else {
+			m = w.confirmed(id, s, e)
+		}
+		if m != nil {
 			changed = append(changed, *m)
 		}
+	case agent.TurnStarted:
+		q := s.steered(e.InputID)
+		if q == nil {
+			w.log.Warn("turn begun with a message not known", "session", id)
+			break
+		}
+		record := w.begun
+		if s.running {
+			record = w.joined
+		}
+		if m := record(id, s, q, e.By); m != nil {
+			changed = append(changed, *m)
+		}
+	case agent.SteerFailed:
+		w.steerFailed(id, s, e.InputID, e.Err)
 	case agent.SettingsReported:
 		s.reported = e
 	case agent.CollaborationModeReported:
@@ -392,7 +413,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	if len(changed) == 0 {
 		w.notify(Change{SessionID: id})
 	}
-	if _, ended := ev.(agent.TurnEnded); ended {
+	switch ev.(type) {
+	case agent.TurnEnded, agent.Delivered, agent.SteerFailed:
+		// The turn is over, or what was steered into it is settled.
 		w.advance(id)
 	}
 }

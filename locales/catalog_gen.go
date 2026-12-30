@@ -2158,14 +2158,14 @@ func (msgs Messages) TakeBackBlocked() string {
 	return Catalog.Format(msgs.locale, "takeBackBlocked", nil)
 }
 
-// QueueSend says "Queue (Enter)"
+// QueueWith says "Queue ({key})"
 // in the language the app shows.
-func QueueSend() string { return In(i18n.Locale()).QueueSend() }
+func QueueWith(key string) string { return In(i18n.Locale()).QueueWith(key) }
 
-// QueueSend says "Queue (Enter)"
+// QueueWith says "Queue ({key})"
 // in the language of msgs.
-func (msgs Messages) QueueSend() string {
-	return Catalog.Format(msgs.locale, "queueSend", nil)
+func (msgs Messages) QueueWith(key string) string {
+	return Catalog.Format(msgs.locale, "queueWith", map[string]any{"key": key})
 }
 
 // QueueHint says "Enter queues"
@@ -2176,6 +2176,176 @@ func QueueHint() string { return In(i18n.Locale()).QueueHint() }
 // in the language of msgs.
 func (msgs Messages) QueueHint() string {
 	return Catalog.Format(msgs.locale, "queueHint", nil)
+}
+
+// SteerWith says "Steer ({key})"
+// in the language the app shows.
+func SteerWith(key string) string { return In(i18n.Locale()).SteerWith(key) }
+
+// SteerWith says "Steer ({key})"
+// in the language of msgs.
+func (msgs Messages) SteerWith(key string) string {
+	return Catalog.Format(msgs.locale, "steerWith", map[string]any{"key": key})
+}
+
+// QueueSteerHint says "Enter queues · {key} steers"
+// in the language the app shows.
+func QueueSteerHint(key string) string { return In(i18n.Locale()).QueueSteerHint(key) }
+
+// QueueSteerHint says "Enter queues · {key} steers"
+// in the language of msgs.
+func (msgs Messages) QueueSteerHint(key string) string {
+	return Catalog.Format(msgs.locale, "queueSteerHint", map[string]any{"key": key})
+}
+
+// SteerQueueHint says "Enter steers · {key} queues"
+// in the language the app shows.
+func SteerQueueHint(key string) string { return In(i18n.Locale()).SteerQueueHint(key) }
+
+// SteerQueueHint says "Enter steers · {key} queues"
+// in the language of msgs.
+func (msgs Messages) SteerQueueHint(key string) string {
+	return Catalog.Format(msgs.locale, "steerQueueHint", map[string]any{"key": key})
+}
+
+// Steered says "Steered in"
+// in the language the app shows.
+func Steered() string { return In(i18n.Locale()).Steered() }
+
+// Steered says "Steered in"
+// in the language of msgs.
+func (msgs Messages) Steered() string {
+	return Catalog.Format(msgs.locale, "steered", nil)
+}
+
+// QueueSteer says "Steer with queued message {n} instead"
+// in the language the app shows.
+func QueueSteer(n string) string { return In(i18n.Locale()).QueueSteer(n) }
+
+// QueueSteer says "Steer with queued message {n} instead"
+// in the language of msgs.
+func (msgs Messages) QueueSteer(n string) string {
+	return Catalog.Format(msgs.locale, "queueSteer", map[string]any{"n": n})
+}
+
+// QueueSteerAgain says "Steer with queued message {n} again"
+// in the language the app shows.
+func QueueSteerAgain(n string) string { return In(i18n.Locale()).QueueSteerAgain(n) }
+
+// QueueSteerAgain says "Steer with queued message {n} again"
+// in the language of msgs.
+func (msgs Messages) QueueSteerAgain(n string) string {
+	return Catalog.Format(msgs.locale, "queueSteerAgain", map[string]any{"n": n})
+}
+
+// QueueInstead says "Queue message {n} for a turn of its own"
+// in the language the app shows.
+func QueueInstead(n string) string { return In(i18n.Locale()).QueueInstead(n) }
+
+// QueueInstead says "Queue message {n} for a turn of its own"
+// in the language of msgs.
+func (msgs Messages) QueueInstead(n string) string {
+	return Catalog.Format(msgs.locale, "queueInstead", map[string]any{"n": n})
+}
+
+// QueueSteering says "Being sent"
+// in the language the app shows.
+func QueueSteering() string { return In(i18n.Locale()).QueueSteering() }
+
+// QueueSteering says "Being sent"
+// in the language of msgs.
+func (msgs Messages) QueueSteering() string {
+	return Catalog.Format(msgs.locale, "queueSteering", nil)
+}
+
+// QueueNotSteered says "Not steered in: the Agent did not get it"
+// in the language the app shows.
+func QueueNotSteered() string { return In(i18n.Locale()).QueueNotSteered() }
+
+// QueueNotSteered says "Not steered in: the Agent did not get it"
+// in the language of msgs.
+func (msgs Messages) QueueNotSteered() string {
+	return Catalog.Format(msgs.locale, "queueNotSteered", nil)
+}
+
+// QueueSteerUnknown says "It is unknown whether the Agent got this message. Check the session first: sending it again may repeat work already d…"
+// in the language the app shows.
+func QueueSteerUnknown() string { return In(i18n.Locale()).QueueSteerUnknown() }
+
+// QueueSteerUnknown says "It is unknown whether the Agent got this message. Check the session first: sending it again may repeat work already d…"
+// in the language of msgs.
+func (msgs Messages) QueueSteerUnknown() string {
+	return Catalog.Format(msgs.locale, "queueSteerUnknown", nil)
+}
+
+// RetryResends says "“{message}” is what will be sent again. Messages steered in are not."
+// in the language the app shows.
+func RetryResends(message string) string { return In(i18n.Locale()).RetryResends(message) }
+
+// RetryResends says "“{message}” is what will be sent again. Messages steered in are not."
+// in the language of msgs.
+func (msgs Messages) RetryResends(message string) string {
+	return Catalog.Format(msgs.locale, "retryResends", map[string]any{"message": message})
+}
+
+// ErrCannotSteer says "The Agent takes no message into its turn right now. You can queue it."
+// in the language the app shows.
+func ErrCannotSteer() string { return In(i18n.Locale()).ErrCannotSteer() }
+
+// ErrCannotSteer says "The Agent takes no message into its turn right now. You can queue it."
+// in the language of msgs.
+func (msgs Messages) ErrCannotSteer() string {
+	return Catalog.Format(msgs.locale, "errCannotSteer", nil)
+}
+
+// ErrSteerInput says "This message carries something the Agent does not take into a running turn. You can queue it."
+// in the language the app shows.
+func ErrSteerInput() string { return In(i18n.Locale()).ErrSteerInput() }
+
+// ErrSteerInput says "This message carries something the Agent does not take into a running turn. You can queue it."
+// in the language of msgs.
+func (msgs Messages) ErrSteerInput() string {
+	return Catalog.Format(msgs.locale, "errSteerInput", nil)
+}
+
+// ErrNoTurnToSteer says "No turn was running that takes messages."
+// in the language the app shows.
+func ErrNoTurnToSteer() string { return In(i18n.Locale()).ErrNoTurnToSteer() }
+
+// ErrNoTurnToSteer says "No turn was running that takes messages."
+// in the language of msgs.
+func (msgs Messages) ErrNoTurnToSteer() string {
+	return Catalog.Format(msgs.locale, "errNoTurnToSteer", nil)
+}
+
+// EnterSteers says "Enter steers while the Agent works"
+// in the language the app shows.
+func EnterSteers() string { return In(i18n.Locale()).EnterSteers() }
+
+// EnterSteers says "Enter steers while the Agent works"
+// in the language of msgs.
+func (msgs Messages) EnterSteers() string {
+	return Catalog.Format(msgs.locale, "enterSteers", nil)
+}
+
+// EnterSteersExplain says "Enter then sends the message into the running turn, and {key} queues it. Off, it is the other way round. When a messa…"
+// in the language the app shows.
+func EnterSteersExplain(key string) string { return In(i18n.Locale()).EnterSteersExplain(key) }
+
+// EnterSteersExplain says "Enter then sends the message into the running turn, and {key} queues it. Off, it is the other way round. When a messa…"
+// in the language of msgs.
+func (msgs Messages) EnterSteersExplain(key string) string {
+	return Catalog.Format(msgs.locale, "enterSteersExplain", map[string]any{"key": key})
+}
+
+// EnterSteersSwitch says "Enter steers while the Agent works (switch)"
+// in the language the app shows.
+func EnterSteersSwitch() string { return In(i18n.Locale()).EnterSteersSwitch() }
+
+// EnterSteersSwitch says "Enter steers while the Agent works (switch)"
+// in the language of msgs.
+func (msgs Messages) EnterSteersSwitch() string {
+	return Catalog.Format(msgs.locale, "enterSteersSwitch", nil)
 }
 
 // QueueCount says "{count, plural, one {# message queued} other {# messages queued}}"

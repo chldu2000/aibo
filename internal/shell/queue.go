@@ -132,13 +132,18 @@ func (s *Shell) queueRow(c *ui.Context, x model.Session, m workbench.QueuedMessa
 			if with := s.carried(x, m.Queued); len(with) > 0 {
 				ui.Text(c, strings.Join(with, " · ")).FontSize(11).TextColor(t.TextMuted).MaxLines(1)
 			}
-			if m.Err != nil {
+			steeredState(c, m.State)
+			if m.Err != nil && m.State != model.QueuedUnknown {
 				ui.Text(c, s.say(m.Err)).FontSize(11).TextColor(t.Warning).Selectable()
 			}
 			if m.Editing {
 				ui.Text(c, locales.QueueEditing()).FontSize(11).TextColor(t.TextMuted)
 			}
 		})
+		if m.State == model.QueuedSteering {
+			return
+		}
+		s.steerControls(c, x, m, no)
 		if i > 0 && iconButton(c, "chevron.up", locales.QueueUp(no)).Clicked() {
 			s.queueDone(s.wb.MoveQueued(x.ID, m.ID, m.Version, true))
 		}
@@ -177,7 +182,7 @@ func (s *Shell) carried(x model.Session, m model.Queued) []string {
 func (s *Shell) editQueued(id, queuedID string) {
 	s.wb.EditingQueued(s.editor(id), id, queuedID)
 	for _, m := range s.wb.Queue(id).Items {
-		if m.ID == queuedID && !m.Sending {
+		if m.ID == queuedID && !m.Sending && m.State != model.QueuedSteering {
 			if s.queue.edits == nil {
 				s.queue.edits = map[string]*queueEdit{}
 			}

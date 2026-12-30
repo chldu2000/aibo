@@ -21,6 +21,9 @@ type Settings struct {
 	Notify bool
 	// MentionIgnored lists the files git ignores too, for mentions.
 	MentionIgnored bool `json:",omitempty"`
+	// EnterSteers makes Enter steer while a turn runs that takes the message,
+	// and Ctrl+Enter queue it, rather than the other way round.
+	EnterSteers bool `json:",omitempty"`
 	// Budgets are the read tools' page sizes.
 	Budgets refs.Budgets
 	// IdleTimeout is how long a native session runs without a turn

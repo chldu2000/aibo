@@ -150,7 +150,7 @@ func (w *Workbench) Relocate(id, path string) error {
 	}
 	var stop []agent.Session
 	for sid, s := range w.sessions {
-		if s.info.WorkspaceID == id && s.native != nil && !s.running {
+		if s.info.WorkspaceID == id && s.native != nil && !s.busy() {
 			stop = append(stop, w.detach(sid, s))
 		}
 	}

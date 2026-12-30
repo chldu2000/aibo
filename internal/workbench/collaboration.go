@@ -23,7 +23,7 @@ func (w *Workbench) SetCollaborationMode(sessionID, mode string) error {
 		w.mu.Unlock()
 		return ErrNoSuchSession
 	}
-	if s.running {
+	if s.busy() {
 		w.mu.Unlock()
 		return ErrTurnRunning
 	}
@@ -53,7 +53,7 @@ func (w *Workbench) setCollaborationMode(id string, s *session, mode string) err
 		return errWorkbenchClosing
 	case w.sessions[id] != s:
 		return ErrNoSuchSession
-	case s.running:
+	case s.busy():
 		return ErrTurnRunning
 	}
 	return w.saveCollaborationMode(id, s, mode)
