@@ -234,10 +234,14 @@ func (s *session) initialize(ctx context.Context, o agent.StartOptions) error {
 }
 
 func (s *session) Events() <-chan agent.Event { return s.events }
+
+// SupportsImages is what the handshake said (promptCapabilities.image).
+func (s *session) SupportsImages() bool { return s.image }
+
 func (s *session) Send(ctx context.Context, t agent.Turn) error {
 	blocks := make([]object, 0, len(t.Images)+1)
 	if len(t.Images) > 0 && !s.image {
-		return agent.Undelivered(errors.New("ACP agent does not accept image prompts"))
+		return agent.Undelivered(agent.ErrImagesUnsupported)
 	}
 	for _, im := range t.Images {
 		data, err := os.ReadFile(im.Path)

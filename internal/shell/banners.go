@@ -93,16 +93,25 @@ func (s *Shell) banners(c *ui.Context, id string) {
 	}
 }
 
+// recoverNative does what the user chose for a native session that could
+// not be resumed. With messages queued for its context, a new one waits for
+// the user to clear them (confirmClear), or to leave all as it is.
+func (s *Shell) recoverNative(id string, r workbench.Recovery) {
+	err := s.wb.Recover(id, r)
+	switch {
+	case errors.Is(err, workbench.ErrQueueReset):
+		s.queue.clear = &queueClear{session: id, revision: s.wb.Queue(id).Revision, recover: &r}
+	case err != nil:
+		s.notice = s.say(err)
+	}
+}
+
 // resumeBanner says the native session could not be resumed, in the
 // Agent's words, and offers what to do: a new native session, with the
 // earlier messages referenced or not, or nothing for now (read-only).
 func (s *Shell) resumeBanner(c *ui.Context, id string, st workbench.Status) {
 	t := c.Theme()
-	recover := func(r workbench.Recovery) {
-		if err := s.wb.Recover(id, r); err != nil {
-			s.notice = s.say(err)
-		}
-	}
+	recover := func(r workbench.Recovery) { s.recoverNative(id, r) }
 	ui.Column(c).Gap(8).Padding(10, 12).Radius(14).Material(glass.Glass{Tint: tinted(c, ui.RGBA(255, 150, 0, 0.25))}).Children(func() {
 		if st.ReadOnly {
 			ui.Text(c, locales.ReadOnlyResume()).Bold().TextColor(t.Text)

@@ -26,7 +26,9 @@ const (
 
 // Recover does what the user chose for a session whose native session
 // could not be resumed. A new native session is marked in the session
-// (a Reset marker): the session goes on, its Agent's context empty.
+// (a Reset marker): the session goes on, its Agent's context empty. What
+// is queued was written for the context then gone: the queue must be
+// cleared first (ErrQueueReset).
 func (w *Workbench) Recover(id string, r Recovery) error {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
@@ -43,6 +45,10 @@ func (w *Workbench) Recover(id string, r Recovery) error {
 		w.mu.Unlock()
 		w.notify(Change{SessionID: id})
 		return nil
+	}
+	if len(s.queue) > 0 {
+		w.mu.Unlock()
+		return ErrQueueReset
 	}
 	if err := w.load(id, s); err != nil {
 		w.mu.Unlock()
@@ -113,9 +119,9 @@ func (w *Workbench) watchIdle(every time.Duration) {
 // send again.
 var ErrNothingToRetry = errors.New("no message to retry")
 
-// Retry sends the session's last user message again, with the references
-// it delivered, as when the Agent was signed out: it is not recorded
-// again.
+// Retry sends the session's last user message again, with all it carried,
+// as when the Agent was signed out: it is not recorded again. A queue
+// paused stays so after it (ResumeQueue).
 func (w *Workbench) Retry(id string) error {
 	rest, err := w.acceptRetry(id)
 	if err != nil {
@@ -159,7 +165,8 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 			return nil, err
 		}
 	}
-	if ws, _ := w.workspace(s.info.WorkspaceID); ws.Missing {
+	ws, _ := w.workspace(s.info.WorkspaceID)
+	if ws.Missing {
 		w.mu.Unlock()
 		return nil, ErrWorkspaceMissing
 	}
@@ -178,13 +185,38 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 		w.mu.Unlock()
 		return nil, ErrNothingToRetry
 	}
+	images, err := w.turnImages(id, last.Attachments)
+	if err != nil {
+		w.mu.Unlock()
+		return nil, err
+	}
+	files, ok := turnFiles(last.Mentions, ws.Path, s.info.ReadDirs)
+	if !ok {
+		w.mu.Unlock()
+		return nil, ErrNotReadable
+	}
+	var cmd *agent.Command
+	words := last.Text
+	if last.Command != nil {
+		c, err := w.invoked(s, last.Command.Name)
+		if err == nil && controlled(c) {
+			err = w.slashError(s, c.Name) // the Agent's own no longer
+		}
+		if err != nil {
+			w.mu.Unlock()
+			return nil, err
+		}
+		cmd = &c
+	} else if slashCommand.MatchString(words) {
+		words = " " + words // as deliver sends it
+	}
 	var briefs []string
 	for _, rid := range last.Refs {
 		if r, ok := w.refs[rid]; ok {
 			briefs = append(briefs, r.Brief)
 		}
 	}
-	text, seq := refs.TurnText(briefs, last.Text), last.Seq
+	text, seq := refs.TurnText(briefs, words), last.Seq
 	// The message's turn goes on: what the Agent says now belongs to it.
 	record := &model.Turn{ID: last.TurnID, StartedAt: w.now()}
 	if record.ID != "" {
@@ -208,6 +240,10 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
 	s.since, s.retrying, s.turn = record.StartedAt, nil, newID("t_")
 	s.record, s.sentSeq = record, 0
+	s.halt, s.stopped, s.handing, s.stopAsked = NotPaused, false, true, false
+	if cmd != nil {
+		s.commandSeq = seq
+	}
 	native, turn, mode := s.native, s.turn, s.info.CollaborationMode
 	w.mu.Unlock()
 	w.notify(Change{SessionID: id})
@@ -220,11 +256,12 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 			}
 		}
 		w.resubmitting(id, turn, seq)
-		if err := native.Send(context.Background(), agent.Turn{ID: turn, Text: text, CollaborationMode: mode}); err != nil {
+		if err := native.Send(context.Background(), agent.Turn{ID: turn, Text: text, Files: files, Images: images, Command: cmd, CollaborationMode: mode}); err != nil {
 			w.fail(id, turn, StepSend, err)
 			return err
 		}
 		w.handover(id, turn, seq, model.Submitted)
+		w.handed(id, turn, native)
 		return nil
 	}, nil
 }

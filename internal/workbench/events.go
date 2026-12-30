@@ -88,6 +88,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if e.ID != "" && e.ID != s.info.NativeID() {
 			if err := w.st.AddNativeSession(id, e.ID, now); err == nil {
 				if s.info.NativeID() != "" {
+					s.pause(PausedReset)
 					s.info.ContextUsed, s.info.ContextSize = 0, 0
 				}
 				s.info.NativeIDs = append(s.info.NativeIDs, e.ID)
@@ -346,6 +347,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		// session.
 		w.log.Info("agent context reset", "session", id)
 		w.setContextUsage(s, 0, 0)
+		s.pause(PausedReset)
 		w.addMarker(id, s, model.Marker{Kind: model.Reset, At: now})
 	case agent.Compacted:
 		w.log.Info("context compacted", "session", id, "trigger", e.Trigger, "before", e.PreTokens, "after", e.PostTokens)
@@ -389,6 +391,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	if len(changed) == 0 {
 		w.notify(Change{SessionID: id})
+	}
+	if _, ended := ev.(agent.TurnEnded); ended {
+		w.advance(id)
 	}
 }
 
@@ -494,6 +499,7 @@ func (w *Workbench) endTurn(id string, s *session, end agent.TurnEnded) []model.
 	}
 	if s.running {
 		w.attention(id, s)
+		s.turnOver(end.Reason)
 	}
 	w.finishRun(id, s)
 	s.items, s.loose = nil, nil

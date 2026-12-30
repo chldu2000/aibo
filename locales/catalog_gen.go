@@ -1832,6 +1832,16 @@ func (msgs Messages) ErrAttachmentGone() string {
 	return Catalog.Format(msgs.locale, "errAttachmentGone", nil)
 }
 
+// ErrImagesUnsupported says "This Agent does not take images. Remove the images from the message, then try again."
+// in the language the app shows.
+func ErrImagesUnsupported() string { return In(i18n.Locale()).ErrImagesUnsupported() }
+
+// ErrImagesUnsupported says "This Agent does not take images. Remove the images from the message, then try again."
+// in the language of msgs.
+func (msgs Messages) ErrImagesUnsupported() string {
+	return Catalog.Format(msgs.locale, "errImagesUnsupported", nil)
+}
+
 // MentionButton says "Reference a file or session (@)"
 // in the language the app shows.
 func MentionButton() string { return In(i18n.Locale()).MentionButton() }
@@ -2146,6 +2156,406 @@ func TakeBackBlocked() string { return In(i18n.Locale()).TakeBackBlocked() }
 // in the language of msgs.
 func (msgs Messages) TakeBackBlocked() string {
 	return Catalog.Format(msgs.locale, "takeBackBlocked", nil)
+}
+
+// QueueSend says "Queue (Enter)"
+// in the language the app shows.
+func QueueSend() string { return In(i18n.Locale()).QueueSend() }
+
+// QueueSend says "Queue (Enter)"
+// in the language of msgs.
+func (msgs Messages) QueueSend() string {
+	return Catalog.Format(msgs.locale, "queueSend", nil)
+}
+
+// QueueHint says "Enter queues"
+// in the language the app shows.
+func QueueHint() string { return In(i18n.Locale()).QueueHint() }
+
+// QueueHint says "Enter queues"
+// in the language of msgs.
+func (msgs Messages) QueueHint() string {
+	return Catalog.Format(msgs.locale, "queueHint", nil)
+}
+
+// QueueCount says "{count, plural, one {# message queued} other {# messages queued}}"
+// in the language the app shows.
+func QueueCount(count int) string { return In(i18n.Locale()).QueueCount(count) }
+
+// QueueCount says "{count, plural, one {# message queued} other {# messages queued}}"
+// in the language of msgs.
+func (msgs Messages) QueueCount(count int) string {
+	return Catalog.Format(msgs.locale, "queueCount", map[string]any{"count": count})
+}
+
+// QueueUses says "Expected to use {model} · {mode}. The session's settings at the time of sending apply."
+// in the language the app shows.
+func QueueUses(model string, mode string) string { return In(i18n.Locale()).QueueUses(model, mode) }
+
+// QueueUses says "Expected to use {model} · {mode}. The session's settings at the time of sending apply."
+// in the language of msgs.
+func (msgs Messages) QueueUses(model string, mode string) string {
+	return Catalog.Format(msgs.locale, "queueUses", map[string]any{"model": model, "mode": mode})
+}
+
+// QueuePause says "Pause queue"
+// in the language the app shows.
+func QueuePause() string { return In(i18n.Locale()).QueuePause() }
+
+// QueuePause says "Pause queue"
+// in the language of msgs.
+func (msgs Messages) QueuePause() string {
+	return Catalog.Format(msgs.locale, "queuePause", nil)
+}
+
+// QueueResume says "Continue queue"
+// in the language the app shows.
+func QueueResume() string { return In(i18n.Locale()).QueueResume() }
+
+// QueueResume says "Continue queue"
+// in the language of msgs.
+func (msgs Messages) QueueResume() string {
+	return Catalog.Format(msgs.locale, "queueResume", nil)
+}
+
+// QueueClear says "Clear queue…"
+// in the language the app shows.
+func QueueClear() string { return In(i18n.Locale()).QueueClear() }
+
+// QueueClear says "Clear queue…"
+// in the language of msgs.
+func (msgs Messages) QueueClear() string {
+	return Catalog.Format(msgs.locale, "queueClear", nil)
+}
+
+// QueueClearConfirm says "Remove the queued messages, with their images and references?"
+// in the language the app shows.
+func QueueClearConfirm() string { return In(i18n.Locale()).QueueClearConfirm() }
+
+// QueueClearConfirm says "Remove the queued messages, with their images and references?"
+// in the language of msgs.
+func (msgs Messages) QueueClearConfirm() string {
+	return Catalog.Format(msgs.locale, "queueClearConfirm", nil)
+}
+
+// QueueClearReset says "This command resets the Agent's context, which the queued messages were written for. Clear the queue and run it?"
+// in the language the app shows.
+func QueueClearReset() string { return In(i18n.Locale()).QueueClearReset() }
+
+// QueueClearReset says "This command resets the Agent's context, which the queued messages were written for. Clear the queue and run it?"
+// in the language of msgs.
+func (msgs Messages) QueueClearReset() string {
+	return Catalog.Format(msgs.locale, "queueClearReset", nil)
+}
+
+// QueueClearRecover says "The queued messages were written for a context that a new native session does not have. Clear the queue and start one?"
+// in the language the app shows.
+func QueueClearRecover() string { return In(i18n.Locale()).QueueClearRecover() }
+
+// QueueClearRecover says "The queued messages were written for a context that a new native session does not have. Clear the queue and start one?"
+// in the language of msgs.
+func (msgs Messages) QueueClearRecover() string {
+	return Catalog.Format(msgs.locale, "queueClearRecover", nil)
+}
+
+// QueueClearDo says "Clear them"
+// in the language the app shows.
+func QueueClearDo() string { return In(i18n.Locale()).QueueClearDo() }
+
+// QueueClearDo says "Clear them"
+// in the language of msgs.
+func (msgs Messages) QueueClearDo() string {
+	return Catalog.Format(msgs.locale, "queueClearDo", nil)
+}
+
+// QueueKeep says "Keep them"
+// in the language the app shows.
+func QueueKeep() string { return In(i18n.Locale()).QueueKeep() }
+
+// QueueKeep says "Keep them"
+// in the language of msgs.
+func (msgs Messages) QueueKeep() string {
+	return Catalog.Format(msgs.locale, "queueKeep", nil)
+}
+
+// QueueUp says "Move queued message {n} up"
+// in the language the app shows.
+func QueueUp(n string) string { return In(i18n.Locale()).QueueUp(n) }
+
+// QueueUp says "Move queued message {n} up"
+// in the language of msgs.
+func (msgs Messages) QueueUp(n string) string {
+	return Catalog.Format(msgs.locale, "queueUp", map[string]any{"n": n})
+}
+
+// QueueDown says "Move queued message {n} down"
+// in the language the app shows.
+func QueueDown(n string) string { return In(i18n.Locale()).QueueDown(n) }
+
+// QueueDown says "Move queued message {n} down"
+// in the language of msgs.
+func (msgs Messages) QueueDown(n string) string {
+	return Catalog.Format(msgs.locale, "queueDown", map[string]any{"n": n})
+}
+
+// QueueEdit says "Edit queued message {n}"
+// in the language the app shows.
+func QueueEdit(n string) string { return In(i18n.Locale()).QueueEdit(n) }
+
+// QueueEdit says "Edit queued message {n}"
+// in the language of msgs.
+func (msgs Messages) QueueEdit(n string) string {
+	return Catalog.Format(msgs.locale, "queueEdit", map[string]any{"n": n})
+}
+
+// QueueRemove says "Remove queued message {n}"
+// in the language the app shows.
+func QueueRemove(n string) string { return In(i18n.Locale()).QueueRemove(n) }
+
+// QueueRemove says "Remove queued message {n}"
+// in the language of msgs.
+func (msgs Messages) QueueRemove(n string) string {
+	return Catalog.Format(msgs.locale, "queueRemove", map[string]any{"n": n})
+}
+
+// QueueEditField says "Text of the queued message"
+// in the language the app shows.
+func QueueEditField() string { return In(i18n.Locale()).QueueEditField() }
+
+// QueueEditField says "Text of the queued message"
+// in the language of msgs.
+func (msgs Messages) QueueEditField() string {
+	return Catalog.Format(msgs.locale, "queueEditField", nil)
+}
+
+// QueueDrop says "Remove {name} from the queued message"
+// in the language the app shows.
+func QueueDrop(name string) string { return In(i18n.Locale()).QueueDrop(name) }
+
+// QueueDrop says "Remove {name} from the queued message"
+// in the language of msgs.
+func (msgs Messages) QueueDrop(name string) string {
+	return Catalog.Format(msgs.locale, "queueDrop", map[string]any{"name": name})
+}
+
+// QueueSave says "Save changes"
+// in the language the app shows.
+func QueueSave() string { return In(i18n.Locale()).QueueSave() }
+
+// QueueSave says "Save changes"
+// in the language of msgs.
+func (msgs Messages) QueueSave() string {
+	return Catalog.Format(msgs.locale, "queueSave", nil)
+}
+
+// QueueCancelEdit says "Discard changes"
+// in the language the app shows.
+func QueueCancelEdit() string { return In(i18n.Locale()).QueueCancelEdit() }
+
+// QueueCancelEdit says "Discard changes"
+// in the language of msgs.
+func (msgs Messages) QueueCancelEdit() string {
+	return Catalog.Format(msgs.locale, "queueCancelEdit", nil)
+}
+
+// QueueEditing says "Being edited: it is not sent until that is done"
+// in the language the app shows.
+func QueueEditing() string { return In(i18n.Locale()).QueueEditing() }
+
+// QueueEditing says "Being edited: it is not sent until that is done"
+// in the language of msgs.
+func (msgs Messages) QueueEditing() string {
+	return Catalog.Format(msgs.locale, "queueEditing", nil)
+}
+
+// QueueNoText says "(no text)"
+// in the language the app shows.
+func QueueNoText() string { return In(i18n.Locale()).QueueNoText() }
+
+// QueueNoText says "(no text)"
+// in the language of msgs.
+func (msgs Messages) QueueNoText() string {
+	return Catalog.Format(msgs.locale, "queueNoText", nil)
+}
+
+// QueuePausedUser says "Paused"
+// in the language the app shows.
+func QueuePausedUser() string { return In(i18n.Locale()).QueuePausedUser() }
+
+// QueuePausedUser says "Paused"
+// in the language of msgs.
+func (msgs Messages) QueuePausedUser() string {
+	return Catalog.Format(msgs.locale, "queuePausedUser", nil)
+}
+
+// QueuePausedStopped says "Paused: you stopped the Agent"
+// in the language the app shows.
+func QueuePausedStopped() string { return In(i18n.Locale()).QueuePausedStopped() }
+
+// QueuePausedStopped says "Paused: you stopped the Agent"
+// in the language of msgs.
+func (msgs Messages) QueuePausedStopped() string {
+	return Catalog.Format(msgs.locale, "queuePausedStopped", nil)
+}
+
+// QueuePausedLimited says "Paused: the last turn ran into a limit"
+// in the language the app shows.
+func QueuePausedLimited() string { return In(i18n.Locale()).QueuePausedLimited() }
+
+// QueuePausedLimited says "Paused: the last turn ran into a limit"
+// in the language of msgs.
+func (msgs Messages) QueuePausedLimited() string {
+	return Catalog.Format(msgs.locale, "queuePausedLimited", nil)
+}
+
+// QueuePausedRefused says "Paused: the Agent refused to go on"
+// in the language the app shows.
+func QueuePausedRefused() string { return In(i18n.Locale()).QueuePausedRefused() }
+
+// QueuePausedRefused says "Paused: the Agent refused to go on"
+// in the language of msgs.
+func (msgs Messages) QueuePausedRefused() string {
+	return Catalog.Format(msgs.locale, "queuePausedRefused", nil)
+}
+
+// QueuePausedFailed says "Paused: the last turn failed"
+// in the language the app shows.
+func QueuePausedFailed() string { return In(i18n.Locale()).QueuePausedFailed() }
+
+// QueuePausedFailed says "Paused: the last turn failed"
+// in the language of msgs.
+func (msgs Messages) QueuePausedFailed() string {
+	return Catalog.Format(msgs.locale, "queuePausedFailed", nil)
+}
+
+// QueuePausedUnknown says "Paused: how the last turn ended, or whether its message arrived, is unknown. Check the session before continuing."
+// in the language the app shows.
+func QueuePausedUnknown() string { return In(i18n.Locale()).QueuePausedUnknown() }
+
+// QueuePausedUnknown says "Paused: how the last turn ended, or whether its message arrived, is unknown. Check the session before continuing."
+// in the language of msgs.
+func (msgs Messages) QueuePausedUnknown() string {
+	return Catalog.Format(msgs.locale, "queuePausedUnknown", nil)
+}
+
+// QueuePausedItem says "Paused: the first message could not be sent"
+// in the language the app shows.
+func QueuePausedItem() string { return In(i18n.Locale()).QueuePausedItem() }
+
+// QueuePausedItem says "Paused: the first message could not be sent"
+// in the language of msgs.
+func (msgs Messages) QueuePausedItem() string {
+	return Catalog.Format(msgs.locale, "queuePausedItem", nil)
+}
+
+// QueuePausedRestart says "Paused: aibo was restarted"
+// in the language the app shows.
+func QueuePausedRestart() string { return In(i18n.Locale()).QueuePausedRestart() }
+
+// QueuePausedRestart says "Paused: aibo was restarted"
+// in the language of msgs.
+func (msgs Messages) QueuePausedRestart() string {
+	return Catalog.Format(msgs.locale, "queuePausedRestart", nil)
+}
+
+// QueuePausedReset says "Paused: the Agent's context was reset after these messages were queued"
+// in the language the app shows.
+func QueuePausedReset() string { return In(i18n.Locale()).QueuePausedReset() }
+
+// QueuePausedReset says "Paused: the Agent's context was reset after these messages were queued"
+// in the language of msgs.
+func (msgs Messages) QueuePausedReset() string {
+	return Catalog.Format(msgs.locale, "queuePausedReset", nil)
+}
+
+// QueuePausedAgent says "Paused: the Agent's configuration changed"
+// in the language the app shows.
+func QueuePausedAgent() string { return In(i18n.Locale()).QueuePausedAgent() }
+
+// QueuePausedAgent says "Paused: the Agent's configuration changed"
+// in the language of msgs.
+func (msgs Messages) QueuePausedAgent() string {
+	return Catalog.Format(msgs.locale, "queuePausedAgent", nil)
+}
+
+// ErrQueueWaiting says "Queued messages go first."
+// in the language the app shows.
+func ErrQueueWaiting() string { return In(i18n.Locale()).ErrQueueWaiting() }
+
+// ErrQueueWaiting says "Queued messages go first."
+// in the language of msgs.
+func (msgs Messages) ErrQueueWaiting() string {
+	return Catalog.Format(msgs.locale, "errQueueWaiting", nil)
+}
+
+// ErrQueueReset says "Resetting the context needs an empty queue. Clear the queue first."
+// in the language the app shows.
+func ErrQueueReset() string { return In(i18n.Locale()).ErrQueueReset() }
+
+// ErrQueueReset says "Resetting the context needs an empty queue. Clear the queue first."
+// in the language of msgs.
+func (msgs Messages) ErrQueueReset() string {
+	return Catalog.Format(msgs.locale, "errQueueReset", nil)
+}
+
+// ErrCommandNotQueued says "Commands cannot be queued. Send this one when the Agent has finished; it stays in the composer until then."
+// in the language the app shows.
+func ErrCommandNotQueued() string { return In(i18n.Locale()).ErrCommandNotQueued() }
+
+// ErrCommandNotQueued says "Commands cannot be queued. Send this one when the Agent has finished; it stays in the composer until then."
+// in the language of msgs.
+func (msgs Messages) ErrCommandNotQueued() string {
+	return Catalog.Format(msgs.locale, "errCommandNotQueued", nil)
+}
+
+// ErrNoSuchQueued says "This queued message was sent or removed already."
+// in the language the app shows.
+func ErrNoSuchQueued() string { return In(i18n.Locale()).ErrNoSuchQueued() }
+
+// ErrNoSuchQueued says "This queued message was sent or removed already."
+// in the language of msgs.
+func (msgs Messages) ErrNoSuchQueued() string {
+	return Catalog.Format(msgs.locale, "errNoSuchQueued", nil)
+}
+
+// ErrQueueChanged says "The queue changed meanwhile. Check it and try again."
+// in the language the app shows.
+func ErrQueueChanged() string { return In(i18n.Locale()).ErrQueueChanged() }
+
+// ErrQueueChanged says "The queue changed meanwhile. Check it and try again."
+// in the language of msgs.
+func (msgs Messages) ErrQueueChanged() string {
+	return Catalog.Format(msgs.locale, "errQueueChanged", nil)
+}
+
+// NotDelivered says "The Agent did not get this message."
+// in the language the app shows.
+func NotDelivered() string { return In(i18n.Locale()).NotDelivered() }
+
+// NotDelivered says "The Agent did not get this message."
+// in the language of msgs.
+func (msgs Messages) NotDelivered() string {
+	return Catalog.Format(msgs.locale, "notDelivered", nil)
+}
+
+// DeliveryUnknown says "It is unknown whether the Agent got this message. Sending it again may repeat work already done."
+// in the language the app shows.
+func DeliveryUnknown() string { return In(i18n.Locale()).DeliveryUnknown() }
+
+// DeliveryUnknown says "It is unknown whether the Agent got this message. Sending it again may repeat work already done."
+// in the language of msgs.
+func (msgs Messages) DeliveryUnknown() string {
+	return Catalog.Format(msgs.locale, "deliveryUnknown", nil)
+}
+
+// ResendMessage says "Send again"
+// in the language the app shows.
+func ResendMessage() string { return In(i18n.Locale()).ResendMessage() }
+
+// ResendMessage says "Send again"
+// in the language of msgs.
+func (msgs Messages) ResendMessage() string {
+	return Catalog.Format(msgs.locale, "resendMessage", nil)
 }
 
 // Retrying says "Cannot reach the model; retrying"

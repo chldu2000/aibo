@@ -59,6 +59,22 @@ type Agent struct {
 	// end that are not interrupted (EndTurnsWith).
 	inputs map[agent.InputKind]agent.InputSupport
 	ending agent.TurnEnded
+	// noImages makes the sessions take no images (RefuseImages).
+	noImages bool
+}
+
+// RefuseImages sets whether the fake's sessions, running ones too, take no
+// images (agent.ImageSupport).
+func (a *Agent) RefuseImages(refuse bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.noImages = refuse
+}
+
+func (s *session) SupportsImages() bool {
+	s.agent.mu.Lock()
+	defer s.agent.mu.Unlock()
+	return !s.agent.noImages
 }
 
 // SetInputs sets what the fake's sessions declare for each kind of input
@@ -333,6 +349,9 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	}
 	if err != nil {
 		return err
+	}
+	if len(turn.Images) > 0 && !s.SupportsImages() {
+		return agent.Undelivered(agent.ErrImagesUnsupported)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

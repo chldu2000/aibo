@@ -49,6 +49,27 @@ func (w *Workbench) InputSupport(id string) map[agent.InputKind]agent.InputSuppo
 	return nil
 }
 
+// takesImages returns agent.ErrImagesUnsupported when native is known to
+// take no images, and nil otherwise, as for none connected. It asks native:
+// w.mu must not be held.
+func takesImages(native agent.Session) error {
+	if n, ok := native.(agent.ImageSupport); ok && !n.SupportsImages() {
+		return agent.ErrImagesUnsupported
+	}
+	return nil
+}
+
+// connectedTakesImages is takesImages of the session's native session.
+func (w *Workbench) connectedTakesImages(id string) error {
+	w.mu.Lock()
+	var native agent.Session
+	if s := w.sessions[id]; s != nil {
+		native = s.native
+	}
+	w.mu.Unlock()
+	return takesImages(native)
+}
+
 // turnID is the running turn's record, which its messages name; "" when
 // none runs. w.mu is held.
 func (s *session) turnID() string {

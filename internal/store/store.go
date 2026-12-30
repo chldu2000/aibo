@@ -203,6 +203,17 @@ var migrations = []string{
 	ALTER TABLE messages ADD COLUMN turn_id TEXT NOT NULL DEFAULT '';
 	ALTER TABLE messages ADD COLUMN delivery TEXT NOT NULL DEFAULT '';
 	ALTER TABLE messages ADD COLUMN delivery_by TEXT NOT NULL DEFAULT '';`,
+	// The sessions' queues of messages to send (queue.go).
+	`CREATE TABLE queue (
+		id         TEXT PRIMARY KEY,
+		session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+		position   INTEGER NOT NULL,
+		version    INTEGER NOT NULL,
+		text       TEXT NOT NULL,
+		detail     TEXT NOT NULL,
+		created_at INTEGER NOT NULL
+	);
+	CREATE INDEX queue_session ON queue(session_id, position);`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before

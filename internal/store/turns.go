@@ -25,6 +25,12 @@ func beginTurn(db interface {
 // BeginTurnWith records a turn with the user message that begins it
 // (AppendMessage), both or neither.
 func (s *Store) BeginTurnWith(sessionID string, t model.Turn, m model.Message) (int, error) {
+	return s.BeginQueuedTurn(sessionID, t, m, "")
+}
+
+// BeginQueuedTurn is BeginTurnWith for the message queuedID of the queue,
+// which leaves the queue in the same transaction; "" for one sent at once.
+func (s *Store) BeginQueuedTurn(sessionID string, t model.Turn, m model.Message, queuedID string) (int, error) {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return 0, err
@@ -36,6 +42,11 @@ func (s *Store) BeginTurnWith(sessionID string, t model.Turn, m model.Message) (
 	}
 	if err := beginTurn(tx, sessionID, t); err != nil {
 		return 0, err
+	}
+	if queuedID != "" {
+		if err := changeOne(tx, `DELETE FROM queue WHERE id = ? AND session_id = ?`, queuedID, sessionID); err != nil {
+			return 0, err
+		}
 	}
 	return seq, tx.Commit()
 }

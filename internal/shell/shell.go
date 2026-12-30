@@ -94,6 +94,8 @@ type Shell struct {
 	pull pull
 	// cmds is the "/" panel.
 	cmds commandPanel
+	// queue is what the window does with the queues.
+	queue queueUI
 	// choosingAgent is the workspace whose "+" shows the Agents to start
 	// a session with.
 	choosingAgent string
@@ -253,6 +255,7 @@ func (s *Shell) Close() {
 	s.watchPanel("")
 	s.showContent("")
 	s.wb.Viewing(s.viewer, "")
+	s.endEdits()
 	s.unsubscribe()
 	s.wb.SelectSession(s.viewer, "")
 }
@@ -421,7 +424,8 @@ func (s *Shell) newSession(ws model.Workspace, kind agent.Kind) {
 // send sends the session's draft, and says whether it went: the draft is
 // then cleared. It does not wait for the Agent to start, which can take
 // a while: the message shows at once from the session's outbox, and stays
-// there if it does not go (pendingRow).
+// there if it does not go (pendingRow). While a turn runs, or others wait,
+// it is queued behind them.
 func (s *Shell) send(id string, text string) bool {
 	o := workbench.Outgoing{Text: text}
 	v := s.views[id]
@@ -432,16 +436,27 @@ func (s *Shell) send(id string, text string) bool {
 			o.Command = command.Name
 		}
 	}
-	err := s.wb.SendMessageAsync(id, o, func(err error) {
-		// A message says itself why it did not go: on its row, or, once
-		// recorded, in the session's failure banner. What is left is a
-		// command a control carried out.
-		var message *workbench.DeliveryError
-		if err != nil && !errors.As(err, &message) {
-			s.later(func() { s.unsent(id, o, command, err) })
-		}
-	})
+	err := workbench.ErrTurnRunning
+	if !s.wb.Status(id).Running {
+		err = s.wb.SendMessageAsync(id, o, func(err error) {
+			// A message says itself why it did not go: on its row, or, once
+			// recorded, in the session's failure banner. What is left is a
+			// command a control carried out.
+			var message *workbench.DeliveryError
+			if err != nil && !errors.As(err, &message) {
+				s.later(func() { s.unsent(id, o, command, err) })
+			}
+		})
+	}
+	if errors.Is(err, workbench.ErrTurnRunning) || errors.Is(err, workbench.ErrQueueWaiting) {
+		err = s.wb.QueueMessage(id, o)
+	}
 	if err != nil {
+		if errors.Is(err, workbench.ErrQueueReset) {
+			// The user chooses: the queue, or the command.
+			s.queue.clear = &queueClear{session: id, revision: s.wb.Queue(id).Revision, send: true}
+			return false
+		}
 		var pick *workbench.PickError
 		if errors.As(err, &pick) {
 			// Chosen with the control instead: its menu opens.

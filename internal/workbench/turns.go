@@ -56,7 +56,7 @@ type Outgoing struct {
 // sent (SlashCommandError), unless word is a command the Agent told,
 // which it then invokes; with a space before it, it goes as it is.
 func (w *Workbench) SendMessage(id string, o Outgoing) error {
-	rest, err := w.accept(id, o, "")
+	rest, err := w.accept(id, o, "", nil)
 	if err != nil || rest == nil {
 		return err
 	}
@@ -71,7 +71,7 @@ func (w *Workbench) SendMessage(id string, o Outgoing) error {
 // nil, done, if not nil, is called (from another goroutine, or before it
 // returns) with what SendMessage would have returned.
 func (w *Workbench) SendMessageAsync(id string, o Outgoing, done func(error)) error {
-	rest, err := w.accept(id, o, "")
+	rest, err := w.accept(id, o, "", nil)
 	if err != nil {
 		return err
 	}
@@ -121,14 +121,22 @@ type outgoingTurn struct {
 // rest, unless the control starts a turn of its own (compacting).
 //
 // retry, when set, is the message of the outbox to send again, with its
-// own references rather than the composer's.
-func (w *Workbench) accept(id string, o Outgoing, retry string) (func() error, error) {
+// own references rather than the composer's; q, when set, likewise the
+// message of the queue claimed (advance). Any other waits for the queue to
+// be empty (ErrQueueWaiting), but a command, which cannot be queued: only
+// one that resets the context does (ErrQueueReset).
+func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func() error, error) {
 	composed := o.clone()
 	o = o.clone()
 	text, mentions := strings.TrimSpace(o.Text), o.Mentions
 	images, err := w.turnImages(id, o.Attachments)
 	if err != nil {
 		return nil, err
+	}
+	if q != nil && len(images) > 0 {
+		if err := w.connectedTakesImages(id); err != nil {
+			return nil, err
+		}
 	}
 
 	w.mu.Lock()
@@ -145,12 +153,28 @@ func (w *Workbench) accept(id string, o Outgoing, retry string) (func() error, e
 		return nil, ErrNeedsRecovery
 	}
 	p := &pendingSend{o: composed}
-	if retry != "" {
+	switch {
+	case retry != "":
 		if p = s.pending(retry); p == nil {
 			w.mu.Unlock()
 			return nil, ErrNoSuchPending
 		}
-	} else {
+	case q != nil:
+		if s.paused != NotPaused {
+			// Since it was claimed, as by Stop.
+			w.mu.Unlock()
+			return nil, errQueueHeld
+		}
+		p.id, p.queued = q.ID, q
+		for _, rid := range q.Refs {
+			r := w.refs[rid]
+			if r == nil {
+				w.mu.Unlock()
+				return nil, ErrNoSuchReference
+			}
+			p.refs = append(p.refs, *r)
+		}
+	default:
 		for _, r := range w.drafts(id) {
 			p.refs = append(p.refs, *r)
 		}
@@ -203,6 +227,16 @@ func (w *Workbench) accept(id string, o Outgoing, retry string) (func() error, e
 		w.mu.Unlock()
 		return nil, ErrTurnRunning
 	}
+	if retry == "" && q == nil && len(s.queue) > 0 {
+		if cmd == nil {
+			w.mu.Unlock()
+			return nil, ErrQueueWaiting
+		}
+		if cmd.Handling == agent.ByReset {
+			w.mu.Unlock()
+			return nil, ErrQueueReset
+		}
+	}
 	if w.ready != nil {
 		if err := w.ready(s.info.Agent); err != nil {
 			w.mu.Unlock()
@@ -221,6 +255,7 @@ func (w *Workbench) accept(id string, o Outgoing, retry string) (func() error, e
 	s.running, s.err, s.items, s.needsLogin = true, nil, map[string]int{}, false
 	s.since, s.retrying, s.sentSeq = w.now(), nil, 0
 	s.turn, s.handing, s.stopAsked = newID("t_"), false, false
+	s.halt, s.stopped = NotPaused, false
 	t := &outgoingTurn{id: id, turn: s.turn, s: s, text: text, cmd: cmd, files: files, images: images, collaborationMode: s.info.CollaborationMode}
 	if w.readDirs(id, s, ws, p.refs) && s.native != nil && w.dirsAtStart(s.info.Agent) {
 		// The Agent reads other workspaces only from its start.
@@ -261,6 +296,14 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 		w.fail(t.id, t.turn, StepStart, err)
 		return &DeliveryError{ID: t.pending.id, Err: err}
 	}
+	if t.pending.queued != nil && len(t.images) > 0 {
+		// Of an Agent just started it is known only now. Not recorded yet, the
+		// message goes back to the queue, where it can be edited.
+		if err := takesImages(native); err != nil {
+			w.fail(t.id, t.turn, StepSend, agent.Undelivered(err))
+			return &DeliveryError{ID: t.pending.id, Err: err}
+		}
+	}
 	m, err := w.commit(t)
 	if err != nil {
 		w.fail(t.id, t.turn, StepSave, err)
@@ -279,11 +322,7 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 		return &DeliveryError{ID: t.pending.id, Seq: m.Seq, Err: err}
 	}
 	w.handover(t.id, t.turn, m.Seq, model.Submitted)
-	if w.handed(t, native) {
-		if err := native.Interrupt(context.Background()); err != nil {
-			w.log.Warn("stopping a turn just sent", "session", t.id, "error", err.Error())
-		}
-	}
+	w.handed(t.id, t.turn, native)
 	return nil
 }
 
@@ -408,17 +447,30 @@ func (w *Workbench) fail(id, turn string, step Step, err error) {
 		w.log.Info("turn given up before", "session", id, "step", string(step), "error", err.Error())
 		return
 	}
+	why := PausedFailed
 	if p := s.sending(); p != nil && p.attempt == turn {
 		p.attempt, p.state, p.err = "", PendingFailed, err
+		if p.queued != nil {
+			s.giveBack(p)
+			why = PausedItem
+		}
 	}
 	reason := agent.EndFailed
+	var changed *model.Message
 	if step == StepSend || step == StepCompact {
 		var state model.DeliveryState
 		state, reason = failedDelivery(err)
-		w.delivery(id, s, s.sentSeq, state, "")
+		if reason == agent.EndUnknown {
+			why = PausedUnknown
+		}
+		changed = w.delivery(id, s, s.sentSeq, state, "")
 	}
-	w.endRecord(id, s, reason, "")
+	if m := w.endRecord(id, s, reason, ""); m != nil {
+		changed = m
+	}
 	w.finishRun(id, s)
+	s.handing, s.stopAsked = false, false
+	s.halted(why)
 	if step == StepStart && errors.Is(err, agent.ErrResumeFailed) {
 		s.resumeFailed, s.readOnly = err, false
 	} else {
@@ -430,12 +482,16 @@ func (w *Workbench) fail(id, turn string, step Step, err error) {
 	if step == StepStart && errors.Is(err, agent.ErrNotLoggedIn) && w.loggedOut != nil {
 		go w.loggedOut(kind)
 	}
+	if changed != nil {
+		w.notify(Change{SessionID: id, Message: changed})
+	}
 	w.notify(Change{SessionID: id})
 }
 
-// Stop interrupts the session's running turn. A message not recorded yet,
-// as while the Agent starts, is canceled at once and stays in the outbox;
-// the start goes on, for whoever needs it next.
+// Stop pauses the session's queue, then interrupts its running turn. A
+// message not recorded yet, as while the Agent starts, is canceled at once
+// and stays in the outbox, or the queue it came from; the start goes on,
+// for whoever needs it next.
 func (w *Workbench) Stop(id string) error {
 	w.mu.Lock()
 	s, ok := w.sessions[id]
@@ -443,9 +499,14 @@ func (w *Workbench) Stop(id string) error {
 		w.mu.Unlock()
 		return ErrNoSuchSession
 	}
+	s.pause(PausedStopped)
+	s.stopped = s.running
 	if p := s.sending(); p != nil {
 		p.attempt, p.state, p.err = "", PendingCanceled, nil
-		s.turn = ""
+		if p.queued != nil {
+			s.giveBack(p)
+		}
+		s.turn, s.halt = "", PausedStopped
 		w.finishRun(id, s)
 		w.mu.Unlock()
 		w.log.Info("message canceled before it was sent", "session", id)
@@ -455,6 +516,7 @@ func (w *Workbench) Stop(id string) error {
 	s.stopAsked = s.handing
 	native := s.native
 	w.mu.Unlock()
+	w.notify(Change{SessionID: id})
 	if native == nil {
 		return nil
 	}

@@ -36,6 +36,9 @@ var (
 	// ErrNotLoggedIn: the Agent is signed out, and said so where it could
 	// not emit NotLoggedIn, as in starting a session.
 	ErrNotLoggedIn = errors.New("the Agent is signed out")
+	// ErrImagesUnsupported: the Agent, as connected now, takes no images
+	// (ImageSupport).
+	ErrImagesUnsupported = errors.New("the Agent does not take images")
 )
 
 // Detail is what err says after sentinel, which it wraps: the Agent's

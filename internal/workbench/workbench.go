@@ -190,7 +190,9 @@ type Workbench struct {
 
 	mu sync.Mutex
 	// viewing is the session each window shows, by window (Viewing).
-	viewing        map[string]string
+	viewing map[string]string
+	// editing is the queued message each window edits (EditingQueued).
+	editing        map[string]editedQueued
 	history        historyCache
 	closing        bool
 	modelLists     map[agent.Kind]*modelListEntry
@@ -246,8 +248,16 @@ type session struct {
 	// outbox are the messages not recorded; recorded the last that was.
 	outbox   []*pendingSend
 	recorded Recorded
-	// handing is set from recording a message until the Agent took it;
-	// stopAsked when the user stops the turn meanwhile.
+	// queue are the messages waiting for their turns (queue.go), paused why
+	// they do not go on, queueRev their Queue.Revision. halt is why the last
+	// turn did not complete; stopped is set once the user stops the running
+	// one.
+	queue        []*queued
+	paused, halt QueuePause
+	queueRev     int
+	stopped      bool
+	// handing is set until the Agent took what the turn sends it; stopAsked
+	// when the user stops the turn meanwhile.
 	handing, stopAsked bool
 	// items maps the running turn's replies, tool calls and plans, by
 	// the keys of itemKey, to indexes in msgs.
@@ -353,6 +363,10 @@ func Open(o Options) (*Workbench, error) {
 	}
 	for i := range refs {
 		w.refs[refs[i].ID] = &refs[i]
+	}
+	if err := w.openQueues(); err != nil {
+		st.Close()
+		return nil, err
 	}
 	if w.mcp, err = mcpserver.Start(reader{w}); err != nil {
 		st.Close()
@@ -485,6 +499,9 @@ func (w *Workbench) replaceAgent(kind agent.Kind, a agent.Agent) {
 		for id, s := range w.sessions {
 			if s.info.Agent != kind {
 				continue
+			}
+			if s.paused == NotPaused {
+				s.pause(PausedAgent)
 			}
 			if s.running {
 				s.restart = true
@@ -670,93 +687,6 @@ func (w *Workbench) addMarker(id string, s *session, m model.Marker) {
 		return
 	}
 	s.markers = append(s.markers, m)
-}
-
-// Compact asks the session's Agent to compact its context, as a turn of
-// its own, starting or resuming its native session first if none runs.
-func (w *Workbench) Compact(id string) error {
-	rest, err := w.acceptCompact(id)
-	if err != nil {
-		return err
-	}
-	return rest()
-}
-
-// CompactAsync is Compact without waiting for the native session to
-// start (SendMessageAsync): only when it returns nil, done, if not nil,
-// is called from another goroutine with what Compact would have
-// returned.
-func (w *Workbench) CompactAsync(id string, done func(error)) error {
-	rest, err := w.acceptCompact(id)
-	if err != nil {
-		return err
-	}
-	inBackground(rest, done)
-	return nil
-}
-
-// acceptCompact checks the session can compact, marks it running, and
-// returns the rest: starting its native session if none runs, and
-// compacting.
-func (w *Workbench) acceptCompact(id string) (func() error, error) {
-	w.mu.Lock()
-	s, ok := w.sessions[id]
-	switch {
-	case !ok:
-		w.mu.Unlock()
-		return nil, ErrNoSuchSession
-	case w.closing:
-		w.mu.Unlock()
-		return nil, errWorkbenchClosing
-	case s.running:
-		w.mu.Unlock()
-		return nil, ErrTurnRunning
-	case s.resumeFailed != nil:
-		w.mu.Unlock()
-		return nil, ErrNeedsRecovery
-	}
-	if w.ready != nil {
-		if err := w.ready(s.info.Agent); err != nil {
-			w.mu.Unlock()
-			return nil, err
-		}
-	}
-	if ws, _ := w.workspace(s.info.WorkspaceID); ws.Missing {
-		w.mu.Unlock()
-		return nil, ErrWorkspaceMissing
-	}
-	if err := w.load(id, s); err != nil {
-		w.mu.Unlock()
-		return nil, err
-	}
-	if len(s.msgs) == 0 {
-		w.mu.Unlock()
-		return nil, ErrNothingToCompact
-	}
-	record := &model.Turn{ID: newID("t_"), StartedAt: w.now()}
-	if err := w.st.BeginTurn(id, *record); err != nil {
-		w.mu.Unlock()
-		return nil, err
-	}
-	s.running, s.err, s.items, s.turn = true, nil, map[string]int{}, record.ID
-	s.record, s.sentSeq = record, 0
-	native, turn := s.native, s.turn
-	w.mu.Unlock()
-	w.notify(Change{SessionID: id})
-	return func() error {
-		if native == nil {
-			var err error
-			if native, err = w.connect(id, nil); err != nil {
-				w.fail(id, turn, StepStart, err)
-				return err
-			}
-		}
-		if err := native.Compact(context.Background()); err != nil {
-			w.fail(id, turn, StepCompact, err)
-			return err
-		}
-		return nil
-	}, nil
 }
 
 // titleLen is how many characters of the first user message make the

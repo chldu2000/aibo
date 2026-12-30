@@ -2,10 +2,23 @@ package acp
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/chldu2000/aibo/internal/agent"
 )
+
+// Without promptCapabilities.image the session says it takes no images, and
+// a turn with one is certainly not delivered.
+func TestImagesUnsupported(t *testing.T) {
+	if (&session{}).SupportsImages() || !(&session{image: true}).SupportsImages() {
+		t.Error("SupportsImages does not follow the handshake")
+	}
+	err := (&session{}).Send(t.Context(), agent.Turn{Text: "x", Images: []agent.Image{{Path: "none.png", MIME: "image/png"}}})
+	if !errors.Is(err, agent.ErrImagesUnsupported) || !agent.IsUndelivered(err) {
+		t.Errorf("Send = %v", err)
+	}
+}
 
 // Each stopReason of ACP v1, and what is none of them.
 func TestEndReasons(t *testing.T) {

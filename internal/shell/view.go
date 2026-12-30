@@ -199,6 +199,7 @@ func (s *Shell) pane(c *ui.Context) {
 					ui.Row(c).Children(func() { s.selectionBar(c, x, v) })
 				} else {
 					s.badges(c, x, v)
+					s.queuePanel(c, x)
 					ui.Row(c).Children(func() { s.composer(c, x, v) })
 				}
 			})
@@ -307,6 +308,11 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 				switch m.Kind {
 				case model.UserMessage:
 					s.userWords(c, x, m)
+					// Anything after it shows that the Agent got it. Signed out,
+					// the banner has the retry.
+					if !st.Running && !v.sel.on && rows[i].first == len(v.msgs)-1 && !s.signedOut(x, st) {
+						s.undelivered(c, x, m)
+					}
 				case model.ToolCall:
 					s.tool(c, v, fmt.Sprint(m.Seq), fmt.Sprint(m.Seq), m)
 				case model.Plan:
@@ -367,8 +373,9 @@ func streamLeft(wide float32, gutter bool) float32 {
 	return left
 }
 
-// composer is the glass input card: Enter sends, Shift+Enter breaks the
-// line, and the round button sends or, while the Agent replies, stops.
+// composer is the glass input card: Enter sends, or queues while the Agent
+// replies or others wait (queues), and Shift+Enter breaks the line. The
+// round button does what Enter does; another stops the Agent's reply.
 func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 	t := c.Theme()
 	running := s.wb.Status(x.ID).Running
@@ -414,7 +421,7 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			if k.Key != ui.KeyEnter || k.Mods != 0 {
 				return false
 			}
-			if !running && v.attaching == 0 && (strings.TrimSpace(k.Text()) != "" || v.command != nil || len(drafts) > 0 || len(v.mentions) > 0 || len(v.attachments) > 0) && s.send(x.ID, k.Text()) {
+			if v.attaching == 0 && (strings.TrimSpace(k.Text()) != "" || v.command != nil || len(drafts) > 0 || len(v.mentions) > 0 || len(v.attachments) > 0) && s.send(x.ID, k.Text()) {
 				k.SetText("")
 			}
 			return true
@@ -451,22 +458,24 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			s.modeControl(c, x)
 			s.collaborationControl(c, x, running)
 			ui.Spacer(c)
-			if running {
-				if roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Clicked() {
-					if err := s.wb.Stop(x.ID); err != nil {
-						s.notice = s.say(err)
-					}
-				}
-				return
+			symbol, action := "arrow.up", locales.Send()
+			if s.queues(x.ID, v, running) {
+				symbol, action = "plus", locales.QueueSend()
+				ui.Text(c, locales.QueueHint()).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Shrink(1).MinWidth(0).Padding(0, 6)
 			}
 			bg := t.Accent
 			empty := strings.TrimSpace(v.draft) == "" && v.command == nil && len(drafts) == 0 && len(v.mentions) == 0 && len(v.attachments) == 0 || v.attaching > 0
 			if empty {
 				bg = t.Border
 			}
-			if roundButton(c, "arrow.up", locales.Send(), bg, t.AccentText).Clicked() && !empty {
+			if roundButton(c, symbol, action, bg, t.AccentText).Clicked() && !empty {
 				if s.send(x.ID, v.draft) {
 					v.draft = ""
+				}
+			}
+			if running && roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Margin(0, 0, 0, 6).Clicked() {
+				if err := s.wb.Stop(x.ID); err != nil {
+					s.notice = s.say(err)
 				}
 			}
 		})

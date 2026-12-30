@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"context"
 	"errors"
 	"slices"
 
@@ -79,6 +80,9 @@ type pendingSend struct {
 	// whoever clears it first, by recording, canceling or failing the
 	// message, settles the attempt.
 	attempt string
+	// queued is the message of the queue it is, where it goes back to when it
+	// is not recorded; nil for one sent at once.
+	queued *queued
 	// o is what the user composed; m what it comes to; refs the
 	// references it carries, which the composer no longer shows.
 	o    Outgoing
@@ -116,11 +120,13 @@ func (s *session) sending() *pendingSend {
 	return nil
 }
 
-// holds reports whether a message of the outbox carries a reference, which
-// is then not in the composer. w.mu is held.
+// holds reports whether a message of the outbox or the queue carries a
+// reference, which is then not in the composer. w.mu is held.
 func (s *session) holds(refID string) bool {
 	return slices.ContainsFunc(s.outbox, func(p *pendingSend) bool {
 		return slices.Contains(p.m.Refs, refID)
+	}) || slices.ContainsFunc(s.queue, func(q *queued) bool {
+		return slices.Contains(q.Refs, refID)
 	})
 }
 
@@ -167,7 +173,7 @@ func (w *Workbench) RetryPendingAsync(id, pendingID string, done func(error)) er
 	}
 	w.mu.Unlock()
 
-	rest, err := w.accept(id, o, pendingID)
+	rest, err := w.accept(id, o, pendingID, nil)
 	if err != nil {
 		w.mu.Lock()
 		if s.pending(pendingID) == p && p.attempt == "" && !errors.Is(err, ErrTurnRunning) {
@@ -220,6 +226,8 @@ func (s *session) drop(p *pendingSend) {
 func (s *session) enqueue(p *pendingSend, attempt string, m model.Message) *pendingSend {
 	if p.id == "" {
 		p.id = newID("p_")
+	}
+	if !slices.Contains(s.outbox, p) {
 		s.outbox = append(s.outbox, p)
 	}
 	p.attempt, p.m, p.state, p.err = attempt, m, PendingSending, nil
@@ -240,7 +248,11 @@ func (w *Workbench) commit(t *outgoingTurn) (model.Message, error) {
 	m.CreatedAt, m.FinishedAt = now, now
 	m.TurnID, m.Delivery = t.turn, model.Submitting
 	record := &model.Turn{ID: t.turn, StartedAt: s.since}
-	seq, err := w.st.BeginTurnWith(t.id, *record, m)
+	q, queuedID := t.pending.queued, ""
+	if q != nil {
+		queuedID = q.ID
+	}
+	seq, err := w.st.BeginQueuedTurn(t.id, *record, m, queuedID)
 	if err != nil {
 		return model.Message{}, err
 	}
@@ -256,6 +268,9 @@ func (w *Workbench) commit(t *outgoingTurn) (model.Message, error) {
 	}
 	t.pending.attempt = ""
 	s.drop(t.pending)
+	if q != nil {
+		s.unqueue(q)
+	}
 	s.recorded = Recorded{ID: t.pending.id, Seq: seq}
 	s.connecting, s.handing = NotConnecting, true
 	s.msgs = append(s.msgs, m)
@@ -283,16 +298,23 @@ func (w *Workbench) settled(t *outgoingTurn) error {
 	return nil
 }
 
-// handed notes that the Agent took a recorded message, and passes on a
-// stop that came while it was being handed over, before the Agent had a
-// turn to interrupt.
-func (w *Workbench) handed(t *outgoingTurn, native agent.Session) bool {
+// handed notes that the Agent took what turn sends. A stop that came while
+// it was being handed over, before the Agent had a turn to interrupt, is
+// passed on; the queue goes on if the turn ended already.
+func (w *Workbench) handed(id, turn string, native agent.Session) {
 	w.mu.Lock()
-	defer w.mu.Unlock()
-	if t.s.turn != t.turn {
-		return false
+	s := w.sessions[id]
+	if s == nil || s.turn != turn {
+		w.mu.Unlock()
+		return
 	}
-	stop := t.s.stopAsked && t.s.running && t.s.native == native
-	t.s.handing, t.s.stopAsked = false, false
-	return stop
+	stop := s.stopAsked && s.running && s.native == native
+	s.handing, s.stopAsked = false, false
+	w.mu.Unlock()
+	if stop {
+		if err := native.Interrupt(context.Background()); err != nil {
+			w.log.Warn("stopping a turn just sent", "session", id, "error", err.Error())
+		}
+	}
+	w.advance(id)
 }

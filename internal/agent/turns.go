@@ -102,3 +102,11 @@ type InputSupport struct {
 type InputDeclarer interface {
 	InputSupport() map[InputKind]InputSupport
 }
+
+// ImageSupport is an optional Session capability: whether the Agent, as
+// connected now, takes images (Turn.Images) at all. A Session without it
+// takes them. One that does not fails a Send with images, the input
+// undelivered, with ErrImagesUnsupported.
+type ImageSupport interface {
+	SupportsImages() bool
+}

@@ -133,6 +133,9 @@ func (w *Workbench) DiscardAttachment(a model.Attachment) error {
 		for _, p := range s.outbox {
 			carried = append(carried, p.m)
 		}
+		for _, q := range s.queue {
+			carried = append(carried, model.Message{Attachments: q.Attachments})
+		}
 		for _, m := range carried {
 			for _, x := range m.Attachments {
 				if x.File == a.File {
