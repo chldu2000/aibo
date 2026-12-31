@@ -196,6 +196,10 @@ func (s *Shell) draftAttachments(c *ui.Context, v *sessionView) {
 func (s *Shell) sentAttachments(c *ui.Context, m model.Message) {
 	ui.Row(c).Gap(6).Wrap().Justify(ui.End).Children(func() {
 		for _, a := range m.Attachments {
+			if workbench.AttachmentUnavailable(a) {
+				missingAttachment(c, a)
+				continue
+			}
 			w, h := pictureSize(a, 160)
 			b := ui.Box(c).Key("a" + a.File).Radius(8).Clip().Tooltip(a.Name).Label(locales.OpenImage(a.Name)).Children(func() {
 				s.picture(c, a, w, h)

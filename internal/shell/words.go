@@ -93,6 +93,20 @@ var known = []struct {
 	{workbench.ErrAttachmentGone, locales.ErrAttachmentGone, false},
 	// Before ErrStartFailed, which a session that found it signed out wraps.
 	{agent.ErrNotLoggedIn, locales.ErrNotLoggedIn, false},
+	// Before what they may wrap, as an Agent that closed.
+	{agent.ErrHistoryUnsupported, locales.ErrHistoryUnsupported, false},
+	{agent.ErrHistoryNotFound, locales.ErrHistoryNotFound, false},
+	{agent.ErrHistoryWorkspace, locales.ErrHistoryWorkspace, false},
+	{agent.ErrHistoryEmpty, locales.ErrHistoryEmpty, false},
+	{agent.ErrHistoryUnsafe, locales.ErrHistoryUnsafe, false},
+	{agent.ErrHistoryChanging, locales.ErrHistoryChanging, false},
+	{agent.ErrHistoryUnreliable, locales.ErrHistoryUnreliable, false},
+	{agent.ErrHistoryInterrupted, locales.ErrHistoryInterrupted, false},
+	{workbench.ErrNativeIDForm, locales.ErrNativeIDForm, false},
+	{workbench.ErrHistoryRunning, locales.ErrHistoryRunning, false},
+	{workbench.ErrHistorySuspected, locales.ErrHistorySuspected, false},
+	{workbench.ErrHistoryStale, locales.ErrHistoryStale, false},
+	{workbench.ErrImportedReadOnly, locales.ErrImportedReadOnly, false},
 	{agent.ErrResumeFailed, locales.ErrResumeFailed, true},
 	{agent.ErrNotFound, locales.ErrAgentNotFound, false},
 	{agent.ErrStartFailed, locales.ErrAgentStartFailed, true},
@@ -141,6 +155,10 @@ func (s *Shell) say(err error) string {
 	var slash *workbench.SlashCommandError
 	if errors.As(err, &slash) {
 		return saySlash(slash)
+	}
+	var managed *workbench.HistoryManagedError
+	if errors.As(err, &managed) {
+		return locales.ErrHistoryManaged()
 	}
 	var version *agent.VersionError
 	if errors.As(err, &version) {

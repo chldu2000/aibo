@@ -111,7 +111,7 @@ func (s *Shell) sessionOrderMenu(m *ui.Menu, x model.Session) {
 // menu and the header's "…": what its Agent or the app cannot do is left
 // out, and compacting waits for the turn to end.
 func (s *Shell) sessionMenu(m *ui.Menu, x model.Session) {
-	if s.wb.CanCompact(x.Agent) && m.Item(locales.Compact()).Disabled(s.wb.Status(x.ID).Running).Chosen() {
+	if s.wb.CanCompact(x.Agent) && !readOnlyImport(x) && m.Item(locales.Compact()).Disabled(s.wb.Status(x.ID).Running).Chosen() {
 		// Without waiting for the Agent to start.
 		err := s.wb.CompactAsync(x.ID, func(err error) {
 			if err != nil {
@@ -186,13 +186,23 @@ func (s *Shell) marks(c *ui.Context, x model.Session) {
 	case st.Unread:
 		dot(t.Accent, locales.Unread(), locales.Unread())
 	}
-	if m := s.modeOf(x); m.Risk == agent.Danger {
+	readOnlyMark(c, x)
+	if m := s.modeOf(x); m.Risk == agent.Danger && !readOnlyImport(x) {
 		ui.Box(c).Label(m.Name + " · " + sessionTitle(x)).Tooltip(withDetail(m.Name, modeDescription(x.Agent, m))).Children(func() {
 			icon(c, "exclamationmark.shield").Size(12).Color(t.Warning)
 		})
 	}
 	if n := s.wb.Received(x.ID); n > 0 {
 		ui.Text(c, locales.RefsCount(n)).FontSize(11).TextColor(t.TextMuted).Tooltip(locales.RefsReceived(n))
+	}
+}
+
+// readOnlyMark says of an imported session, in the lists, that it can only be
+// read.
+func readOnlyMark(c *ui.Context, x model.Session) {
+	if readOnlyImport(x) {
+		ui.Text(c, locales.ImportedReadOnly()).FontSize(11).TextColor(c.Theme().TextMuted).NoWrap().
+			Label(locales.ImportedReadOnlyMark(sessionTitle(x))).Tooltip(locales.ImportedNote())
 	}
 }
 

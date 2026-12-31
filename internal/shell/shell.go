@@ -103,6 +103,8 @@ type Shell struct {
 	choosingAgent string
 	// starter is the new-session dialog.
 	starter starter
+	// importer is the dialog importing past sessions, nil when closed.
+	importer *importer
 	// focusComposer is the session to refocus once its reference picker closes.
 	focusComposer string
 	// back is the dialog to go back to before a turn, nil when closed.
@@ -200,6 +202,8 @@ type sessionView struct {
 	follow follow
 	// branches are where the session can be forked, nil until asked for.
 	branches *workbench.Branches
+	// imported is what is known of its import, nil until asked for.
+	imported *importNotes
 	// aside is set while it shows beside its session (sideChat).
 	aside bool
 }
@@ -263,6 +267,7 @@ func (s *Shell) Close() {
 	if !s.detail.resized.IsZero() {
 		_ = s.wb.SetPref(railPref, s.detail.width)
 	}
+	s.closeImport()
 	s.closeChildHistory()
 	s.watchPanel("")
 	s.showContent("")
@@ -343,6 +348,9 @@ func (s *Shell) apply() {
 	}
 	for _, c := range pending {
 		s.forgetBranches(c)
+		if v := s.views[c.SessionID]; v != nil && c.Message == nil {
+			v.imported = nil
+		}
 		if c.SessionID == s.side.previewID && c.Message != nil {
 			s.side.previewID, s.side.previewText = "", ""
 		}

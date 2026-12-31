@@ -165,8 +165,9 @@ func (s *Shell) selectionBar(c *ui.Context, x model.Session, v *sessionView) {
 	sel := &v.sel
 	// Esc leaves what is open, the innermost first: the preview, the
 	// targets, then selection mode.
-	// While the new-session dialog chooses a target, its Esc is its own.
-	if !s.starter.open && c.Shortcut(0, ui.KeyEscape) {
+	// While the new-session dialog chooses a target, its Esc is its own, as
+	// is the import dialog's.
+	if !s.starter.open && s.importer == nil && c.Shortcut(0, ui.KeyEscape) {
 		switch {
 		case sel.target != nil:
 			sel.target = nil
@@ -238,13 +239,13 @@ func (s *Shell) pickTarget(src model.Session, v *sessionView, tg target) {
 }
 
 // targetSessions are the sessions the choice can go to, besides its own:
-// those not archived, the most recently active first, narrowed by query
-// on their titles and the names of their workspaces.
+// those not archived that can be sent to, the most recently active first,
+// narrowed by query on their titles and the names of their workspaces.
 func (s *Shell) targetSessions(src model.Session, query string, names map[string]string) []model.Session {
 	q := strings.ToLower(strings.TrimSpace(query))
 	var out []model.Session
 	for _, x := range s.wb.Sessions() {
-		if x.ID == src.ID || x.Archived {
+		if x.ID == src.ID || x.Archived || readOnlyImport(x) {
 			continue
 		}
 		if q != "" && !strings.Contains(strings.ToLower(sessionTitle(x)), q) && !strings.Contains(strings.ToLower(names[x.WorkspaceID]), q) {
@@ -264,7 +265,7 @@ func (s *Shell) targets(c *ui.Context, src model.Session, v *sessionView) {
 	ui.Column(c).Width(360).Gap(2).Padding(10).Children(func() {
 		ui.Text(c, locales.ReferenceRangeTo(refs.Range(v.sel.from, v.sel.to))).Bold().TextColor(t.Text).Padding(0, 6, 6)
 		// The session itself: to find again what its Agent compacted away.
-		if pickRow(c, "self", locales.RefToThis(), func() {
+		if !readOnlyImport(src) && pickRow(c, "self", locales.RefToThis(), func() {
 			s.agentGlyph(c, src.Agent, 16)
 			ui.Text(c, locales.ThisSessionRow()).TextColor(t.Text).Grow(1)
 		}).Clicked() {

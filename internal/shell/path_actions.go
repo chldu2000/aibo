@@ -39,7 +39,7 @@ func (s *Shell) pathActions(c *ui.Context, x model.Session, rel string, gone boo
 		if s.opts.OpenFile != nil && iconButton(c, "arrow.up.forward.app", locales.OpenWithDefault()).Disabled(gone).Clicked() && !gone {
 			s.opts.OpenFile(abs)
 		}
-		if iconButton(c, "at", locales.MentionInDraft()).Disabled(gone).Clicked() && !gone {
+		if !readOnlyImport(x) && iconButton(c, "at", locales.MentionInDraft()).Disabled(gone).Clicked() && !gone {
 			s.mentionFile(x, rel, false)
 		}
 	})
@@ -58,7 +58,7 @@ func (s *Shell) pathMenu(c *ui.Context, m *ui.Menu, x model.Session, rel string,
 	if s.opts.OpenFile != nil && m.Item(locales.OpenWithDefault()).Disabled(gone).Chosen() {
 		s.opts.OpenFile(abs)
 	}
-	if m.Item(locales.MentionInDraft()).Disabled(gone).Chosen() {
+	if !readOnlyImport(x) && m.Item(locales.MentionInDraft()).Disabled(gone).Chosen() {
 		s.mentionFile(x, rel, dir)
 	}
 }

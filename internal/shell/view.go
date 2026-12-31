@@ -62,6 +62,7 @@ func (s *Shell) View(c *ui.Context) {
 	s.renameDialog(c)
 	s.deleteDialog(c)
 	s.rollbackDialog(c)
+	s.importDialog(c)
 	// Folders dropped on the window become workspaces.
 	for _, p := range root.DroppedFiles() {
 		if _, err := s.wb.AddWorkspace(p); err != nil {
@@ -170,6 +171,10 @@ func (s *Shell) pane(c *ui.Context) {
 				ui.Text(c, locales.Archived()).FontSize(11).TextColor(t.TextMuted).NoWrap().Padding(1, 6).Radius(6).
 					BorderWidth(1).BorderColor(t.Border).Tooltip(locales.ArchivedNote())
 			}
+			if readOnlyImport(x) {
+				ui.Text(c, locales.ImportedReadOnly()).FontSize(11).TextColor(t.TextMuted).NoWrap().Padding(1, 6).Radius(6).
+					BorderWidth(1).BorderColor(t.Border).Tooltip(locales.ImportedNote())
+			}
 			ui.Text(c, ws.Path).FontSize(12).TextColor(t.TextMuted).MaxLines(1).TruncateMiddle().Basis(0).Grow(1).MinWidth(0)
 			if iconButton(c, "arrowshape.turn.up.right", locales.SelectMessages()).Clicked() {
 				if v.sel.on {
@@ -200,6 +205,10 @@ func (s *Shell) pane(c *ui.Context) {
 				if v.sel.on {
 					s.pull = pull{}
 					ui.Row(c).Children(func() { s.selectionBar(c, x, v) })
+				} else if readOnlyImport(x) {
+					s.pull = pull{}
+					s.badges(c, x, v)
+					s.importedNote(c, x.ID)
 				} else {
 					s.badges(c, x, v)
 					s.queuePanel(c, x)
@@ -240,6 +249,7 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 	if mk, ok := s.originMarker(x); ok {
 		markers = append(markers, mk)
 	}
+	markers = append(markers, s.importMarkers(x, v)...)
 	for _, mk := range markers {
 		after[mk.AfterSeq] = append(after[mk.AfterSeq], mk)
 	}
@@ -275,16 +285,16 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 			s.working(c, x, st, indent)
 			return
 		}
-		if r := rows[i]; r.group != nil {
-			s.groupRow(c, v, r.group, st, after, gutter, indent)
-			return
-		}
-		m := v.msgs[rows[i].first]
 		if i == 0 {
 			for _, mk := range after[0] {
 				divider(c, mk, indent)
 			}
 		}
+		if r := rows[i]; r.group != nil {
+			s.groupRow(c, v, r.group, st, after, gutter, indent)
+			return
+		}
+		m := v.msgs[rows[i].first]
 		defer func() {
 			for _, mk := range after[m.Seq] {
 				divider(c, mk, indent)
@@ -613,6 +623,12 @@ func divider(c *ui.Context, mk model.Marker, indent float32) {
 			ui.Text(c, mk.Trigger).FontSize(11).TextColor(t.TextMuted).Shrink(1).MinWidth(0)
 		})
 		return
+	case importGapMark:
+		ui.Row(c).Gap(6).Padding(6, 0, 6, indent).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			icon(c, "exclamationmark.circle").Size(12).Color(t.Warning)
+			ui.Text(c, mk.Trigger).FontSize(11).TextColor(t.TextMuted).Shrink(1).MinWidth(0)
+		})
+		return
 	case model.CommandRan:
 		ui.Text(c, locales.CommandRan()).FontSize(11).TextColor(t.TextMuted).Padding(0, 0, 0, indent)
 		return
@@ -626,6 +642,8 @@ func divider(c *ui.Context, mk model.Marker, indent float32) {
 	}
 	text := locales.NewNativeSession()
 	switch mk.Kind {
+	case importMark:
+		text = mk.Trigger
 	case model.RolledBack, model.FilesRestored:
 		text = rollbackWords(mk)
 	case model.Compaction:

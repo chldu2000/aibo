@@ -284,9 +284,19 @@ func blankHistoryItem(it agent.HistoryItem) bool {
 	return false
 }
 
+// unavailableFiles begins the File of an attachment that was not imported. No
+// session has the ID "unavailable".
+const unavailableFiles = "unavailable/"
+
+// AttachmentUnavailable reports whether an attachment only stands for one of a
+// native history, whose content aibo never had.
+func AttachmentUnavailable(a model.Attachment) bool {
+	return strings.HasPrefix(a.File, unavailableFiles)
+}
+
 // historyAttachments are placeholders. Their File is well-formed, as copying
-// a session needs, and names nothing: no session has the ID "unavailable".
-// Nothing of what the source tells goes into it.
+// a session needs, and names nothing. Nothing of what the source tells goes
+// into it.
 func historyAttachments(as []agent.HistoryAttachment) []model.Attachment {
 	var out []model.Attachment
 	for i, a := range as {
@@ -294,7 +304,7 @@ func historyAttachments(as []agent.HistoryAttachment) []model.Attachment {
 		if name == "" {
 			name = a.MIME
 		}
-		out = append(out, model.Attachment{Name: name, File: "unavailable/" + strconv.Itoa(i+1), MIME: a.MIME})
+		out = append(out, model.Attachment{Name: name, File: unavailableFiles + strconv.Itoa(i+1), MIME: a.MIME})
 	}
 	return out
 }

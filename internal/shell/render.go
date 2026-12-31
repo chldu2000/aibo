@@ -99,6 +99,12 @@ func (s *Shell) reply(c *ui.Context, v *sessionView, m model.Message) {
 func toolLabel(m model.Message) string {
 	tl := m.Tool
 	label := tl.Name + " · " + gist(tl.Input)
+	if tl.Name == "" { // an imported result whose call is missing
+		label = locales.ToolUnnamed()
+		if len(tl.Input) > 0 {
+			label += " · " + gist(tl.Input)
+		}
+	}
 	if len(tl.Changes) > 0 {
 		label = changesLabel(tl.Changes)
 	}

@@ -62,6 +62,35 @@ func TestSayVersion(t *testing.T) {
 	}
 }
 
+// Why a history cannot be read or imported is worded, also where the error
+// wraps what the shell words otherwise.
+func TestSayHistory(t *testing.T) {
+	s := &Shell{}
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{agent.ErrHistoryUnsupported, locales.ErrHistoryUnsupported()},
+		{agent.ErrHistoryNotFound, locales.ErrHistoryNotFound()},
+		{agent.ErrHistoryWorkspace, locales.ErrHistoryWorkspace()},
+		{agent.ErrHistoryEmpty, locales.ErrHistoryEmpty()},
+		{agent.ErrHistoryChanging, locales.ErrHistoryChanging()},
+		{agent.ErrHistoryUnreliable, locales.ErrHistoryUnreliable()},
+		{agent.ErrHistoryUnsafe, locales.ErrHistoryUnsafe()},
+		{fmt.Errorf("%w: thread/read: %w", agent.ErrHistoryInterrupted, agent.ErrClosed), locales.ErrHistoryInterrupted()},
+		{workbench.ErrNativeIDForm, locales.ErrNativeIDForm()},
+		{workbench.ErrHistoryRunning, locales.ErrHistoryRunning()},
+		{workbench.ErrHistorySuspected, locales.ErrHistorySuspected()},
+		{workbench.ErrHistoryStale, locales.ErrHistoryStale()},
+		{workbench.ErrImportedReadOnly, locales.ErrImportedReadOnly()},
+		{&workbench.HistoryManagedError{SessionID: "s"}, locales.ErrHistoryManaged()},
+	} {
+		if got := s.say(fmt.Errorf("history: %w", c.err)); got != c.want {
+			t.Errorf("%v: said %q, want %q", c.err, got, c.want)
+		}
+	}
+}
+
 // A command given no choice names the control to choose with.
 func TestSayPick(t *testing.T) {
 	s := &Shell{}

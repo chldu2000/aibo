@@ -208,7 +208,7 @@ var inspectorMotion = ui.ElementTransition{
 // else closes the panel, and ⌘[, which goes back; not while a dialog, a
 // menu, a selection or a confirmation has Esc for its own.
 func (s *Shell) inspectorKeys(c *ui.Context, x model.Session, v *sessionView) {
-	if s.settings.open || s.back != nil || s.side.renaming != "" || s.side.deleting != "" || s.pull.open || v.sel.on || s.detail.confirming != "" {
+	if s.settings.open || s.importer != nil || s.back != nil || s.side.renaming != "" || s.side.deleting != "" || s.pull.open || v.sel.on || s.detail.confirming != "" {
 		return
 	}
 	nested := s.inspectorCrumb(x) != ""
@@ -387,6 +387,7 @@ func (s *Shell) details(c *ui.Context, x model.Session) {
 				}
 			})
 		})
+		s.detailsImport(c, x)
 		section(c, locales.DetailsRuntime(), func(kv func(string, func())) {
 			kv(locales.DetailNative(), func() {
 				var ids []string
@@ -458,6 +459,10 @@ func hairline(c *ui.Context) ui.Element {
 // detailsMode chooses the mode, among those that can be, a
 // dangerous one after asking again.
 func (s *Shell) detailsMode(c *ui.Context, x model.Session) {
+	if readOnlyImport(x) {
+		ui.Text(c, locales.ImportedReadOnly()).FontSize(12).TextColor(c.Theme().Text)
+		return
+	}
 	if s.modeConfirm(c, x, &s.detail.confirming) || s.detail.confirming != "" {
 		return
 	}

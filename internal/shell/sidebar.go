@@ -322,6 +322,13 @@ func sidebarInsertionLine(c *ui.Context, before bool) {
 
 func (s *Shell) workspaceMenu(m *ui.Menu, workspaces []model.Workspace, at int) {
 	ws := workspaces[at]
+	if m.Item(locales.NewSession()).Chosen() {
+		s.newSessionIn(ws)
+	}
+	if m.Item(locales.ImportSessions()).Disabled(ws.Missing).Chosen() {
+		s.openImport(ws)
+	}
+	m.Separator()
 	if m.Item(locales.MoveWorkspaceUp()).Disabled(at == 0).Chosen() {
 		s.moveWorkspace(ws.ID, workspaces, at-1)
 	}
@@ -435,6 +442,7 @@ func (s *Shell) searchResults(c *ui.Context) {
 				if x.Archived {
 					ui.Text(c, locales.Archived()).FontSize(11).TextColor(t.TextMuted)
 				}
+				readOnlyMark(c, x)
 			})
 			if f.Snippet != "" {
 				ui.Text(c, f.Snippet).FontSize(11).TextColor(t.TextMuted).MaxLines(2)
@@ -456,12 +464,7 @@ func (s *Shell) newSessionButton(c *ui.Context, ws model.Workspace) {
 	t := c.Theme()
 	plus := iconButton(c, "plus", locales.NewSessionIn(workspaceName(ws))).Focusable().Role(ui.RoleButton)
 	if plus.Clicked() {
-		all := s.wb.Agents()
-		if ok, _ := s.agentOK(all[0].Kind); len(all) == 1 && ok {
-			s.newSession(ws, all[0].Kind)
-		} else {
-			s.choosingAgent = ws.ID
-		}
+		s.newSessionIn(ws)
 	}
 	if s.choosingAgent != ws.ID {
 		return
@@ -478,6 +481,17 @@ func (s *Shell) newSessionButton(c *ui.Context, ws model.Workspace) {
 	})
 	if !open {
 		s.choosingAgent = ""
+	}
+}
+
+// newSessionIn starts a session in a workspace with the lone Agent, or has
+// its "+" show the Agents to choose from.
+func (s *Shell) newSessionIn(ws model.Workspace) {
+	all := s.wb.Agents()
+	if ok, _ := s.agentOK(all[0].Kind); len(all) == 1 && ok {
+		s.newSession(ws, all[0].Kind)
+	} else {
+		s.choosingAgent = ws.ID
 	}
 }
 

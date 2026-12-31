@@ -208,6 +208,19 @@ func (h *historyReading) newSession(now time.Time, snapshot bool) model.Session 
 		Import: &model.Import{Source: s.Source, NativeID: s.ID, At: now, Title: s.Title, CreatedAt: s.CreatedAt, ActiveAt: s.ActiveAt}}
 }
 
+// ImportNotes tells what is known of a session's imported messages besides the
+// messages themselves: which import brought which, and what is missing. They
+// are empty for a session that was not imported.
+func (w *Workbench) ImportNotes(id string) (model.ImportNotes, error) {
+	w.mu.Lock()
+	_, ok := w.sessions[id]
+	w.mu.Unlock()
+	if !ok {
+		return model.ImportNotes{}, ErrNoSuchSession
+	}
+	return w.st.ImportNotes(id)
+}
+
 // importedReadOnly reports whether nothing may be sent in the session, nor a
 // native session started for it. The ReadOnly of a side conversation is
 // another matter: it is sent to, and its Agent held to reading.

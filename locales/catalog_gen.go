@@ -8363,3 +8363,903 @@ func ModelThisTurn(name string) string { return In(i18n.Locale()).ModelThisTurn(
 func (msgs Messages) ModelThisTurn(name string) string {
 	return Catalog.Format(msgs.locale, "modelThisTurn", map[string]any{"name": name})
 }
+
+// NewSessionMenu says "New session…"
+// in the language the app shows.
+func NewSessionMenu() string { return In(i18n.Locale()).NewSessionMenu() }
+
+// NewSessionMenu says "New session…"
+// in the language of msgs.
+func (msgs Messages) NewSessionMenu() string {
+	return Catalog.Format(msgs.locale, "newSessionMenu", nil)
+}
+
+// ImportSessions says "Import past sessions…"
+// in the language the app shows.
+func ImportSessions() string { return In(i18n.Locale()).ImportSessions() }
+
+// ImportSessions says "Import past sessions…"
+// in the language of msgs.
+func (msgs Messages) ImportSessions() string {
+	return Catalog.Format(msgs.locale, "importSessions", nil)
+}
+
+// ImportTitle says "Import past sessions into {workspace}"
+// in the language the app shows.
+func ImportTitle(workspace string) string { return In(i18n.Locale()).ImportTitle(workspace) }
+
+// ImportTitle says "Import past sessions into {workspace}"
+// in the language of msgs.
+func (msgs Messages) ImportTitle(workspace string) string {
+	return Catalog.Format(msgs.locale, "importTitle", map[string]any{"workspace": workspace})
+}
+
+// ImportExplain says "Finds the sessions you had with an Agent outside aibo, in this folder only. Nothing is looked up until you choose an …"
+// in the language the app shows.
+func ImportExplain() string { return In(i18n.Locale()).ImportExplain() }
+
+// ImportExplain says "Finds the sessions you had with an Agent outside aibo, in this folder only. Nothing is looked up until you choose an …"
+// in the language of msgs.
+func (msgs Messages) ImportExplain() string {
+	return Catalog.Format(msgs.locale, "importExplain", nil)
+}
+
+// ImportFrom says "Import from {agent}"
+// in the language the app shows.
+func ImportFrom(agent string) string { return In(i18n.Locale()).ImportFrom(agent) }
+
+// ImportFrom says "Import from {agent}"
+// in the language of msgs.
+func (msgs Messages) ImportFrom(agent string) string {
+	return Catalog.Format(msgs.locale, "importFrom", map[string]any{"agent": agent})
+}
+
+// ImportArchived says "Show archived sessions"
+// in the language the app shows.
+func ImportArchived() string { return In(i18n.Locale()).ImportArchived() }
+
+// ImportArchived says "Show archived sessions"
+// in the language of msgs.
+func (msgs Messages) ImportArchived() string {
+	return Catalog.Format(msgs.locale, "importArchived", nil)
+}
+
+// ImportLooking says "Looking for sessions…"
+// in the language the app shows.
+func ImportLooking() string { return In(i18n.Locale()).ImportLooking() }
+
+// ImportLooking says "Looking for sessions…"
+// in the language of msgs.
+func (msgs Messages) ImportLooking() string {
+	return Catalog.Format(msgs.locale, "importLooking", nil)
+}
+
+// ImportEmpty says "There is no session to import here. Those already in aibo are not listed."
+// in the language the app shows.
+func ImportEmpty() string { return In(i18n.Locale()).ImportEmpty() }
+
+// ImportEmpty says "There is no session to import here. Those already in aibo are not listed."
+// in the language of msgs.
+func (msgs Messages) ImportEmpty() string {
+	return Catalog.Format(msgs.locale, "importEmpty", nil)
+}
+
+// ImportNoList says "This Agent cannot list its past sessions. Enter a session's ID to import it."
+// in the language the app shows.
+func ImportNoList() string { return In(i18n.Locale()).ImportNoList() }
+
+// ImportNoList says "This Agent cannot list its past sessions. Enter a session's ID to import it."
+// in the language of msgs.
+func (msgs Messages) ImportNoList() string {
+	return Catalog.Format(msgs.locale, "importNoList", nil)
+}
+
+// ImportUnsafe says "This Agent may change a session while replaying it, so aibo does not read its past sessions."
+// in the language the app shows.
+func ImportUnsafe() string { return In(i18n.Locale()).ImportUnsafe() }
+
+// ImportUnsafe says "This Agent may change a session while replaying it, so aibo does not read its past sessions."
+// in the language of msgs.
+func (msgs Messages) ImportUnsafe() string {
+	return Catalog.Format(msgs.locale, "importUnsafe", nil)
+}
+
+// ImportMore says "Look for more"
+// in the language the app shows.
+func ImportMore() string { return In(i18n.Locale()).ImportMore() }
+
+// ImportMore says "Look for more"
+// in the language of msgs.
+func (msgs Messages) ImportMore() string {
+	return Catalog.Format(msgs.locale, "importMore", nil)
+}
+
+// ImportTryAgain says "Look again"
+// in the language the app shows.
+func ImportTryAgain() string { return In(i18n.Locale()).ImportTryAgain() }
+
+// ImportTryAgain says "Look again"
+// in the language of msgs.
+func (msgs Messages) ImportTryAgain() string {
+	return Catalog.Format(msgs.locale, "importTryAgain", nil)
+}
+
+// ImportPick says "Choose {title} ({id})"
+// in the language the app shows.
+func ImportPick(title string, id string) string { return In(i18n.Locale()).ImportPick(title, id) }
+
+// ImportPick says "Choose {title} ({id})"
+// in the language of msgs.
+func (msgs Messages) ImportPick(title string, id string) string {
+	return Catalog.Format(msgs.locale, "importPick", map[string]any{"title": title, "id": id})
+}
+
+// ImportRunningMark says "Running elsewhere"
+// in the language the app shows.
+func ImportRunningMark() string { return In(i18n.Locale()).ImportRunningMark() }
+
+// ImportRunningMark says "Running elsewhere"
+// in the language of msgs.
+func (msgs Messages) ImportRunningMark() string {
+	return Catalog.Format(msgs.locale, "importRunningMark", nil)
+}
+
+// ImportSuspectedMark says "May be in aibo already"
+// in the language the app shows.
+func ImportSuspectedMark() string { return In(i18n.Locale()).ImportSuspectedMark() }
+
+// ImportSuspectedMark says "May be in aibo already"
+// in the language of msgs.
+func (msgs Messages) ImportSuspectedMark() string {
+	return Catalog.Format(msgs.locale, "importSuspectedMark", nil)
+}
+
+// ImportTimeUnknown says "Time unknown"
+// in the language the app shows.
+func ImportTimeUnknown() string { return In(i18n.Locale()).ImportTimeUnknown() }
+
+// ImportTimeUnknown says "Time unknown"
+// in the language of msgs.
+func (msgs Messages) ImportTimeUnknown() string {
+	return Catalog.Format(msgs.locale, "importTimeUnknown", nil)
+}
+
+// ImportID says "Native session ID"
+// in the language the app shows.
+func ImportID() string { return In(i18n.Locale()).ImportID() }
+
+// ImportID says "Native session ID"
+// in the language of msgs.
+func (msgs Messages) ImportID() string {
+	return Catalog.Format(msgs.locale, "importID", nil)
+}
+
+// ImportIDHint says "Or enter the ID of a session of this folder"
+// in the language the app shows.
+func ImportIDHint() string { return In(i18n.Locale()).ImportIDHint() }
+
+// ImportIDHint says "Or enter the ID of a session of this folder"
+// in the language of msgs.
+func (msgs Messages) ImportIDHint() string {
+	return Catalog.Format(msgs.locale, "importIDHint", nil)
+}
+
+// ImportIDCheck says "Preview this ID"
+// in the language the app shows.
+func ImportIDCheck() string { return In(i18n.Locale()).ImportIDCheck() }
+
+// ImportIDCheck says "Preview this ID"
+// in the language of msgs.
+func (msgs Messages) ImportIDCheck() string {
+	return Catalog.Format(msgs.locale, "importIDCheck", nil)
+}
+
+// ImportPreview says "Preview selected ({count})"
+// in the language the app shows.
+func ImportPreview(count int) string { return In(i18n.Locale()).ImportPreview(count) }
+
+// ImportPreview says "Preview selected ({count})"
+// in the language of msgs.
+func (msgs Messages) ImportPreview(count int) string {
+	return Catalog.Format(msgs.locale, "importPreview", map[string]any{"count": count})
+}
+
+// ImportReviewTitle says "Check before importing"
+// in the language the app shows.
+func ImportReviewTitle() string { return In(i18n.Locale()).ImportReviewTitle() }
+
+// ImportReviewTitle says "Check before importing"
+// in the language of msgs.
+func (msgs Messages) ImportReviewTitle() string {
+	return Catalog.Format(msgs.locale, "importReviewTitle", nil)
+}
+
+// ImportReading says "Reading the session…"
+// in the language the app shows.
+func ImportReading() string { return In(i18n.Locale()).ImportReading() }
+
+// ImportReading says "Reading the session…"
+// in the language of msgs.
+func (msgs Messages) ImportReading() string {
+	return Catalog.Format(msgs.locale, "importReading", nil)
+}
+
+// ImportWaiting says "Waiting"
+// in the language the app shows.
+func ImportWaiting() string { return In(i18n.Locale()).ImportWaiting() }
+
+// ImportWaiting says "Waiting"
+// in the language of msgs.
+func (msgs Messages) ImportWaiting() string {
+	return Catalog.Format(msgs.locale, "importWaiting", nil)
+}
+
+// ImportReread says "Read again"
+// in the language the app shows.
+func ImportReread() string { return In(i18n.Locale()).ImportReread() }
+
+// ImportReread says "Read again"
+// in the language of msgs.
+func (msgs Messages) ImportReread() string {
+	return Catalog.Format(msgs.locale, "importReread", nil)
+}
+
+// ImportRereadLabel says "Read {title} ({id}) again"
+// in the language the app shows.
+func ImportRereadLabel(title string, id string) string {
+	return In(i18n.Locale()).ImportRereadLabel(title, id)
+}
+
+// ImportRereadLabel says "Read {title} ({id}) again"
+// in the language of msgs.
+func (msgs Messages) ImportRereadLabel(title string, id string) string {
+	return Catalog.Format(msgs.locale, "importRereadLabel", map[string]any{"title": title, "id": id})
+}
+
+// ImportMessages says "{count, plural, one {# message} other {# messages}}"
+// in the language the app shows.
+func ImportMessages(count int) string { return In(i18n.Locale()).ImportMessages(count) }
+
+// ImportMessages says "{count, plural, one {# message} other {# messages}}"
+// in the language of msgs.
+func (msgs Messages) ImportMessages(count int) string {
+	return Catalog.Format(msgs.locale, "importMessages", map[string]any{"count": count})
+}
+
+// ImportResumable says "Can be continued: your first message tries to resume the native session"
+// in the language the app shows.
+func ImportResumable() string { return In(i18n.Locale()).ImportResumable() }
+
+// ImportResumable says "Can be continued: your first message tries to resume the native session"
+// in the language of msgs.
+func (msgs Messages) ImportResumable() string {
+	return Catalog.Format(msgs.locale, "importResumable", nil)
+}
+
+// ImportViewOnly says "Read-only: this Agent cannot resume it"
+// in the language the app shows.
+func ImportViewOnly() string { return In(i18n.Locale()).ImportViewOnly() }
+
+// ImportViewOnly says "Read-only: this Agent cannot resume it"
+// in the language of msgs.
+func (msgs Messages) ImportViewOnly() string {
+	return Catalog.Format(msgs.locale, "importViewOnly", nil)
+}
+
+// ImportGapCompacted says "what came before a compaction is no longer in the source"
+// in the language the app shows.
+func ImportGapCompacted() string { return In(i18n.Locale()).ImportGapCompacted() }
+
+// ImportGapCompacted says "what came before a compaction is no longer in the source"
+// in the language of msgs.
+func (msgs Messages) ImportGapCompacted() string {
+	return Catalog.Format(msgs.locale, "importGapCompacted", nil)
+}
+
+// ImportGapUnavailable says "the source had more here, but does not give it"
+// in the language the app shows.
+func ImportGapUnavailable() string { return In(i18n.Locale()).ImportGapUnavailable() }
+
+// ImportGapUnavailable says "the source had more here, but does not give it"
+// in the language of msgs.
+func (msgs Messages) ImportGapUnavailable() string {
+	return Catalog.Format(msgs.locale, "importGapUnavailable", nil)
+}
+
+// ImportGapUnknown says "an entry aibo does not understand ({kind})"
+// in the language the app shows.
+func ImportGapUnknown(kind string) string { return In(i18n.Locale()).ImportGapUnknown(kind) }
+
+// ImportGapUnknown says "an entry aibo does not understand ({kind})"
+// in the language of msgs.
+func (msgs Messages) ImportGapUnknown(kind string) string {
+	return Catalog.Format(msgs.locale, "importGapUnknown", map[string]any{"kind": kind})
+}
+
+// ImportGapUnnamed says "an entry aibo does not understand"
+// in the language the app shows.
+func ImportGapUnnamed() string { return In(i18n.Locale()).ImportGapUnnamed() }
+
+// ImportGapUnnamed says "an entry aibo does not understand"
+// in the language of msgs.
+func (msgs Messages) ImportGapUnnamed() string {
+	return Catalog.Format(msgs.locale, "importGapUnnamed", nil)
+}
+
+// ImportGapStart says "Missing before the first message: {gap}"
+// in the language the app shows.
+func ImportGapStart(gap string) string { return In(i18n.Locale()).ImportGapStart(gap) }
+
+// ImportGapStart says "Missing before the first message: {gap}"
+// in the language of msgs.
+func (msgs Messages) ImportGapStart(gap string) string {
+	return Catalog.Format(msgs.locale, "importGapStart", map[string]any{"gap": gap})
+}
+
+// ImportGapAfter says "Missing after #{seq}: {gap}"
+// in the language the app shows.
+func ImportGapAfter(seq string, gap string) string { return In(i18n.Locale()).ImportGapAfter(seq, gap) }
+
+// ImportGapAfter says "Missing after #{seq}: {gap}"
+// in the language of msgs.
+func (msgs Messages) ImportGapAfter(seq string, gap string) string {
+	return Catalog.Format(msgs.locale, "importGapAfter", map[string]any{"seq": seq, "gap": gap})
+}
+
+// ImportMoreGaps says "{count, plural, one {# more gap} other {# more gaps}}"
+// in the language the app shows.
+func ImportMoreGaps(count int) string { return In(i18n.Locale()).ImportMoreGaps(count) }
+
+// ImportMoreGaps says "{count, plural, one {# more gap} other {# more gaps}}"
+// in the language of msgs.
+func (msgs Messages) ImportMoreGaps(count int) string {
+	return Catalog.Format(msgs.locale, "importMoreGaps", map[string]any{"count": count})
+}
+
+// ImportNoGaps says "Nothing known to be missing"
+// in the language the app shows.
+func ImportNoGaps() string { return In(i18n.Locale()).ImportNoGaps() }
+
+// ImportNoGaps says "Nothing known to be missing"
+// in the language of msgs.
+func (msgs Messages) ImportNoGaps() string {
+	return Catalog.Format(msgs.locale, "importNoGaps", nil)
+}
+
+// ImportGapsUnread says "What is missing could not be looked up"
+// in the language the app shows.
+func ImportGapsUnread() string { return In(i18n.Locale()).ImportGapsUnread() }
+
+// ImportGapsUnread says "What is missing could not be looked up"
+// in the language of msgs.
+func (msgs Messages) ImportGapsUnread() string {
+	return Catalog.Format(msgs.locale, "importGapsUnread", nil)
+}
+
+// ImportEnds says "First and last messages"
+// in the language the app shows.
+func ImportEnds() string { return In(i18n.Locale()).ImportEnds() }
+
+// ImportEnds says "First and last messages"
+// in the language of msgs.
+func (msgs Messages) ImportEnds() string {
+	return Catalog.Format(msgs.locale, "importEnds", nil)
+}
+
+// ImportEndsLabel says "First and last messages of {title} ({id})"
+// in the language the app shows.
+func ImportEndsLabel(title string, id string) string {
+	return In(i18n.Locale()).ImportEndsLabel(title, id)
+}
+
+// ImportEndsLabel says "First and last messages of {title} ({id})"
+// in the language of msgs.
+func (msgs Messages) ImportEndsLabel(title string, id string) string {
+	return Catalog.Format(msgs.locale, "importEndsLabel", map[string]any{"title": title, "id": id})
+}
+
+// ImportBetween says "{count, plural, one {# message between is not shown here} other {# messages between are not shown here}}"
+// in the language the app shows.
+func ImportBetween(count int) string { return In(i18n.Locale()).ImportBetween(count) }
+
+// ImportBetween says "{count, plural, one {# message between is not shown here} other {# messages between are not shown here}}"
+// in the language of msgs.
+func (msgs Messages) ImportBetween(count int) string {
+	return Catalog.Format(msgs.locale, "importBetween", map[string]any{"count": count})
+}
+
+// ImportSuspected says "A session of another Agent in aibo has the same native ID. Check whether it is the same one."
+// in the language the app shows.
+func ImportSuspected() string { return In(i18n.Locale()).ImportSuspected() }
+
+// ImportSuspected says "A session of another Agent in aibo has the same native ID. Check whether it is the same one."
+// in the language of msgs.
+func (msgs Messages) ImportSuspected() string {
+	return Catalog.Format(msgs.locale, "importSuspected", nil)
+}
+
+// ImportDistinct says "It is a different session: import it"
+// in the language the app shows.
+func ImportDistinct() string { return In(i18n.Locale()).ImportDistinct() }
+
+// ImportDistinct says "It is a different session: import it"
+// in the language of msgs.
+func (msgs Messages) ImportDistinct() string {
+	return Catalog.Format(msgs.locale, "importDistinct", nil)
+}
+
+// ImportDistinctLabel says "{title} ({id}) is a different session: import it"
+// in the language the app shows.
+func ImportDistinctLabel(title string, id string) string {
+	return In(i18n.Locale()).ImportDistinctLabel(title, id)
+}
+
+// ImportDistinctLabel says "{title} ({id}) is a different session: import it"
+// in the language of msgs.
+func (msgs Messages) ImportDistinctLabel(title string, id string) string {
+	return Catalog.Format(msgs.locale, "importDistinctLabel", map[string]any{"title": title, "id": id})
+}
+
+// ImportOpen says "Open"
+// in the language the app shows.
+func ImportOpen() string { return In(i18n.Locale()).ImportOpen() }
+
+// ImportOpen says "Open"
+// in the language of msgs.
+func (msgs Messages) ImportOpen() string {
+	return Catalog.Format(msgs.locale, "importOpen", nil)
+}
+
+// ImportOpenLabel says "Open {title} ({id})"
+// in the language the app shows.
+func ImportOpenLabel(title string, id string) string {
+	return In(i18n.Locale()).ImportOpenLabel(title, id)
+}
+
+// ImportOpenLabel says "Open {title} ({id})"
+// in the language of msgs.
+func (msgs Messages) ImportOpenLabel(title string, id string) string {
+	return Catalog.Format(msgs.locale, "importOpenLabel", map[string]any{"title": title, "id": id})
+}
+
+// ImportPrivacy says "Importing saves the messages and tool output on this computer. They may hold sensitive information."
+// in the language the app shows.
+func ImportPrivacy() string { return In(i18n.Locale()).ImportPrivacy() }
+
+// ImportPrivacy says "Importing saves the messages and tool output on this computer. They may hold sensitive information."
+// in the language of msgs.
+func (msgs Messages) ImportPrivacy() string {
+	return Catalog.Format(msgs.locale, "importPrivacy", nil)
+}
+
+// ImportNative says "Continuing an imported session writes to the native session. First finish what other clients are doing in it."
+// in the language the app shows.
+func ImportNative() string { return In(i18n.Locale()).ImportNative() }
+
+// ImportNative says "Continuing an imported session writes to the native session. First finish what other clients are doing in it."
+// in the language of msgs.
+func (msgs Messages) ImportNative() string {
+	return Catalog.Format(msgs.locale, "importNative", nil)
+}
+
+// ImportStart says "{count, plural, one {Import # session} other {Import # sessions}}"
+// in the language the app shows.
+func ImportStart(count int) string { return In(i18n.Locale()).ImportStart(count) }
+
+// ImportStart says "{count, plural, one {Import # session} other {Import # sessions}}"
+// in the language of msgs.
+func (msgs Messages) ImportStart(count int) string {
+	return Catalog.Format(msgs.locale, "importStart", map[string]any{"count": count})
+}
+
+// ImportBack says "Back to the list"
+// in the language the app shows.
+func ImportBack() string { return In(i18n.Locale()).ImportBack() }
+
+// ImportBack says "Back to the list"
+// in the language of msgs.
+func (msgs Messages) ImportBack() string {
+	return Catalog.Format(msgs.locale, "importBack", nil)
+}
+
+// ImportResults says "Import results"
+// in the language the app shows.
+func ImportResults() string { return In(i18n.Locale()).ImportResults() }
+
+// ImportResults says "Import results"
+// in the language of msgs.
+func (msgs Messages) ImportResults() string {
+	return Catalog.Format(msgs.locale, "importResults", nil)
+}
+
+// ImportProgress says "{done} of {total} handled"
+// in the language the app shows.
+func ImportProgress(done int, total int) string { return In(i18n.Locale()).ImportProgress(done, total) }
+
+// ImportProgress says "{done} of {total} handled"
+// in the language of msgs.
+func (msgs Messages) ImportProgress(done int, total int) string {
+	return Catalog.Format(msgs.locale, "importProgress", map[string]any{"done": done, "total": total})
+}
+
+// ImportProgressLabel says "Import progress"
+// in the language the app shows.
+func ImportProgressLabel() string { return In(i18n.Locale()).ImportProgressLabel() }
+
+// ImportProgressLabel says "Import progress"
+// in the language of msgs.
+func (msgs Messages) ImportProgressLabel() string {
+	return Catalog.Format(msgs.locale, "importProgressLabel", nil)
+}
+
+// ImportStop says "Stop importing"
+// in the language the app shows.
+func ImportStop() string { return In(i18n.Locale()).ImportStop() }
+
+// ImportStop says "Stop importing"
+// in the language of msgs.
+func (msgs Messages) ImportStop() string {
+	return Catalog.Format(msgs.locale, "importStop", nil)
+}
+
+// ImportStopping says "Stopping…"
+// in the language the app shows.
+func ImportStopping() string { return In(i18n.Locale()).ImportStopping() }
+
+// ImportStopping says "Stopping…"
+// in the language of msgs.
+func (msgs Messages) ImportStopping() string {
+	return Catalog.Format(msgs.locale, "importStopping", nil)
+}
+
+// ImportWorking says "Importing…"
+// in the language the app shows.
+func ImportWorking() string { return In(i18n.Locale()).ImportWorking() }
+
+// ImportWorking says "Importing…"
+// in the language of msgs.
+func (msgs Messages) ImportWorking() string {
+	return Catalog.Format(msgs.locale, "importWorking", nil)
+}
+
+// ImportDone says "Imported"
+// in the language the app shows.
+func ImportDone() string { return In(i18n.Locale()).ImportDone() }
+
+// ImportDone says "Imported"
+// in the language of msgs.
+func (msgs Messages) ImportDone() string {
+	return Catalog.Format(msgs.locale, "importDone", nil)
+}
+
+// ImportExisting says "Already in aibo"
+// in the language the app shows.
+func ImportExisting() string { return In(i18n.Locale()).ImportExisting() }
+
+// ImportExisting says "Already in aibo"
+// in the language of msgs.
+func (msgs Messages) ImportExisting() string {
+	return Catalog.Format(msgs.locale, "importExisting", nil)
+}
+
+// ImportFailed says "Not imported"
+// in the language the app shows.
+func ImportFailed() string { return In(i18n.Locale()).ImportFailed() }
+
+// ImportFailed says "Not imported"
+// in the language of msgs.
+func (msgs Messages) ImportFailed() string {
+	return Catalog.Format(msgs.locale, "importFailed", nil)
+}
+
+// ImportCanceled says "Canceled before it was imported"
+// in the language the app shows.
+func ImportCanceled() string { return In(i18n.Locale()).ImportCanceled() }
+
+// ImportCanceled says "Canceled before it was imported"
+// in the language of msgs.
+func (msgs Messages) ImportCanceled() string {
+	return Catalog.Format(msgs.locale, "importCanceled", nil)
+}
+
+// ImportRetry says "Retry failed"
+// in the language the app shows.
+func ImportRetry() string { return In(i18n.Locale()).ImportRetry() }
+
+// ImportRetry says "Retry failed"
+// in the language of msgs.
+func (msgs Messages) ImportRetry() string {
+	return Catalog.Format(msgs.locale, "importRetry", nil)
+}
+
+// ImportRecheck says "Preview the rest again"
+// in the language the app shows.
+func ImportRecheck() string { return In(i18n.Locale()).ImportRecheck() }
+
+// ImportRecheck says "Preview the rest again"
+// in the language of msgs.
+func (msgs Messages) ImportRecheck() string {
+	return Catalog.Format(msgs.locale, "importRecheck", nil)
+}
+
+// ImportClose says "Done"
+// in the language the app shows.
+func ImportClose() string { return In(i18n.Locale()).ImportClose() }
+
+// ImportClose says "Done"
+// in the language of msgs.
+func (msgs Messages) ImportClose() string {
+	return Catalog.Format(msgs.locale, "importClose", nil)
+}
+
+// ImportedReadOnly says "Read-only"
+// in the language the app shows.
+func ImportedReadOnly() string { return In(i18n.Locale()).ImportedReadOnly() }
+
+// ImportedReadOnly says "Read-only"
+// in the language of msgs.
+func (msgs Messages) ImportedReadOnly() string {
+	return Catalog.Format(msgs.locale, "importedReadOnly", nil)
+}
+
+// ImportedReadOnlyMark says "Read-only · {title}"
+// in the language the app shows.
+func ImportedReadOnlyMark(title string) string { return In(i18n.Locale()).ImportedReadOnlyMark(title) }
+
+// ImportedReadOnlyMark says "Read-only · {title}"
+// in the language of msgs.
+func (msgs Messages) ImportedReadOnlyMark(title string) string {
+	return Catalog.Format(msgs.locale, "importedReadOnlyMark", map[string]any{"title": title})
+}
+
+// ImportedNote says "This imported session is read-only. You can browse, search and reference it, but not send messages in it."
+// in the language the app shows.
+func ImportedNote() string { return In(i18n.Locale()).ImportedNote() }
+
+// ImportedNote says "This imported session is read-only. You can browse, search and reference it, but not send messages in it."
+// in the language of msgs.
+func (msgs Messages) ImportedNote() string {
+	return Catalog.Format(msgs.locale, "importedNote", nil)
+}
+
+// ImportedBoundary says "Messages above imported from {agent} · {time}"
+// in the language the app shows.
+func ImportedBoundary(agent string, time_ string) string {
+	return In(i18n.Locale()).ImportedBoundary(agent, time_)
+}
+
+// ImportedBoundary says "Messages above imported from {agent} · {time}"
+// in the language of msgs.
+func (msgs Messages) ImportedBoundary(agent string, time_ string) string {
+	return Catalog.Format(msgs.locale, "importedBoundary", map[string]any{"agent": agent, "time": time_})
+}
+
+// DetailsImport says "Import"
+// in the language the app shows.
+func DetailsImport() string { return In(i18n.Locale()).DetailsImport() }
+
+// DetailsImport says "Import"
+// in the language of msgs.
+func (msgs Messages) DetailsImport() string {
+	return Catalog.Format(msgs.locale, "detailsImport", nil)
+}
+
+// DetailImportSource says "Source"
+// in the language the app shows.
+func DetailImportSource() string { return In(i18n.Locale()).DetailImportSource() }
+
+// DetailImportSource says "Source"
+// in the language of msgs.
+func (msgs Messages) DetailImportSource() string {
+	return Catalog.Format(msgs.locale, "detailImportSource", nil)
+}
+
+// DetailImportAt says "Imported on"
+// in the language the app shows.
+func DetailImportAt() string { return In(i18n.Locale()).DetailImportAt() }
+
+// DetailImportAt says "Imported on"
+// in the language of msgs.
+func (msgs Messages) DetailImportAt() string {
+	return Catalog.Format(msgs.locale, "detailImportAt", nil)
+}
+
+// DetailImportTitle says "Original title"
+// in the language the app shows.
+func DetailImportTitle() string { return In(i18n.Locale()).DetailImportTitle() }
+
+// DetailImportTitle says "Original title"
+// in the language of msgs.
+func (msgs Messages) DetailImportTitle() string {
+	return Catalog.Format(msgs.locale, "detailImportTitle", nil)
+}
+
+// DetailImportActive says "Last active"
+// in the language the app shows.
+func DetailImportActive() string { return In(i18n.Locale()).DetailImportActive() }
+
+// DetailImportActive says "Last active"
+// in the language of msgs.
+func (msgs Messages) DetailImportActive() string {
+	return Catalog.Format(msgs.locale, "detailImportActive", nil)
+}
+
+// DetailImportGaps says "Missing"
+// in the language the app shows.
+func DetailImportGaps() string { return In(i18n.Locale()).DetailImportGaps() }
+
+// DetailImportGaps says "Missing"
+// in the language of msgs.
+func (msgs Messages) DetailImportGaps() string {
+	return Catalog.Format(msgs.locale, "detailImportGaps", nil)
+}
+
+// AttachmentMissing says "{name} (attachment not imported)"
+// in the language the app shows.
+func AttachmentMissing(name string) string { return In(i18n.Locale()).AttachmentMissing(name) }
+
+// AttachmentMissing says "{name} (attachment not imported)"
+// in the language of msgs.
+func (msgs Messages) AttachmentMissing(name string) string {
+	return Catalog.Format(msgs.locale, "attachmentMissing", map[string]any{"name": name})
+}
+
+// AttachmentUnnamed says "Unnamed"
+// in the language the app shows.
+func AttachmentUnnamed() string { return In(i18n.Locale()).AttachmentUnnamed() }
+
+// AttachmentUnnamed says "Unnamed"
+// in the language of msgs.
+func (msgs Messages) AttachmentUnnamed() string {
+	return Catalog.Format(msgs.locale, "attachmentUnnamed", nil)
+}
+
+// ToolUnnamed says "Unknown tool"
+// in the language the app shows.
+func ToolUnnamed() string { return In(i18n.Locale()).ToolUnnamed() }
+
+// ToolUnnamed says "Unknown tool"
+// in the language of msgs.
+func (msgs Messages) ToolUnnamed() string {
+	return Catalog.Format(msgs.locale, "toolUnnamed", nil)
+}
+
+// ErrHistoryUnsupported says "This Agent, as installed, does not let aibo read its past sessions."
+// in the language the app shows.
+func ErrHistoryUnsupported() string { return In(i18n.Locale()).ErrHistoryUnsupported() }
+
+// ErrHistoryUnsupported says "This Agent, as installed, does not let aibo read its past sessions."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryUnsupported() string {
+	return Catalog.Format(msgs.locale, "errHistoryUnsupported", nil)
+}
+
+// ErrHistoryNotFound says "The Agent has no session with this ID."
+// in the language the app shows.
+func ErrHistoryNotFound() string { return In(i18n.Locale()).ErrHistoryNotFound() }
+
+// ErrHistoryNotFound says "The Agent has no session with this ID."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryNotFound() string {
+	return Catalog.Format(msgs.locale, "errHistoryNotFound", nil)
+}
+
+// ErrHistoryWorkspace says "The session ran in another folder, or does not tell which. Only sessions of this workspace can be imported."
+// in the language the app shows.
+func ErrHistoryWorkspace() string { return In(i18n.Locale()).ErrHistoryWorkspace() }
+
+// ErrHistoryWorkspace says "The session ran in another folder, or does not tell which. Only sessions of this workspace can be imported."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryWorkspace() string {
+	return Catalog.Format(msgs.locale, "errHistoryWorkspace", nil)
+}
+
+// ErrHistoryEmpty says "The session has no readable messages."
+// in the language the app shows.
+func ErrHistoryEmpty() string { return In(i18n.Locale()).ErrHistoryEmpty() }
+
+// ErrHistoryEmpty says "The session has no readable messages."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "errHistoryEmpty", nil)
+}
+
+// ErrHistoryInterrupted says "Reading the past sessions was interrupted. Try again."
+// in the language the app shows.
+func ErrHistoryInterrupted() string { return In(i18n.Locale()).ErrHistoryInterrupted() }
+
+// ErrHistoryInterrupted says "Reading the past sessions was interrupted. Try again."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryInterrupted() string {
+	return Catalog.Format(msgs.locale, "errHistoryInterrupted", nil)
+}
+
+// ErrHistoryChanging says "The session is still being written. Try again once it is idle."
+// in the language the app shows.
+func ErrHistoryChanging() string { return In(i18n.Locale()).ErrHistoryChanging() }
+
+// ErrHistoryChanging says "The session is still being written. Try again once it is idle."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryChanging() string {
+	return Catalog.Format(msgs.locale, "errHistoryChanging", nil)
+}
+
+// ErrHistoryUnreliable says "The session's records are damaged or ambiguous, so the conversation cannot be put together reliably."
+// in the language the app shows.
+func ErrHistoryUnreliable() string { return In(i18n.Locale()).ErrHistoryUnreliable() }
+
+// ErrHistoryUnreliable says "The session's records are damaged or ambiguous, so the conversation cannot be put together reliably."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryUnreliable() string {
+	return Catalog.Format(msgs.locale, "errHistoryUnreliable", nil)
+}
+
+// ErrHistoryUnsafe says "The Agent asked to act while its history was read. aibo refused and stopped reading."
+// in the language the app shows.
+func ErrHistoryUnsafe() string { return In(i18n.Locale()).ErrHistoryUnsafe() }
+
+// ErrHistoryUnsafe says "The Agent asked to act while its history was read. aibo refused and stopped reading."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryUnsafe() string {
+	return Catalog.Format(msgs.locale, "errHistoryUnsafe", nil)
+}
+
+// ErrNativeIDForm says "This is not a session ID. Enter the ID itself, not a path."
+// in the language the app shows.
+func ErrNativeIDForm() string { return In(i18n.Locale()).ErrNativeIDForm() }
+
+// ErrNativeIDForm says "This is not a session ID. Enter the ID itself, not a path."
+// in the language of msgs.
+func (msgs Messages) ErrNativeIDForm() string {
+	return Catalog.Format(msgs.locale, "errNativeIDForm", nil)
+}
+
+// ErrHistoryRunning says "The session is running elsewhere. Import it once it has finished."
+// in the language the app shows.
+func ErrHistoryRunning() string { return In(i18n.Locale()).ErrHistoryRunning() }
+
+// ErrHistoryRunning says "The session is running elsewhere. Import it once it has finished."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryRunning() string {
+	return Catalog.Format(msgs.locale, "errHistoryRunning", nil)
+}
+
+// ErrHistorySuspected says "This may be a session already in aibo. Preview it to decide."
+// in the language the app shows.
+func ErrHistorySuspected() string { return In(i18n.Locale()).ErrHistorySuspected() }
+
+// ErrHistorySuspected says "This may be a session already in aibo. Preview it to decide."
+// in the language of msgs.
+func (msgs Messages) ErrHistorySuspected() string {
+	return Catalog.Format(msgs.locale, "errHistorySuspected", nil)
+}
+
+// ErrHistoryStale says "The session changed since the preview. Preview it again."
+// in the language the app shows.
+func ErrHistoryStale() string { return In(i18n.Locale()).ErrHistoryStale() }
+
+// ErrHistoryStale says "The session changed since the preview. Preview it again."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryStale() string {
+	return Catalog.Format(msgs.locale, "errHistoryStale", nil)
+}
+
+// ErrHistoryManaged says "This session is in aibo already."
+// in the language the app shows.
+func ErrHistoryManaged() string { return In(i18n.Locale()).ErrHistoryManaged() }
+
+// ErrHistoryManaged says "This session is in aibo already."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryManaged() string {
+	return Catalog.Format(msgs.locale, "errHistoryManaged", nil)
+}
+
+// ErrImportedReadOnly says "This imported session is read-only, so nothing can be sent in it."
+// in the language the app shows.
+func ErrImportedReadOnly() string { return In(i18n.Locale()).ErrImportedReadOnly() }
+
+// ErrImportedReadOnly says "This imported session is read-only, so nothing can be sent in it."
+// in the language of msgs.
+func (msgs Messages) ErrImportedReadOnly() string {
+	return Catalog.Format(msgs.locale, "errImportedReadOnly", nil)
+}

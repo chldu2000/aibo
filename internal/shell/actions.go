@@ -34,7 +34,7 @@ func (s *Shell) messageActions(c *ui.Context, x model.Session, v *sessionView, m
 			s.copyButton(c, locales.CopyMessage(seq), text)
 		}
 		// Only what has ended can be referenced.
-		if m.State.Ended() && iconButton(c, "text.quote", locales.QuoteMessage(seq)).Clicked() {
+		if m.State.Ended() && !readOnlyImport(x) && iconButton(c, "text.quote", locales.QuoteMessage(seq)).Clicked() {
 			if _, err := s.wb.ReferenceRange(x.ID, m.Seq, m.Seq, x.ID); err != nil {
 				s.notice = s.failed(locales.ReferenceFailed, err)
 			}
@@ -42,7 +42,7 @@ func (s *Shell) messageActions(c *ui.Context, x model.Session, v *sessionView, m
 		if m.State.Ended() && len(v.msgs) > 0 && iconButton(c, "questionmark.bubble", locales.AskAsideTo(seq)).Clicked() {
 			s.openAside(x.ID, v.msgs[0].Seq, m.Seq)
 		}
-		if m.Kind == model.UserMessage && iconButton(c, "arrow.uturn.backward", locales.PutBackMessage(seq)).Clicked() {
+		if m.Kind == model.UserMessage && !readOnlyImport(x) && iconButton(c, "arrow.uturn.backward", locales.PutBackMessage(seq)).Clicked() {
 			putBack(v, m)
 		}
 		s.branchActions(c, x, v, m)
@@ -79,7 +79,7 @@ func putBack(v *sessionView, m model.Message) {
 		}
 	}
 	for _, a := range m.Attachments {
-		if !slices.ContainsFunc(v.attachments, func(b model.Attachment) bool { return b.File == a.File }) {
+		if takesDraft(a) && !slices.ContainsFunc(v.attachments, func(b model.Attachment) bool { return b.File == a.File }) {
 			v.attachments = append(v.attachments, a)
 		}
 	}

@@ -265,7 +265,8 @@ func (s *Shell) sideChat(c *ui.Context, x, y model.Session) {
 	}
 	ui.Row(c).Key("side-actions").Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
 		_, last, _ := endedWithin(v.msgs, 0, 0)
-		answered := slices.ContainsFunc(v.msgs, func(m model.Message) bool { return m.Kind == model.AgentReply && m.State.Ended() })
+		// One that can only be read has no composer to take it.
+		answered := !readOnlyImport(x) && slices.ContainsFunc(v.msgs, func(m model.Message) bool { return m.Kind == model.AgentReply && m.State.Ended() })
 		given := slices.ContainsFunc(s.wb.Drafts(x.ID), func(r model.Reference) bool { return r.SourceID == y.ID && r.To == last })
 		back := locales.SideReferenceBack()
 		if given {
