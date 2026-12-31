@@ -205,6 +205,13 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		}
 		out[i].NativeIDs = ids
 	}
+	imports, err := s.imports()
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].Import = imports[out[i].ID]
+	}
 	return out, nil
 }
 
@@ -239,18 +246,22 @@ func (s *Store) Touch(sessionID string, t time.Time) error {
 
 // AddNativeSession appends a native session to a session's history,
 // making it the current one and clearing the previous native session's usage.
+// An empty ID is of none yet. When another session has or had the native
+// session, imported or not, it returns a *ManagedError and changes nothing.
 func (s *Store) AddNativeSession(sessionID, nativeID string, t time.Time) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	// Writing first, even no row, takes the database's write lock: nothing
+	// can be imported between the check and the commit.
 	if _, err := tx.Exec(`UPDATE sessions SET context_used = 0, context_size = 0
 		WHERE id = ? AND (context_used != 0 OR context_size != 0)
 		AND (SELECT native_id FROM native_sessions WHERE session_id = ? ORDER BY idx DESC LIMIT 1) != ''`, sessionID, sessionID); err != nil {
 		return err
 	}
-	if err := addNativeSession(tx, sessionID, nativeID, t); err != nil {
+	if err := bindNative(tx, sessionID, nativeID, t); err != nil {
 		return err
 	}
 	return tx.Commit()

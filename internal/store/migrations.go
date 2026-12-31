@@ -178,6 +178,55 @@ var migrations = []string{
 	ALTER TABLE sessions ADD COLUMN fork_point TEXT;`,
 	// The goal the Agent keeps working at (goal.go).
 	`ALTER TABLE sessions ADD COLUMN goal TEXT;`,
+	// Imported sessions (imports.go): where each came from, which messages
+	// each import brought and their places in the native history, what is
+	// missing, the summaries of compactions; and up to where a session holds
+	// its native session's history.
+	`CREATE TABLE imports (
+		session_id   TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+		agent        TEXT NOT NULL,
+		store        TEXT NOT NULL,
+		client       TEXT NOT NULL,
+		native_id    TEXT NOT NULL,
+		title        TEXT NOT NULL,
+		created_at   INTEGER,
+		active_at    INTEGER,
+		imported_at  INTEGER NOT NULL
+	);
+	CREATE TABLE import_spans (
+		session_id   TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+		native_id    TEXT NOT NULL,
+		first_seq    INTEGER NOT NULL,
+		native_first INTEGER NOT NULL,
+		count        INTEGER NOT NULL,
+		at           INTEGER NOT NULL,
+		PRIMARY KEY (session_id, first_seq)
+	);
+	CREATE TABLE import_gaps (
+		session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+		after_seq  INTEGER NOT NULL,
+		kind       TEXT NOT NULL,
+		native     TEXT NOT NULL,
+		at         INTEGER
+	);
+	CREATE INDEX import_gaps_session ON import_gaps(session_id);
+	CREATE TABLE import_summaries (
+		session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+		after_seq  INTEGER NOT NULL,
+		text       TEXT NOT NULL
+	);
+	CREATE INDEX import_summaries_session ON import_summaries(session_id);
+	CREATE TABLE history_marks (
+		session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+		native_id  TEXT NOT NULL,
+		boundary   TEXT NOT NULL,
+		version    TEXT NOT NULL,
+		last_seq   INTEGER NOT NULL
+	);
+	CREATE INDEX native_sessions_native ON native_sessions(native_id);`,
+	// The other Agents known, at an import, to name the same store: a session
+	// begun with one later is checked against it as well.
+	`ALTER TABLE imports ADD COLUMN same_store TEXT NOT NULL DEFAULT '';`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before

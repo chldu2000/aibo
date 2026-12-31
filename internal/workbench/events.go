@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/chldu2000/aibo/internal/agent"
 	"github.com/chldu2000/aibo/internal/model"
+	"github.com/chldu2000/aibo/internal/store"
 )
 
 // itemKey keys a turn's item: a reply ("r"), tool call ("t") or plan ("p")
@@ -121,13 +123,29 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		}
 	case agent.NativeSessionStarted:
 		if e.ID != "" && e.ID != s.info.NativeID() {
-			if err := w.st.AddNativeSession(id, e.ID, now); err == nil {
-				if s.info.NativeID() != "" {
-					s.pause(PausedReset)
-					s.info.ContextUsed, s.info.ContextSize = 0, 0
+			err := w.st.AddNativeSession(id, e.ID, now)
+			var managed *store.ManagedError
+			if errors.As(err, &managed) {
+				changed, native := w.refuseNative(id, s, managed)
+				w.mu.Unlock()
+				// Not waited for: closing may wait for this pump to take what
+				// the Agent still tells.
+				go native.Close()
+				for _, m := range changed {
+					w.notify(Change{SessionID: id, Message: &m})
 				}
-				s.info.NativeIDs, s.info.NextFork = append(s.info.NativeIDs, e.ID), nil
+				w.notify(Change{SessionID: id})
+				return
 			}
+			if err != nil {
+				w.log.Warn("saving the native session", "session", id, "error", err.Error())
+				break
+			}
+			if s.info.NativeID() != "" {
+				s.pause(PausedReset)
+				s.info.ContextUsed, s.info.ContextSize = 0, 0
+			}
+			s.info.NativeIDs, s.info.NextFork = append(s.info.NativeIDs, e.ID), nil
 		}
 	case agent.ContextUsage:
 		used, size := s.info.ContextUsed, s.info.ContextSize
@@ -446,6 +464,35 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		// rests.
 		w.advance(id)
 	}
+}
+
+// refuseNative lets go of the session's native session, which another session
+// has: two must not go on in one. The session keeps the native sessions it
+// had, and where its next is to branch off. A message not recorded yet stays
+// in the outbox, or goes back to the queue; a turn under way is cut off, and
+// what the Agent did of it is unknown. w.mu is held. It returns the messages
+// it changed, and the native session, for the caller to close once w.mu is
+// released.
+func (w *Workbench) refuseNative(id string, s *session, err *store.ManagedError) ([]model.Message, agent.Session) {
+	w.log.Warn("native session of another session refused", "session", id, "other", err.SessionID)
+	native := w.detach(id, s)
+	var changed []model.Message
+	if p := s.sending(); p != nil {
+		why := PausedFailed
+		p.attempt, p.state, p.err = "", PendingFailed, err
+		if p.queued != nil {
+			s.giveBack(p)
+			why = PausedItem
+		}
+		w.finishRun(id, s)
+		s.halted(why)
+	} else {
+		changed = w.endTurn(id, s, agent.TurnEnded{Interrupted: true, Reason: agent.EndUnknown})
+	}
+	// Whoever still hands the turn over finds it settled, as after Stop.
+	s.turn, s.handing, s.stopAsked = "", false, false
+	s.err = &Failure{StepStart, err}
+	return changed, native
 }
 
 // setContextUsage updates the session only when the reported counts change.

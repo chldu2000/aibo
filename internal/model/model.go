@@ -75,8 +75,11 @@ type Session struct {
 	// when aibo starts again.
 	Temporary bool
 	// ReadOnly marks one whose Agent is kept from changing anything
-	// (agent.StartOptions.ReadOnly), whatever Mode says.
+	// (agent.StartOptions.ReadOnly), whatever Mode says. With Import set, it
+	// marks one that cannot be continued at all: nothing may be sent.
 	ReadOnly bool
+	// Import is where an imported session came from, nil for any other.
+	Import *Import
 }
 
 // NativeID is the current native session's ID, or "".

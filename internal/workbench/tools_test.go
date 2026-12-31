@@ -95,6 +95,7 @@ func TestToolCallsThinkingPlansAndSubagents(t *testing.T) {
 	sc2 := newScript()
 	b2 := open(t, dir, sc2.respond)
 	defer b2.Close()
+	b2.spendNativeID(t) // s has it
 	check(b2.messages(t, s.ID))
 
 	// Unless asked for, a run of tool calls reads as one entry, a line a

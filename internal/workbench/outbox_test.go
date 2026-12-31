@@ -267,6 +267,7 @@ func TestFailedStartKeepsTheMessageApart(t *testing.T) {
 	sc = newScript()
 	b = openWith(t, dir, sc.respond, workbench.Options{})
 	defer b.Close()
+	b.spendNativeID(t) // s has it
 	r := refTo(t, b, sc, ws, s.ID)
 	b.fake.FailStarts(errors.New("boom"))
 	release := b.fake.HoldStarts()
