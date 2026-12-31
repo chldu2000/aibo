@@ -220,6 +220,9 @@ func (w *Workbench) refuseRequest(id string, native agent.Session, e agent.Appro
 // startable is why a's session cannot start as info asks, or nil: an Agent
 // configured anew may no longer do what the session needs.
 func startable(info model.Session, a agent.Agent) error {
+	if importedReadOnly(info) {
+		return ErrImportedReadOnly
+	}
 	if info.ReadOnly && !agent.CanEnforceReadOnly(a) {
 		return ErrCannotSide
 	}

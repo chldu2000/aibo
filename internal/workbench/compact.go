@@ -42,6 +42,9 @@ func (w *Workbench) acceptCompact(id string) (func() error, error) {
 	case w.closing:
 		w.mu.Unlock()
 		return nil, errWorkbenchClosing
+	case importedReadOnly(s.info):
+		w.mu.Unlock()
+		return nil, ErrImportedReadOnly
 	case s.busy():
 		w.mu.Unlock()
 		return nil, ErrTurnRunning

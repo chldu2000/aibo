@@ -151,6 +151,9 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 	case w.closing:
 		w.mu.Unlock()
 		return nil, errWorkbenchClosing
+	case importedReadOnly(s.info):
+		w.mu.Unlock()
+		return nil, ErrImportedReadOnly
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
 		return nil, ErrNeedsRecovery

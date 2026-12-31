@@ -180,6 +180,9 @@ func (w *Workbench) addQueued(id string, o Outgoing, steer bool) error {
 	case w.closing:
 		w.mu.Unlock()
 		return errWorkbenchClosing
+	case importedReadOnly(s.info):
+		w.mu.Unlock()
+		return ErrImportedReadOnly
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
 		return ErrNeedsRecovery

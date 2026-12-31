@@ -154,6 +154,9 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	case !ok:
 		w.mu.Unlock()
 		return nil, ErrNoSuchSession
+	case importedReadOnly(s.info):
+		w.mu.Unlock()
+		return nil, ErrImportedReadOnly
 	case s.busy():
 		w.mu.Unlock()
 		return nil, ErrTurnRunning
@@ -183,7 +186,8 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 			break
 		}
 	}
-	if last == nil || s.left(last.Seq) { // gone back over, it is not asked again
+	// Gone back over, it is not asked again; imported, aibo never sent it.
+	if last == nil || s.left(last.Seq) || s.info.Import != nil && last.TurnID == "" {
 		w.mu.Unlock()
 		return nil, ErrNothingToRetry
 	}
