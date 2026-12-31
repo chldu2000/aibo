@@ -165,6 +165,7 @@ type server struct {
 	sessions map[string]*session // by thread ID
 	dead     bool
 	exited   chan struct{}
+	historyUse
 }
 
 type response struct {
@@ -210,13 +211,13 @@ func startServer(ctx context.Context, path string, env []string, log *slog.Logge
 		UserAgent string `json:"userAgent"`
 	}
 	if err := s.call(ctx, "initialize", init, &hello); err != nil {
-		s.kill()
+		s.halt()
 		return nil, fmt.Errorf("%w: initialize: %w", agent.ErrStartFailed, err)
 	}
 	product, _, _ := strings.Cut(hello.UserAgent, " ")
 	_, s.version, _ = strings.Cut(product, "/")
 	if err := s.send(map[string]any{"method": "initialized"}); err != nil {
-		s.kill()
+		s.halt()
 		return nil, err
 	}
 	return s, nil
@@ -329,7 +330,7 @@ func (s *server) read(stdout io.Reader) {
 				r := response{result: m.Result}
 				if m.Error != nil {
 					// Turned down: what the request carried was not taken.
-					r.err = agent.Undelivered(fmt.Errorf("%s（%d）", m.Error.Message, m.Error.Code))
+					r.err = agent.Undelivered(&rpcError{m.Error.Code, m.Error.Message})
 				}
 				ch <- r
 			}
@@ -338,6 +339,9 @@ func (s *server) read(stdout io.Reader) {
 		default:
 			s.notify(m.Method, m.Params)
 		}
+	}
+	if sc.Err() != nil {
+		s.kill() // a line too long: it would wait for ever to write the rest
 	}
 	err := s.cmd.Wait()
 	exit := "ok"
@@ -371,6 +375,9 @@ func (s *server) read(stdout io.Reader) {
 // request passes an approval request to the session of its thread;
 // those aibo does not ask the user about are declined.
 func (s *server) request(id json.RawMessage, method string, params json.RawMessage) {
+	if s.refuseInHistory(id, method) {
+		return
+	}
 	var p struct {
 		ThreadID string `json:"threadId"`
 	}
