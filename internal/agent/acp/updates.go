@@ -22,6 +22,36 @@ type toolCall struct {
 	}
 }
 
+func (t toolCall) finished() bool { return t.Status == "completed" || t.Status == "failed" }
+
+// output is the text a call shows, and its exit code when told: its raw
+// output's, or else its content's, or else the raw output as it is.
+func (t toolCall) output() (string, *int) {
+	var result struct {
+		Output   string
+		Metadata struct{ Exit *int }
+	}
+	_ = json.Unmarshal(t.RawOutput, &result)
+	if result.Output == "" {
+		var parts []string
+		for _, c := range t.Content {
+			switch c.Type {
+			case "content":
+				if c.Content.Text != "" {
+					parts = append(parts, c.Content.Text)
+				}
+			case "diff":
+				parts = append(parts, c.Path+"\n"+c.NewText)
+			}
+		}
+		result.Output = strings.Join(parts, "\n")
+	}
+	if result.Output == "" && len(t.RawOutput) > 0 {
+		result.Output = string(t.RawOutput)
+	}
+	return result.Output, result.Metadata.Exit
+}
+
 func (s *session) finishReply() {
 	if s.reply != "" {
 		s.emit(agent.ReplyDone{ReplyID: s.reply})
@@ -130,32 +160,11 @@ func (s *session) tool(raw json.RawMessage) {
 	} else {
 		updated.Name, updated.Input = t.Title, t.RawInput
 	}
-	var result struct {
-		Output   string
-		Metadata struct{ Exit *int }
-	}
-	_ = json.Unmarshal(t.RawOutput, &result)
-	if result.Output == "" {
-		var parts []string
-		for _, c := range t.Content {
-			switch c.Type {
-			case "content":
-				if c.Content.Text != "" {
-					parts = append(parts, c.Content.Text)
-				}
-			case "diff":
-				parts = append(parts, c.Path+"\n"+c.NewText)
-			}
-		}
-		result.Output = strings.Join(parts, "\n")
-	}
-	if result.Output == "" && len(t.RawOutput) > 0 {
-		result.Output = string(t.RawOutput)
-	}
+	output, exit := t.output()
 	hasOutput := t.Content != nil || len(t.RawOutput) > 0
-	finished := t.Status == "completed" || t.Status == "failed"
+	finished := t.finished()
 	if !finished && hasOutput {
-		updated.Output = &result.Output
+		updated.Output = &output
 	}
 	if updated.Name != "" || len(updated.Input) > 0 || updated.Output != nil {
 		s.emit(updated)
@@ -166,7 +175,7 @@ func (s *session) tool(raw json.RawMessage) {
 	s.mu.Lock()
 	denied := s.declined[id]
 	s.mu.Unlock()
-	s.emit(agent.ToolFinished{ToolID: id, Output: result.Output, KeepStreamedOutput: !hasOutput, ExitCode: result.Metadata.Exit, IsError: t.Status == "failed", Declined: denied, Changes: fileChanges(t), Raw: raw})
+	s.emit(agent.ToolFinished{ToolID: id, Output: output, KeepStreamedOutput: !hasOutput, ExitCode: exit, IsError: t.Status == "failed", Declined: denied, Changes: fileChanges(t), Raw: raw})
 }
 
 type permission struct {

@@ -58,6 +58,8 @@ func (a *Agent) Negotiated() (n Negotiated, ok bool) {
 type offers struct {
 	image, httpMCP       bool
 	resume, load, delete bool
+	list                 bool    // v1 only, as histories are read
+	program              program // v1 only
 }
 
 // declined marks the error of a v2 handshake that shows the Agent speaks v1:
@@ -141,7 +143,8 @@ func (s *session) handshake(ctx context.Context) (offers, error) {
 		}
 		c := hello.AgentCapabilities
 		can = offers{image: c.PromptCapabilities.Image, httpMCP: c.MCPCapabilities.HTTP, load: c.LoadSession,
-			resume: c.SessionCapabilities.Resume != nil, delete: c.SessionCapabilities.Delete != nil}
+			resume: c.SessionCapabilities.Resume != nil, delete: c.SessionCapabilities.Delete != nil,
+			list: c.SessionCapabilities.List != nil, program: programOf(raw, s.releaseDir)}
 		return nil
 	})
 	return can, handshakeError(1, err)

@@ -36,6 +36,7 @@ func (e *rpcError) Error() string { return fmt.Sprintf("ACP %d: %s", e.Code, e.M
 // The JSON-RPC and ACP error codes aibo tells apart.
 const (
 	codeAuthRequired       = -32000
+	codeNotFound           = -32002
 	codeUnsupportedVersion = -32022
 	codeInvalidParams      = -32602
 	codeNoMethod           = -32601
@@ -70,6 +71,15 @@ type session struct {
 	// clientMeta is what the handshake tells the Agent in
 	// clientCapabilities._meta (Agent.SetClientMeta).
 	clientMeta map[string]any
+	// releaseDir is the name of the directory the Agent's executable is in,
+	// which for some tells its version (programOf).
+	releaseDir string
+	// historyOf is what Agent.SetHistoryProgram said of the very command
+	// this process runs.
+	historyOf string
+	// reading is set, under mu, on a connection that reads a history
+	// (history.go), which then takes all the Agent sends but its answers.
+	reading *reading
 
 	// v2 is what an ACP v2 connection keeps (v2.go), nil on a v1 one. It is
 	// set once the handshake is over, before the session begins, and a
@@ -188,6 +198,12 @@ func (s *session) Close() error {
 // Bound a blocked pipe even when a caller supplied no deadline. Killing the
 // private process on a partial write keeps a later request off a broken stream.
 func (s *session) write(ctx context.Context, msg object) error {
+	return s.writeAfter(ctx, msg, nil)
+}
+
+// writeAfter is write, calling sending, if any, once it is msg's turn, right
+// before it is written. Sending may cancel ctx: msg is then not written.
+func (s *session) writeAfter(ctx context.Context, msg object, sending func()) error {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	select {
@@ -200,6 +216,9 @@ func (s *session) write(ctx context.Context, msg object) error {
 	case s.writeLock <- struct{}{}:
 	}
 	defer func() { <-s.writeLock }()
+	if sending != nil {
+		sending()
+	}
 	if err := ctx.Err(); err != nil {
 		return agent.Undelivered(err)
 	}
@@ -212,6 +231,12 @@ func (s *session) write(ctx context.Context, msg object) error {
 // call sends a request and waits for its answer: until ctx is done, or for
 // 45 seconds when ctx has no deadline of its own (Start's, a probe's).
 func (s *session) call(ctx context.Context, method string, params object, receive func(json.RawMessage) error) error {
+	return s.callAfter(ctx, method, params, nil, receive)
+}
+
+// callAfter is call, with sending called right before the request is written
+// (writeAfter).
+func (s *session) callAfter(ctx context.Context, method string, params object, sending func(), receive func(json.RawMessage) error) error {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, 45*time.Second)
@@ -224,7 +249,7 @@ func (s *session) call(ctx context.Context, method string, params object, receiv
 	s.requests[id] = r
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); delete(s.requests, id); s.mu.Unlock() }()
-	if err := s.write(ctx, object{"id": id, "method": method, "params": params}); err != nil {
+	if err := s.writeAfter(ctx, object{"id": id, "method": method, "params": params}, sending); err != nil {
 		return err
 	}
 	select {
@@ -404,14 +429,18 @@ func endReason(stop string) agent.EndReason {
 }
 
 func (s *session) incoming(m envelope) {
+	s.mu.Lock()
+	active, reading := s.active, s.reading
+	s.mu.Unlock()
+	if reading != nil {
+		s.readFrom(reading, m)
+		return
+	}
 	var p struct {
 		SessionID string
 		Update    json.RawMessage
 	}
 	valid := json.Unmarshal(m.Params, &p) == nil && p.SessionID == s.id && s.id != ""
-	s.mu.Lock()
-	active := s.active
-	s.mu.Unlock()
 	if len(m.ID) > 0 {
 		if m.Method == "elicitation/create" {
 			s.elicit(m)

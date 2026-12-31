@@ -1,6 +1,8 @@
 package fakecli
 
 import (
+	"bufio"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,7 +14,9 @@ import (
 // Each fake executable runs this test binary with its own version and login state.
 func RunIfCLI() {
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
-	if name != "claude" && name != "codex" && name != "node" {
+	switch name {
+	case "claude", "codex", "node", "opencode", "wrapper": // wrapper is anything that acts as OpenCode
+	default:
 		return
 	}
 	b, err := os.ReadFile(os.Args[0] + ".status")
@@ -26,6 +30,10 @@ func RunIfCLI() {
 			os.Exit(2)
 		}
 		args = args[1:]
+	}
+	if len(args) > 0 && args[0] == "acp" {
+		shakeHands(name, version)
+		os.Exit(0)
 	}
 	switch strings.Join(args, " ") {
 	case "--version":
@@ -48,6 +56,25 @@ func RunIfCLI() {
 		os.Exit(2)
 	}
 	os.Exit(0)
+}
+
+// shakeHands answers an ACP client's initialize, as the Cursor CLI (node) or
+// OpenCode do, and stays until the client hangs up.
+func shakeHands(name, version string) {
+	who := fmt.Sprintf(`"agentInfo":{"name":"OpenCode","version":%q}`, version)
+	if name == "node" {
+		who = `"authMethods":[{"id":"cursor_login"}]`
+	}
+	in := bufio.NewScanner(os.Stdin)
+	for in.Scan() {
+		var m struct {
+			ID     json.RawMessage
+			Method string
+		}
+		if json.Unmarshal(in.Bytes(), &m) == nil && m.Method == "initialize" {
+			fmt.Printf(`{"jsonrpc":"2.0","id":%s,"result":{"protocolVersion":1,%s,"agentCapabilities":{"loadSession":true,"sessionCapabilities":{"list":{}}}}}`+"\n", m.ID, who)
+		}
+	}
 }
 
 // Install places a fake CLI with the given status in dir.

@@ -15,6 +15,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -39,6 +40,9 @@ type Agent struct {
 
 	policy     Policy     // SetPolicy
 	negotiated Negotiated // the last handshake that succeeded
+
+	historyOf string     // SetHistoryProgram
+	replays   []replayer // whose session/load reads histories; nil is replayers
 }
 
 func New(kind agent.Kind, name, command string, args []string, toolPrefix string) *Agent {
@@ -69,6 +73,7 @@ func (a *Agent) ConfigureCommand(path string, pre, env []string) {
 	a.path, a.pre, a.env = path, slices.Clone(pre), slices.Clone(env)
 	if moved {
 		a.negotiated = Negotiated{}
+		a.historyOf = "" // vouched for the command before
 	}
 	a.mu.Unlock()
 	if moved {
@@ -103,7 +108,7 @@ type capabilities struct {
 	LoadSession         bool
 	MCPCapabilities     struct{ HTTP bool }
 	PromptCapabilities  struct{ Image bool }
-	SessionCapabilities struct{ Resume, Delete *struct{} }
+	SessionCapabilities struct{ Resume, Delete, List *struct{} }
 }
 
 type sessionInfo struct {
@@ -112,14 +117,18 @@ type sessionInfo struct {
 	Modes         *legacyModes
 }
 
-func (a *Agent) Start(ctx context.Context, o agent.StartOptions) (agent.Session, error) {
+// startLimit is what SetStartTimeout set, or the default.
+func (a *Agent) startLimit() time.Duration {
 	a.mu.Lock()
-	limit := a.start
-	a.mu.Unlock()
-	if limit == 0 {
-		limit = defaultStart
+	defer a.mu.Unlock()
+	if a.start == 0 {
+		return defaultStart
 	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+	return a.start
+}
+
+func (a *Agent) Start(ctx context.Context, o agent.StartOptions) (agent.Session, error) {
+	ctx, cancel := context.WithTimeout(ctx, a.startLimit())
 	defer cancel()
 	s, can, err := a.connect(ctx, o.Workspace, false)
 	if err != nil {
@@ -141,6 +150,7 @@ func (a *Agent) Start(ctx context.Context, o agent.StartOptions) (agent.Session,
 func (a *Agent) launch(dir string) (*session, error) {
 	a.mu.Lock()
 	path, args, env, log, meta := a.path, append(slices.Clone(a.pre), a.args...), a.env, a.log, a.meta
+	historyOf := a.historyOf
 	a.mu.Unlock()
 	if path == "" {
 		return nil, agent.ErrNotFound
@@ -156,6 +166,8 @@ func (a *Agent) launch(dir string) (*session, error) {
 		return nil, fmt.Errorf("%w: %w", agent.ErrStartFailed, err)
 	}
 	s.clientMeta = meta
+	s.releaseDir = filepath.Base(filepath.Dir(path))
+	s.historyOf = historyOf
 	return s, nil
 }
 

@@ -53,10 +53,13 @@ type builtinACP struct {
 	// start bounds starting a session (acp.SetStartTimeout); 0 is the
 	// adapter's default.
 	start time.Duration
+	// history is the program it is, for reading histories
+	// (acp.SetHistoryProgram).
+	history string
 }
 
 var builtinACPs = []builtinACP{
-	{config: ACPConfig{ID: OpenCode, Name: "OpenCode", Command: "opencode", Args: []string{"acp"}}, modes: openCodeModes},
+	{config: ACPConfig{ID: OpenCode, Name: "OpenCode", Command: "opencode", Args: []string{"acp"}}, modes: openCodeModes, history: "OpenCode"},
 	// The Cursor CLI's models are bare IDs, their effort an option of its
 	// own, only when the client asks for its parameterized picker; else
 	// each model is one value with its parameters fixed in brackets.
@@ -65,7 +68,7 @@ var builtinACPs = []builtinACP{
 	{config: ACPConfig{ID: Cursor, Name: "Cursor", Command: cursorCommand, Args: []string{"acp"}}, modes: cursorModes,
 		meta: map[string]any{"parameterizedModelPicker": true}, undeleted: true,
 		// Its session/new took from 2 to 25 seconds, and once past 45 (06).
-		start: 90 * time.Second},
+		start: 90 * time.Second, history: "Cursor"},
 }
 
 func builtin(id agent.Kind) (builtinACP, bool) {
@@ -102,6 +105,27 @@ func runsBuiltin(b builtinACP, command string) bool {
 		base = strings.TrimSuffix(base, ext)
 	}
 	return base == b.config.Command
+}
+
+// historyProgram is the program c is known to run, for reading histories, or
+// "": only a built-in Agent's own registration, launched with its own
+// arguments, whose executable was found to be its own (Status.own). Another
+// registration of the same program is not vouched for.
+func historyProgram(c ACPConfig, st Status) string {
+	b, ok := builtin(c.ID)
+	if !ok || !st.own || !slices.Equal(c.Args, b.config.Args) {
+		return ""
+	}
+	return b.history
+}
+
+// ownExecutable reports whether what check found for spec, as command names
+// it, is the built-in Agent's own, its version checked. The Cursor CLI's on
+// Windows may be named by the node.exe of its install, which then has the
+// install's script to run (pre).
+func ownExecutable(spec Spec, command string, pre []string) bool {
+	b, ok := builtin(spec.Kind)
+	return ok && spec.MinVersion != "" && (runsBuiltin(b, command) || spec.Kind == Cursor && len(pre) > 0)
 }
 
 var configID = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)

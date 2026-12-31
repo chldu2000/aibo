@@ -115,6 +115,9 @@ type Status struct {
 	// system or the Agent said of it.
 	Problem Problem
 	Detail  string
+	// own is set when Path is a built-in ACP Agent's own executable
+	// (ownExecutable), not one the user put in its place.
+	own bool
 }
 
 // Source is how an Agent's executable was found.
@@ -509,6 +512,7 @@ func (r *Registry) Check(ctx context.Context, kind agent.Kind) {
 		default:
 			a := r.acp[kind]
 			a.ConfigureCommand(st.Path, st.Args, env)
+			a.SetHistoryProgram(historyProgram(r.configs[kind], st))
 			if kind == OpenCode && st.Version != "" && r.configs[kind].ToolPrefix == nil {
 				prefix := "aibo_"
 				if !older(st.Version, "2.0.0") {
@@ -555,6 +559,12 @@ func (r *Registry) check(ctx context.Context, spec Spec) Status {
 			return st
 		}
 	}
+	// By the name it was found by: what that links to may have another.
+	named := chosen
+	if named == "" {
+		named = spec.Command
+	}
+	st.own = ownExecutable(spec, named, st.Args)
 	if real, err := filepath.EvalSymlinks(st.Path); err == nil {
 		st.Path = real
 	}
