@@ -73,7 +73,8 @@ type Agent struct {
 	revert      func(agent.RevertPoint) error
 	rewind      Rewind
 	checkpoints int
-	goals       goals // goal.go
+	goals       goals   // goal.go
+	history     history // history.go
 }
 
 // Branch sets whether the fake forks its sessions at turns (agent.Forker)

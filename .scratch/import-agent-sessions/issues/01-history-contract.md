@@ -1,6 +1,6 @@
 # 定义历史读取能力与测试适配器
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 无
 
 ## 实施范围
@@ -14,4 +14,24 @@ Blocked by: 无
 
 依据[历史会话导入提案](../spec.md)。完成时在本文件记录实现、测试结果与未验证事项。
 
+## 实现说明
+
+- `internal/agent/history.go`：可选接口 `HistoryProvider`，用 `HistoryOf` 判断 Agent 是否实现。`HistorySupport` 分开声明列举、归档、按 ID 读取和恢复，`ReadUnsafe` 说明因不能保证只读而禁用读取。
+- `ReadHistory` 用回调分批交出条目，返回前释放资源。只有错误为空才算读完，来源元数据和版本随结果返回，出错时调用方丢弃已收到的批次。版本不放进列表，因为 ACP 要读完整段回放才能得出。
+- 工具调用与结果始终是两个条目，用 `ToolID` 关联，结果可以晚到或缺失。`StableID` 标明原生条目标识能否跨读取核对，Codex 的序号不应设置。缺口作为条目留在原位置。
+- `HistorySource.Store` 仅在适配器确认多个入口共享身份空间时填写，默认按 Agent 或 ACP 登记项隔离。
+- 需登录沿用 `ErrNotLoggedIn`，其他情况各有哨兵错误。回放期间 Agent 请求权限时返回 `ErrHistoryUnsafe`。
+- `internal/agent/fake/history.go`：`SetHistory` 编排能力、分页、批次和错误，`HoldHistory` 模拟来源无响应，`OpenHistories` 检查资源释放。fake 原样交出目录，供 08 测试工作台的归属校验。
+
+## 测试结果
+
+验收通过。
+
+## 没有验证
+
+- 真实适配器尚未实现该接口。无提示词、无工具、无授权以及取消后关闭进程，目前只在 fake 上有测试，03 至 05 须各自验证。
+- 目录比较规则、前缀比较和界面文案不在本任务内，分别由 08、06 和 10 处理。
+
 ## Comments
+
+Codex 验收记录。 agent 与 fake 定向测试通过，包括取消释放和嵌套数据修改后重读。 提交前检查通过常规测试和 memprof，缺少 gcc，未运行竞态检测。
