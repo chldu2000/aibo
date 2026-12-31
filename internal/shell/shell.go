@@ -105,6 +105,10 @@ type Shell struct {
 	starter starter
 	// importer is the dialog importing past sessions, nil when closed.
 	importer *importer
+	// syncing is the dialog comparing an imported session with its native
+	// one, nil when closed; snapshots are those saved from it.
+	syncing   *historySync
+	snapshots map[snapshotKey]string
 	// focusComposer is the session to refocus once its reference picker closes.
 	focusComposer string
 	// back is the dialog to go back to before a turn, nil when closed.
@@ -268,6 +272,7 @@ func (s *Shell) Close() {
 		_ = s.wb.SetPref(railPref, s.detail.width)
 	}
 	s.closeImport()
+	s.closeSync()
 	s.closeChildHistory()
 	s.watchPanel("")
 	s.showContent("")
@@ -350,6 +355,11 @@ func (s *Shell) apply() {
 		s.forgetBranches(c)
 		if v := s.views[c.SessionID]; v != nil && c.Message == nil {
 			v.imported = nil
+			// Messages may have been added, or changed, all at once
+			// (workbench.AppendHistory): read them again.
+			if x, ok := s.wb.Session(c.SessionID); ok && x.Import != nil {
+				v.msgs, v.loaded, v.frame = nil, false, replyFrame{}
+			}
 		}
 		if c.SessionID == s.side.previewID && c.Message != nil {
 			s.side.previewID, s.side.previewText = "", ""
@@ -518,8 +528,9 @@ func (s *Shell) unsent(id string, o workbench.Outgoing, command *agent.Command, 
 
 // sendFailed says why a message did not go.
 func (s *Shell) sendFailed(err error) {
-	// A native session that cannot be resumed has its own banner.
-	if !errors.Is(err, agent.ErrResumeFailed) && !errors.Is(err, workbench.ErrNeedsRecovery) && !errors.Is(err, agents.ErrNotLoggedIn) {
+	// A native session that cannot be resumed, or was held back, has its own
+	// banner.
+	if heldCheck(err) == nil && !errors.Is(err, agent.ErrResumeFailed) && !errors.Is(err, workbench.ErrNeedsRecovery) && !errors.Is(err, agents.ErrNotLoggedIn) {
 		s.notice = s.say(err)
 	}
 }

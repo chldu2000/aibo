@@ -9214,11 +9214,11 @@ func (msgs Messages) ErrNativeIDForm() string {
 	return Catalog.Format(msgs.locale, "errNativeIDForm", nil)
 }
 
-// ErrHistoryRunning says "The session is running elsewhere. Import it once it has finished."
+// ErrHistoryRunning says "The session is running elsewhere. Try again once it has finished."
 // in the language the app shows.
 func ErrHistoryRunning() string { return In(i18n.Locale()).ErrHistoryRunning() }
 
-// ErrHistoryRunning says "The session is running elsewhere. Import it once it has finished."
+// ErrHistoryRunning says "The session is running elsewhere. Try again once it has finished."
 // in the language of msgs.
 func (msgs Messages) ErrHistoryRunning() string {
 	return Catalog.Format(msgs.locale, "errHistoryRunning", nil)
@@ -9262,4 +9262,454 @@ func ErrImportedReadOnly() string { return In(i18n.Locale()).ErrImportedReadOnly
 // in the language of msgs.
 func (msgs Messages) ErrImportedReadOnly() string {
 	return Catalog.Format(msgs.locale, "errImportedReadOnly", nil)
+}
+
+// SyncMenu says "Check for new messages…"
+// in the language the app shows.
+func SyncMenu() string { return In(i18n.Locale()).SyncMenu() }
+
+// SyncMenu says "Check for new messages…"
+// in the language of msgs.
+func (msgs Messages) SyncMenu() string {
+	return Catalog.Format(msgs.locale, "syncMenu", nil)
+}
+
+// SyncTitle says "Check for new messages: {title}"
+// in the language the app shows.
+func SyncTitle(title string) string { return In(i18n.Locale()).SyncTitle(title) }
+
+// SyncTitle says "Check for new messages: {title}"
+// in the language of msgs.
+func (msgs Messages) SyncTitle(title string) string {
+	return Catalog.Format(msgs.locale, "syncTitle", map[string]any{"title": title})
+}
+
+// SyncChecking says "Comparing with the native session…"
+// in the language the app shows.
+func SyncChecking() string { return In(i18n.Locale()).SyncChecking() }
+
+// SyncChecking says "Comparing with the native session…"
+// in the language of msgs.
+func (msgs Messages) SyncChecking() string {
+	return Catalog.Format(msgs.locale, "syncChecking", nil)
+}
+
+// SyncAppending says "Adding the new messages…"
+// in the language the app shows.
+func SyncAppending() string { return In(i18n.Locale()).SyncAppending() }
+
+// SyncAppending says "Adding the new messages…"
+// in the language of msgs.
+func (msgs Messages) SyncAppending() string {
+	return Catalog.Format(msgs.locale, "syncAppending", nil)
+}
+
+// SyncSaving says "Saving the snapshot…"
+// in the language the app shows.
+func SyncSaving() string { return In(i18n.Locale()).SyncSaving() }
+
+// SyncSaving says "Saving the snapshot…"
+// in the language of msgs.
+func (msgs Messages) SyncSaving() string {
+	return Catalog.Format(msgs.locale, "syncSaving", nil)
+}
+
+// SyncChanged says "The session changed since you looked. This is how it is now; please confirm again."
+// in the language the app shows.
+func SyncChanged() string { return In(i18n.Locale()).SyncChanged() }
+
+// SyncChanged says "The session changed since you looked. This is how it is now; please confirm again."
+// in the language of msgs.
+func (msgs Messages) SyncChanged() string {
+	return Catalog.Format(msgs.locale, "syncChanged", nil)
+}
+
+// SyncCurrent says "There is nothing new. The session has all of its native history."
+// in the language the app shows.
+func SyncCurrent() string { return In(i18n.Locale()).SyncCurrent() }
+
+// SyncCurrent says "There is nothing new. The session has all of its native history."
+// in the language of msgs.
+func (msgs Messages) SyncCurrent() string {
+	return Catalog.Format(msgs.locale, "syncCurrent", nil)
+}
+
+// SyncAdded says "{count, plural, one {# new message in the native session} other {# new messages in the native session}}"
+// in the language the app shows.
+func SyncAdded(count int) string { return In(i18n.Locale()).SyncAdded(count) }
+
+// SyncAdded says "{count, plural, one {# new message in the native session} other {# new messages in the native session}}"
+// in the language of msgs.
+func (msgs Messages) SyncAdded(count int) string {
+	return Catalog.Format(msgs.locale, "syncAdded", map[string]any{"count": count})
+}
+
+// SyncAddedNotes says "The native session has new records, but no new messages."
+// in the language the app shows.
+func SyncAddedNotes() string { return In(i18n.Locale()).SyncAddedNotes() }
+
+// SyncAddedNotes says "The native session has new records, but no new messages."
+// in the language of msgs.
+func (msgs Messages) SyncAddedNotes() string {
+	return Catalog.Format(msgs.locale, "syncAddedNotes", nil)
+}
+
+// SyncRange says "They will be #{from} to #{to}. The messages here, the title and references stay as they are."
+// in the language the app shows.
+func SyncRange(from string, to string) string { return In(i18n.Locale()).SyncRange(from, to) }
+
+// SyncRange says "They will be #{from} to #{to}. The messages here, the title and references stay as they are."
+// in the language of msgs.
+func (msgs Messages) SyncRange(from string, to string) string {
+	return Catalog.Format(msgs.locale, "syncRange", map[string]any{"from": from, "to": to})
+}
+
+// SyncUpdated says "{count, plural, one {# message here has a newer version} other {# messages here have newer versions}}"
+// in the language the app shows.
+func SyncUpdated(count int) string { return In(i18n.Locale()).SyncUpdated(count) }
+
+// SyncUpdated says "{count, plural, one {# message here has a newer version} other {# messages here have newer versions}}"
+// in the language of msgs.
+func (msgs Messages) SyncUpdated(count int) string {
+	return Catalog.Format(msgs.locale, "syncUpdated", map[string]any{"count": count})
+}
+
+// SyncGaps says "{count, plural, one {Something is missing in # place} other {Something is missing in # places}}. The session will sho…"
+// in the language the app shows.
+func SyncGaps(count int) string { return In(i18n.Locale()).SyncGaps(count) }
+
+// SyncGaps says "{count, plural, one {Something is missing in # place} other {Something is missing in # places}}. The session will sho…"
+// in the language of msgs.
+func (msgs Messages) SyncGaps(count int) string {
+	return Catalog.Format(msgs.locale, "syncGaps", map[string]any{"count": count})
+}
+
+// SyncConflict says "The native session does not follow on from what is here"
+// in the language the app shows.
+func SyncConflict() string { return In(i18n.Locale()).SyncConflict() }
+
+// SyncConflict says "The native session does not follow on from what is here"
+// in the language of msgs.
+func (msgs Messages) SyncConflict() string {
+	return Catalog.Format(msgs.locale, "syncConflict", nil)
+}
+
+// SyncConflictKept says "Nothing here changes. You can check again, or save the native session as it is now as a read-only snapshot."
+// in the language the app shows.
+func SyncConflictKept() string { return In(i18n.Locale()).SyncConflictKept() }
+
+// SyncConflictKept says "Nothing here changes. You can check again, or save the native session as it is now as a read-only snapshot."
+// in the language of msgs.
+func (msgs Messages) SyncConflictKept() string {
+	return Catalog.Format(msgs.locale, "syncConflictKept", nil)
+}
+
+// SyncNativeNow says "{count, plural, one {The native session now has # message} other {The native session now has # messages}}"
+// in the language the app shows.
+func SyncNativeNow(count int) string { return In(i18n.Locale()).SyncNativeNow(count) }
+
+// SyncNativeNow says "{count, plural, one {The native session now has # message} other {The native session now has # messages}}"
+// in the language of msgs.
+func (msgs Messages) SyncNativeNow(count int) string {
+	return Catalog.Format(msgs.locale, "syncNativeNow", map[string]any{"count": count})
+}
+
+// SyncUnreadable says "The native session could not be read"
+// in the language the app shows.
+func SyncUnreadable() string { return In(i18n.Locale()).SyncUnreadable() }
+
+// SyncUnreadable says "The native session could not be read"
+// in the language of msgs.
+func (msgs Messages) SyncUnreadable() string {
+	return Catalog.Format(msgs.locale, "syncUnreadable", nil)
+}
+
+// SyncUnreadableKept says "Nothing here changes. Whether there are new messages is not known. You can check again."
+// in the language the app shows.
+func SyncUnreadableKept() string { return In(i18n.Locale()).SyncUnreadableKept() }
+
+// SyncUnreadableKept says "Nothing here changes. Whether there are new messages is not known. You can check again."
+// in the language of msgs.
+func (msgs Messages) SyncUnreadableKept() string {
+	return Catalog.Format(msgs.locale, "syncUnreadableKept", nil)
+}
+
+// SyncDiffer says "If you go on, the Agent uses the context of the native session, which may differ from what you see here."
+// in the language the app shows.
+func SyncDiffer() string { return In(i18n.Locale()).SyncDiffer() }
+
+// SyncDiffer says "If you go on, the Agent uses the context of the native session, which may differ from what you see here."
+// in the language of msgs.
+func (msgs Messages) SyncDiffer() string {
+	return Catalog.Format(msgs.locale, "syncDiffer", nil)
+}
+
+// SyncCannotResume says "The Agent says it cannot resume this session. You can try; if it fails, you can start a new native session."
+// in the language the app shows.
+func SyncCannotResume() string { return In(i18n.Locale()).SyncCannotResume() }
+
+// SyncCannotResume says "The Agent says it cannot resume this session. You can try; if it fails, you can start a new native session."
+// in the language of msgs.
+func (msgs Messages) SyncCannotResume() string {
+	return Catalog.Format(msgs.locale, "syncCannotResume", nil)
+}
+
+// SyncSure says "I understand that the context may differ"
+// in the language the app shows.
+func SyncSure() string { return In(i18n.Locale()).SyncSure() }
+
+// SyncSure says "I understand that the context may differ"
+// in the language of msgs.
+func (msgs Messages) SyncSure() string {
+	return Catalog.Format(msgs.locale, "syncSure", nil)
+}
+
+// SyncWaiting says "Waiting to be sent: {text}"
+// in the language the app shows.
+func SyncWaiting(text string) string { return In(i18n.Locale()).SyncWaiting(text) }
+
+// SyncWaiting says "Waiting to be sent: {text}"
+// in the language of msgs.
+func (msgs Messages) SyncWaiting(text string) string {
+	return Catalog.Format(msgs.locale, "syncWaiting", map[string]any{"text": text})
+}
+
+// SyncNotSent says "The waiting message changed or is already being handled, so it was not sent from here."
+// in the language the app shows.
+func SyncNotSent() string { return In(i18n.Locale()).SyncNotSent() }
+
+// SyncNotSent says "The waiting message changed or is already being handled, so it was not sent from here."
+// in the language of msgs.
+func (msgs Messages) SyncNotSent() string {
+	return Catalog.Format(msgs.locale, "syncNotSent", nil)
+}
+
+// SyncHold says "Do not send now"
+// in the language the app shows.
+func SyncHold() string { return In(i18n.Locale()).SyncHold() }
+
+// SyncHold says "Do not send now"
+// in the language of msgs.
+func (msgs Messages) SyncHold() string {
+	return Catalog.Format(msgs.locale, "syncHold", nil)
+}
+
+// SyncKeep says "Keep what is here"
+// in the language the app shows.
+func SyncKeep() string { return In(i18n.Locale()).SyncKeep() }
+
+// SyncKeep says "Keep what is here"
+// in the language of msgs.
+func (msgs Messages) SyncKeep() string {
+	return Catalog.Format(msgs.locale, "syncKeep", nil)
+}
+
+// SyncRecheck says "Check again"
+// in the language the app shows.
+func SyncRecheck() string { return In(i18n.Locale()).SyncRecheck() }
+
+// SyncRecheck says "Check again"
+// in the language of msgs.
+func (msgs Messages) SyncRecheck() string {
+	return Catalog.Format(msgs.locale, "syncRecheck", nil)
+}
+
+// SyncSnapshot says "Save as a read-only snapshot"
+// in the language the app shows.
+func SyncSnapshot() string { return In(i18n.Locale()).SyncSnapshot() }
+
+// SyncSnapshot says "Save as a read-only snapshot"
+// in the language of msgs.
+func (msgs Messages) SyncSnapshot() string {
+	return Catalog.Format(msgs.locale, "syncSnapshot", nil)
+}
+
+// SyncSnapshotDone says "Saved as a read-only snapshot. This session is unchanged."
+// in the language the app shows.
+func SyncSnapshotDone() string { return In(i18n.Locale()).SyncSnapshotDone() }
+
+// SyncSnapshotDone says "Saved as a read-only snapshot. This session is unchanged."
+// in the language of msgs.
+func (msgs Messages) SyncSnapshotDone() string {
+	return Catalog.Format(msgs.locale, "syncSnapshotDone", nil)
+}
+
+// SyncSnapshotOpen says "Open the snapshot"
+// in the language the app shows.
+func SyncSnapshotOpen() string { return In(i18n.Locale()).SyncSnapshotOpen() }
+
+// SyncSnapshotOpen says "Open the snapshot"
+// in the language of msgs.
+func (msgs Messages) SyncSnapshotOpen() string {
+	return Catalog.Format(msgs.locale, "syncSnapshotOpen", nil)
+}
+
+// SyncAppend says "Add"
+// in the language the app shows.
+func SyncAppend() string { return In(i18n.Locale()).SyncAppend() }
+
+// SyncAppend says "Add"
+// in the language of msgs.
+func (msgs Messages) SyncAppend() string {
+	return Catalog.Format(msgs.locale, "syncAppend", nil)
+}
+
+// SyncAppendSend says "Add and send"
+// in the language the app shows.
+func SyncAppendSend() string { return In(i18n.Locale()).SyncAppendSend() }
+
+// SyncAppendSend says "Add and send"
+// in the language of msgs.
+func (msgs Messages) SyncAppendSend() string {
+	return Catalog.Format(msgs.locale, "syncAppendSend", nil)
+}
+
+// SyncSend says "Send the waiting message"
+// in the language the app shows.
+func SyncSend() string { return In(i18n.Locale()).SyncSend() }
+
+// SyncSend says "Send the waiting message"
+// in the language of msgs.
+func (msgs Messages) SyncSend() string {
+	return Catalog.Format(msgs.locale, "syncSend", nil)
+}
+
+// SyncContinue says "Allow continuing next time"
+// in the language the app shows.
+func SyncContinue() string { return In(i18n.Locale()).SyncContinue() }
+
+// SyncContinue says "Allow continuing next time"
+// in the language of msgs.
+func (msgs Messages) SyncContinue() string {
+	return Catalog.Format(msgs.locale, "syncContinue", nil)
+}
+
+// SyncContinueSend says "Continue and send"
+// in the language the app shows.
+func SyncContinueSend() string { return In(i18n.Locale()).SyncContinueSend() }
+
+// SyncContinueSend says "Continue and send"
+// in the language of msgs.
+func (msgs Messages) SyncContinueSend() string {
+	return Catalog.Format(msgs.locale, "syncContinueSend", nil)
+}
+
+// SyncDone says "{count, plural, one {# message added} other {# messages added}}"
+// in the language the app shows.
+func SyncDone(count int) string { return In(i18n.Locale()).SyncDone(count) }
+
+// SyncDone says "{count, plural, one {# message added} other {# messages added}}"
+// in the language of msgs.
+func (msgs Messages) SyncDone(count int) string {
+	return Catalog.Format(msgs.locale, "syncDone", map[string]any{"count": count})
+}
+
+// SyncDoneUpdated says "The session is up to date. No messages were added."
+// in the language the app shows.
+func SyncDoneUpdated() string { return In(i18n.Locale()).SyncDoneUpdated() }
+
+// SyncDoneUpdated says "The session is up to date. No messages were added."
+// in the language of msgs.
+func (msgs Messages) SyncDoneUpdated() string {
+	return Catalog.Format(msgs.locale, "syncDoneUpdated", nil)
+}
+
+// SyncKept says "{count, plural, one {# message is referenced, so its earlier version was kept} other {# messages are referenced, so t…"
+// in the language the app shows.
+func SyncKept(count int) string { return In(i18n.Locale()).SyncKept(count) }
+
+// SyncKept says "{count, plural, one {# message is referenced, so its earlier version was kept} other {# messages are referenced, so t…"
+// in the language of msgs.
+func (msgs Messages) SyncKept(count int) string {
+	return Catalog.Format(msgs.locale, "syncKept", map[string]any{"count": count})
+}
+
+// SyncReview says "Review…"
+// in the language the app shows.
+func SyncReview() string { return In(i18n.Locale()).SyncReview() }
+
+// SyncReview says "Review…"
+// in the language of msgs.
+func (msgs Messages) SyncReview() string {
+	return Catalog.Format(msgs.locale, "syncReview", nil)
+}
+
+// ErrHeldAdded says "The native session has new messages. It is not resumed until you have reviewed them."
+// in the language the app shows.
+func ErrHeldAdded() string { return In(i18n.Locale()).ErrHeldAdded() }
+
+// ErrHeldAdded says "The native session has new messages. It is not resumed until you have reviewed them."
+// in the language of msgs.
+func (msgs Messages) ErrHeldAdded() string {
+	return Catalog.Format(msgs.locale, "errHeldAdded", nil)
+}
+
+// ErrHeldConflict says "Not resumed, as the native session does not match what is here"
+// in the language the app shows.
+func ErrHeldConflict() string { return In(i18n.Locale()).ErrHeldConflict() }
+
+// ErrHeldConflict says "Not resumed, as the native session does not match what is here"
+// in the language of msgs.
+func (msgs Messages) ErrHeldConflict() string {
+	return Catalog.Format(msgs.locale, "errHeldConflict", nil)
+}
+
+// ErrHeldUnreadable says "Not resumed, as the native session could not be checked"
+// in the language the app shows.
+func ErrHeldUnreadable() string { return In(i18n.Locale()).ErrHeldUnreadable() }
+
+// ErrHeldUnreadable says "Not resumed, as the native session could not be checked"
+// in the language of msgs.
+func (msgs Messages) ErrHeldUnreadable() string {
+	return Catalog.Format(msgs.locale, "errHeldUnreadable", nil)
+}
+
+// ErrHistoryRewritten says "Its earlier messages were changed, as by a branch or a compaction."
+// in the language the app shows.
+func ErrHistoryRewritten() string { return In(i18n.Locale()).ErrHistoryRewritten() }
+
+// ErrHistoryRewritten says "Its earlier messages were changed, as by a branch or a compaction."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryRewritten() string {
+	return Catalog.Format(msgs.locale, "errHistoryRewritten", nil)
+}
+
+// ErrHistoryShortened says "It has fewer messages than were read before."
+// in the language the app shows.
+func ErrHistoryShortened() string { return In(i18n.Locale()).ErrHistoryShortened() }
+
+// ErrHistoryShortened says "It has fewer messages than were read before."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryShortened() string {
+	return Catalog.Format(msgs.locale, "errHistoryShortened", nil)
+}
+
+// ErrHistoryRules says "This version of aibo cannot use the position recorded earlier."
+// in the language the app shows.
+func ErrHistoryRules() string { return In(i18n.Locale()).ErrHistoryRules() }
+
+// ErrHistoryRules says "This version of aibo cannot use the position recorded earlier."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryRules() string {
+	return Catalog.Format(msgs.locale, "errHistoryRules", nil)
+}
+
+// ErrHistoryUnlocated says "The messages here cannot be found in it reliably."
+// in the language the app shows.
+func ErrHistoryUnlocated() string { return In(i18n.Locale()).ErrHistoryUnlocated() }
+
+// ErrHistoryUnlocated says "The messages here cannot be found in it reliably."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryUnlocated() string {
+	return Catalog.Format(msgs.locale, "errHistoryUnlocated", nil)
+}
+
+// ErrHistoryUnbound says "This session has no native session to compare with."
+// in the language the app shows.
+func ErrHistoryUnbound() string { return In(i18n.Locale()).ErrHistoryUnbound() }
+
+// ErrHistoryUnbound says "This session has no native session to compare with."
+// in the language of msgs.
+func (msgs Messages) ErrHistoryUnbound() string {
+	return Catalog.Format(msgs.locale, "errHistoryUnbound", nil)
 }

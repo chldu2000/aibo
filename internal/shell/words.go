@@ -107,6 +107,11 @@ var known = []struct {
 	{workbench.ErrHistorySuspected, locales.ErrHistorySuspected, false},
 	{workbench.ErrHistoryStale, locales.ErrHistoryStale, false},
 	{workbench.ErrImportedReadOnly, locales.ErrImportedReadOnly, false},
+	{workbench.ErrHistoryRewritten, locales.ErrHistoryRewritten, false},
+	{workbench.ErrHistoryShortened, locales.ErrHistoryShortened, false},
+	{workbench.ErrHistoryRules, locales.ErrHistoryRules, false},
+	{workbench.ErrHistoryUnlocated, locales.ErrHistoryUnlocated, false},
+	{workbench.ErrHistoryUnbound, locales.ErrHistoryUnbound, false},
 	{agent.ErrResumeFailed, locales.ErrResumeFailed, true},
 	{agent.ErrNotFound, locales.ErrAgentNotFound, false},
 	{agent.ErrStartFailed, locales.ErrAgentStartFailed, true},
@@ -133,6 +138,10 @@ var known = []struct {
 func (s *Shell) say(err error) string {
 	if err == nil {
 		return ""
+	}
+	// Nothing failed: it waits for the user.
+	if held := heldCheck(err); held != nil {
+		return s.sayHeld(held)
 	}
 	var failure *workbench.Failure
 	if errors.As(err, &failure) {

@@ -111,6 +111,7 @@ func (s *Shell) sessionOrderMenu(m *ui.Menu, x model.Session) {
 // menu and the header's "…": what its Agent or the app cannot do is left
 // out, and compacting waits for the turn to end.
 func (s *Shell) sessionMenu(m *ui.Menu, x model.Session) {
+	s.syncMenu(m, x)
 	if s.wb.CanCompact(x.Agent) && !readOnlyImport(x) && m.Item(locales.Compact()).Disabled(s.wb.Status(x.ID).Running).Chosen() {
 		// Without waiting for the Agent to start.
 		err := s.wb.CompactAsync(x.ID, func(err error) {

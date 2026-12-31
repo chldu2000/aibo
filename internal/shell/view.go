@@ -32,6 +32,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.renameDialog(c)
 		s.deleteDialog(c)
 		s.rollbackDialog(c)
+		s.syncDialog(c)
 		return
 	}
 	if c.Shortcut(ui.Cmd, ui.KeyBackslash) {
@@ -63,6 +64,7 @@ func (s *Shell) View(c *ui.Context) {
 	s.deleteDialog(c)
 	s.rollbackDialog(c)
 	s.importDialog(c)
+	s.syncDialog(c)
 	// Folders dropped on the window become workspaces.
 	for _, p := range root.DroppedFiles() {
 		if _, err := s.wb.AddWorkspace(p); err != nil {

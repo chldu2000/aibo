@@ -84,6 +84,16 @@ func TestSayHistory(t *testing.T) {
 		{workbench.ErrHistoryStale, locales.ErrHistoryStale()},
 		{workbench.ErrImportedReadOnly, locales.ErrImportedReadOnly()},
 		{&workbench.HistoryManagedError{SessionID: "s"}, locales.ErrHistoryManaged()},
+		{workbench.ErrHistoryRewritten, locales.ErrHistoryRewritten()},
+		{workbench.ErrHistoryShortened, locales.ErrHistoryShortened()},
+		{workbench.ErrHistoryRules, locales.ErrHistoryRules()},
+		{workbench.ErrHistoryUnlocated, locales.ErrHistoryUnlocated()},
+		{workbench.ErrHistoryUnbound, locales.ErrHistoryUnbound()},
+		{&workbench.HistoryHeldError{Check: &workbench.HistoryCheck{Outcome: workbench.HistoryAdded}}, locales.ErrHeldAdded()},
+		{&workbench.Failure{Step: workbench.StepStart, Err: &workbench.HistoryHeldError{Check: &workbench.HistoryCheck{Outcome: workbench.HistoryConflict, Err: workbench.ErrHistoryShortened}}},
+			withDetail(locales.ErrHeldConflict(), locales.ErrHistoryShortened())},
+		{&workbench.HistoryHeldError{Check: &workbench.HistoryCheck{Outcome: workbench.HistoryUnreadable, Err: agent.ErrHistoryNotFound}},
+			withDetail(locales.ErrHeldUnreadable(), locales.ErrHistoryNotFound())},
 	} {
 		if got := s.say(fmt.Errorf("history: %w", c.err)); got != c.want {
 			t.Errorf("%v: said %q, want %q", c.err, got, c.want)

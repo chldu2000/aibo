@@ -12,8 +12,8 @@ import (
 )
 
 // banners are notices above the composer, in tinted glass: first those
-// that ask the user to decide (the native session cannot be resumed, the
-// Agent is signed out, the folder is gone), then those that tell (a
+// that ask the user to decide (the native session cannot be resumed, or has
+// changed, the Agent is signed out, the folder is gone), then those that tell (a
 // failure, a notice, a highlight). Past two, the first shows and the
 // others fold into a line that opens them.
 func (s *Shell) banners(c *ui.Context, id string) {
@@ -36,6 +36,10 @@ func (s *Shell) banners(c *ui.Context, id string) {
 	if st.ResumeFailed != nil {
 		all = append(all, banner{"resume", func() { s.resumeBanner(c, id, st) }})
 	}
+	held := heldCheck(st.Error)
+	if held != nil {
+		all = append(all, banner{"held", func() { s.heldBanner(c, id, held) }})
+	}
 	if ok && s.signedOut(x, st) {
 		all = append(all, banner{"login", func() { s.loginBanner(c, x, st) }})
 	}
@@ -50,7 +54,7 @@ func (s *Shell) banners(c *ui.Context, id string) {
 		}})
 	}
 	var failure *workbench.Failure
-	if errors.As(st.Error, &failure) {
+	if held == nil && errors.As(st.Error, &failure) {
 		all = append(all, banner{"failure", func() { bar(s.sayFailure(s.agentName(x.Agent), failure), nil) }})
 	}
 	if s.notice != "" {
