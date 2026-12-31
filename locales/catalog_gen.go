@@ -7983,3 +7983,383 @@ func ErrNoCheckpoint() string { return In(i18n.Locale()).ErrNoCheckpoint() }
 func (msgs Messages) ErrNoCheckpoint() string {
 	return Catalog.Format(msgs.locale, "errNoCheckpoint", nil)
 }
+
+// GoalMenu says "Set a goal…"
+// in the language the app shows.
+func GoalMenu() string { return In(i18n.Locale()).GoalMenu() }
+
+// GoalMenu says "Set a goal…"
+// in the language of msgs.
+func (msgs Messages) GoalMenu() string {
+	return Catalog.Format(msgs.locale, "goalMenu", nil)
+}
+
+// GoalNew says "New goal"
+// in the language the app shows.
+func GoalNew() string { return In(i18n.Locale()).GoalNew() }
+
+// GoalNew says "New goal"
+// in the language of msgs.
+func (msgs Messages) GoalNew() string {
+	return Catalog.Format(msgs.locale, "goalNew", nil)
+}
+
+// GoalField says "The goal"
+// in the language the app shows.
+func GoalField() string { return In(i18n.Locale()).GoalField() }
+
+// GoalField says "The goal"
+// in the language of msgs.
+func (msgs Messages) GoalField() string {
+	return Catalog.Format(msgs.locale, "goalField", nil)
+}
+
+// GoalHint says "What should be true when the Agent is done, such as: all regression tests pass"
+// in the language the app shows.
+func GoalHint() string { return In(i18n.Locale()).GoalHint() }
+
+// GoalHint says "What should be true when the Agent is done, such as: all regression tests pass"
+// in the language of msgs.
+func (msgs Messages) GoalHint() string {
+	return Catalog.Format(msgs.locale, "goalHint", nil)
+}
+
+// GoalPausable says "The Agent decides when it is reached, and goes on turn after turn until then. Messages you queue go first. Stopping p…"
+// in the language the app shows.
+func GoalPausable() string { return In(i18n.Locale()).GoalPausable() }
+
+// GoalPausable says "The Agent decides when it is reached, and goes on turn after turn until then. Messages you queue go first. Stopping p…"
+// in the language of msgs.
+func (msgs Messages) GoalPausable() string {
+	return Catalog.Format(msgs.locale, "goalPausable", nil)
+}
+
+// GoalNotPausable says "The Agent decides when it is reached, and works on it in one turn until then. Messages you queue wait for that turn. …"
+// in the language the app shows.
+func GoalNotPausable() string { return In(i18n.Locale()).GoalNotPausable() }
+
+// GoalNotPausable says "The Agent decides when it is reached, and works on it in one turn until then. Messages you queue wait for that turn. …"
+// in the language of msgs.
+func (msgs Messages) GoalNotPausable() string {
+	return Catalog.Format(msgs.locale, "goalNotPausable", nil)
+}
+
+// GoalSet says "Set goal"
+// in the language the app shows.
+func GoalSet() string { return In(i18n.Locale()).GoalSet() }
+
+// GoalSet says "Set goal"
+// in the language of msgs.
+func (msgs Messages) GoalSet() string {
+	return Catalog.Format(msgs.locale, "goalSet", nil)
+}
+
+// GoalCancel says "Discard goal"
+// in the language the app shows.
+func GoalCancel() string { return In(i18n.Locale()).GoalCancel() }
+
+// GoalCancel says "Discard goal"
+// in the language of msgs.
+func (msgs Messages) GoalCancel() string {
+	return Catalog.Format(msgs.locale, "goalCancel", nil)
+}
+
+// GoalPause says "Pause goal"
+// in the language the app shows.
+func GoalPause() string { return In(i18n.Locale()).GoalPause() }
+
+// GoalPause says "Pause goal"
+// in the language of msgs.
+func (msgs Messages) GoalPause() string {
+	return Catalog.Format(msgs.locale, "goalPause", nil)
+}
+
+// GoalResume says "Resume goal"
+// in the language the app shows.
+func GoalResume() string { return In(i18n.Locale()).GoalResume() }
+
+// GoalResume says "Resume goal"
+// in the language of msgs.
+func (msgs Messages) GoalResume() string {
+	return Catalog.Format(msgs.locale, "goalResume", nil)
+}
+
+// GoalClear says "Clear goal"
+// in the language the app shows.
+func GoalClear() string { return In(i18n.Locale()).GoalClear() }
+
+// GoalClear says "Clear goal"
+// in the language of msgs.
+func (msgs Messages) GoalClear() string {
+	return Catalog.Format(msgs.locale, "goalClear", nil)
+}
+
+// GoalDismiss says "Dismiss goal"
+// in the language the app shows.
+func GoalDismiss() string { return In(i18n.Locale()).GoalDismiss() }
+
+// GoalDismiss says "Dismiss goal"
+// in the language of msgs.
+func (msgs Messages) GoalDismiss() string {
+	return Catalog.Format(msgs.locale, "goalDismiss", nil)
+}
+
+// GoalChanging says "Goal: asking the Agent…"
+// in the language the app shows.
+func GoalChanging() string { return In(i18n.Locale()).GoalChanging() }
+
+// GoalChanging says "Goal: asking the Agent…"
+// in the language of msgs.
+func (msgs Messages) GoalChanging() string {
+	return Catalog.Format(msgs.locale, "goalChanging", nil)
+}
+
+// GoalHeld says "Goal waiting for queued messages"
+// in the language the app shows.
+func GoalHeld() string { return In(i18n.Locale()).GoalHeld() }
+
+// GoalHeld says "Goal waiting for queued messages"
+// in the language of msgs.
+func (msgs Messages) GoalHeld() string {
+	return Catalog.Format(msgs.locale, "goalHeld", nil)
+}
+
+// GoalActive says "Goal in progress"
+// in the language the app shows.
+func GoalActive() string { return In(i18n.Locale()).GoalActive() }
+
+// GoalActive says "Goal in progress"
+// in the language of msgs.
+func (msgs Messages) GoalActive() string {
+	return Catalog.Format(msgs.locale, "goalActive", nil)
+}
+
+// GoalWaiting says "Goal interrupted"
+// in the language the app shows.
+func GoalWaiting() string { return In(i18n.Locale()).GoalWaiting() }
+
+// GoalWaiting says "Goal interrupted"
+// in the language of msgs.
+func (msgs Messages) GoalWaiting() string {
+	return Catalog.Format(msgs.locale, "goalWaiting", nil)
+}
+
+// GoalPaused says "Goal paused"
+// in the language the app shows.
+func GoalPaused() string { return In(i18n.Locale()).GoalPaused() }
+
+// GoalPaused says "Goal paused"
+// in the language of msgs.
+func (msgs Messages) GoalPaused() string {
+	return Catalog.Format(msgs.locale, "goalPaused", nil)
+}
+
+// GoalBlocked says "Goal stuck"
+// in the language the app shows.
+func GoalBlocked() string { return In(i18n.Locale()).GoalBlocked() }
+
+// GoalBlocked says "Goal stuck"
+// in the language of msgs.
+func (msgs Messages) GoalBlocked() string {
+	return Catalog.Format(msgs.locale, "goalBlocked", nil)
+}
+
+// GoalLimited says "Goal stopped by a limit"
+// in the language the app shows.
+func GoalLimited() string { return In(i18n.Locale()).GoalLimited() }
+
+// GoalLimited says "Goal stopped by a limit"
+// in the language of msgs.
+func (msgs Messages) GoalLimited() string {
+	return Catalog.Format(msgs.locale, "goalLimited", nil)
+}
+
+// GoalReached says "Goal reached"
+// in the language the app shows.
+func GoalReached() string { return In(i18n.Locale()).GoalReached() }
+
+// GoalReached says "Goal reached"
+// in the language of msgs.
+func (msgs Messages) GoalReached() string {
+	return Catalog.Format(msgs.locale, "goalReached", nil)
+}
+
+// GoalUnsaid says "Goal state unknown"
+// in the language the app shows.
+func GoalUnsaid() string { return In(i18n.Locale()).GoalUnsaid() }
+
+// GoalUnsaid says "Goal state unknown"
+// in the language of msgs.
+func (msgs Messages) GoalUnsaid() string {
+	return Catalog.Format(msgs.locale, "goalUnsaid", nil)
+}
+
+// GoalChecks says "{count, plural, one {Checked once: not reached yet} other {Checked # times: not reached yet}}"
+// in the language the app shows.
+func GoalChecks(count int) string { return In(i18n.Locale()).GoalChecks(count) }
+
+// GoalChecks says "{count, plural, one {Checked once: not reached yet} other {Checked # times: not reached yet}}"
+// in the language of msgs.
+func (msgs Messages) GoalChecks(count int) string {
+	return Catalog.Format(msgs.locale, "goalChecks", map[string]any{"count": count})
+}
+
+// GoalReason says "The Agent's last check: {reason}"
+// in the language the app shows.
+func GoalReason(reason string) string { return In(i18n.Locale()).GoalReason(reason) }
+
+// GoalReason says "The Agent's last check: {reason}"
+// in the language of msgs.
+func (msgs Messages) GoalReason(reason string) string {
+	return Catalog.Format(msgs.locale, "goalReason", map[string]any{"reason": reason})
+}
+
+// GoalStopKeeps says "Stopping interrupts the turn, but this Agent cannot pause the goal. To drop it, clear it after stopping."
+// in the language the app shows.
+func GoalStopKeeps() string { return In(i18n.Locale()).GoalStopKeeps() }
+
+// GoalStopKeeps says "Stopping interrupts the turn, but this Agent cannot pause the goal. To drop it, clear it after stopping."
+// in the language of msgs.
+func (msgs Messages) GoalStopKeeps() string {
+	return Catalog.Format(msgs.locale, "goalStopKeeps", nil)
+}
+
+// GoalGoesOnNext says "The Agent may go on with this goal in your next message. Clear it if it should not."
+// in the language the app shows.
+func GoalGoesOnNext() string { return In(i18n.Locale()).GoalGoesOnNext() }
+
+// GoalGoesOnNext says "The Agent may go on with this goal in your next message. Clear it if it should not."
+// in the language of msgs.
+func (msgs Messages) GoalGoesOnNext() string {
+	return Catalog.Format(msgs.locale, "goalGoesOnNext", nil)
+}
+
+// GoalFailed says "The Agent did not change the goal, which may go on. Clear it to be sure"
+// in the language the app shows.
+func GoalFailed() string { return In(i18n.Locale()).GoalFailed() }
+
+// GoalFailed says "The Agent did not change the goal, which may go on. Clear it to be sure"
+// in the language of msgs.
+func (msgs Messages) GoalFailed() string {
+	return Catalog.Format(msgs.locale, "goalFailed", nil)
+}
+
+// QueuePausedGoal says "Paused: the Agent did not pause its goal for these messages"
+// in the language the app shows.
+func QueuePausedGoal() string { return In(i18n.Locale()).QueuePausedGoal() }
+
+// QueuePausedGoal says "Paused: the Agent did not pause its goal for these messages"
+// in the language of msgs.
+func (msgs Messages) QueuePausedGoal() string {
+	return Catalog.Format(msgs.locale, "queuePausedGoal", nil)
+}
+
+// ErrGoalExists says "This session has a goal already. Clear it before setting another."
+// in the language the app shows.
+func ErrGoalExists() string { return In(i18n.Locale()).ErrGoalExists() }
+
+// ErrGoalExists says "This session has a goal already. Clear it before setting another."
+// in the language of msgs.
+func (msgs Messages) ErrGoalExists() string {
+	return Catalog.Format(msgs.locale, "errGoalExists", nil)
+}
+
+// ErrNoGoal says "This session has no goal to go on with."
+// in the language the app shows.
+func ErrNoGoal() string { return In(i18n.Locale()).ErrNoGoal() }
+
+// ErrNoGoal says "This session has no goal to go on with."
+// in the language of msgs.
+func (msgs Messages) ErrNoGoal() string {
+	return Catalog.Format(msgs.locale, "errNoGoal", nil)
+}
+
+// ErrGoalOpen says "Clear the goal before going back."
+// in the language the app shows.
+func ErrGoalOpen() string { return In(i18n.Locale()).ErrGoalOpen() }
+
+// ErrGoalOpen says "Clear the goal before going back."
+// in the language of msgs.
+func (msgs Messages) ErrGoalOpen() string {
+	return Catalog.Format(msgs.locale, "errGoalOpen", nil)
+}
+
+// ErrGoalStopped says "You stopped before the Agent got the goal."
+// in the language the app shows.
+func ErrGoalStopped() string { return In(i18n.Locale()).ErrGoalStopped() }
+
+// ErrGoalStopped says "You stopped before the Agent got the goal."
+// in the language of msgs.
+func (msgs Messages) ErrGoalStopped() string {
+	return Catalog.Format(msgs.locale, "errGoalStopped", nil)
+}
+
+// ErrGoalUnsupported says "This version of the Agent does not support that for goals."
+// in the language the app shows.
+func ErrGoalUnsupported() string { return In(i18n.Locale()).ErrGoalUnsupported() }
+
+// ErrGoalUnsupported says "This version of the Agent does not support that for goals."
+// in the language of msgs.
+func (msgs Messages) ErrGoalUnsupported() string {
+	return Catalog.Format(msgs.locale, "errGoalUnsupported", nil)
+}
+
+// ErrPickGoal says "Write the goal at the top of the session."
+// in the language the app shows.
+func ErrPickGoal() string { return In(i18n.Locale()).ErrPickGoal() }
+
+// ErrPickGoal says "Write the goal at the top of the session."
+// in the language of msgs.
+func (msgs Messages) ErrPickGoal() string {
+	return Catalog.Format(msgs.locale, "errPickGoal", nil)
+}
+
+// ErrModelChanging says "The model is being changed"
+// in the language the app shows.
+func ErrModelChanging() string { return In(i18n.Locale()).ErrModelChanging() }
+
+// ErrModelChanging says "The model is being changed"
+// in the language of msgs.
+func (msgs Messages) ErrModelChanging() string {
+	return Catalog.Format(msgs.locale, "errModelChanging", nil)
+}
+
+// ErrAgentSilent says "the Agent did not answer in time"
+// in the language the app shows.
+func ErrAgentSilent() string { return In(i18n.Locale()).ErrAgentSilent() }
+
+// ErrAgentSilent says "the Agent did not answer in time"
+// in the language of msgs.
+func (msgs Messages) ErrAgentSilent() string {
+	return Catalog.Format(msgs.locale, "errAgentSilent", nil)
+}
+
+// ModelFromNextTurn says "Used from the next turn"
+// in the language the app shows.
+func ModelFromNextTurn() string { return In(i18n.Locale()).ModelFromNextTurn() }
+
+// ModelFromNextTurn says "Used from the next turn"
+// in the language of msgs.
+func (msgs Messages) ModelFromNextTurn() string {
+	return Catalog.Format(msgs.locale, "modelFromNextTurn", nil)
+}
+
+// ModelFromNextRequest says "Used from the next model request"
+// in the language the app shows.
+func ModelFromNextRequest() string { return In(i18n.Locale()).ModelFromNextRequest() }
+
+// ModelFromNextRequest says "Used from the next model request"
+// in the language of msgs.
+func (msgs Messages) ModelFromNextRequest() string {
+	return Catalog.Format(msgs.locale, "modelFromNextRequest", nil)
+}
+
+// ModelThisTurn says "This turn: {name}"
+// in the language the app shows.
+func ModelThisTurn(name string) string { return In(i18n.Locale()).ModelThisTurn(name) }
+
+// ModelThisTurn says "This turn: {name}"
+// in the language of msgs.
+func (msgs Messages) ModelThisTurn(name string) string {
+	return Catalog.Format(msgs.locale, "modelThisTurn", map[string]any{"name": name})
+}

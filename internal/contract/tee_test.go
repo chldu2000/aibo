@@ -187,13 +187,14 @@ func (r *recorder) record(dir string, line []byte) {
 // tests in it. Everything else, as paths, settings, accounts and commands,
 // is left out.
 var (
-	keptContainers = set("message", "content", "request", "response", "params", "result", "item", "turn", "turns", "thread", "sandbox", "error", "input")
+	keptContainers = set("message", "content", "request", "response", "params", "result", "item", "turn", "turns", "thread", "sandbox", "error", "input", "goal", "active_goal", "goal_status", "value", "applied", "settings", "threadSettings", "attachment")
 	keptIDs        = set("id", "uuid", "session_id", "request_id", "message_uuid", "threadId", "forkedFromId", "turnId", "lastTurnId", "expectedTurnId", "clientUserMessageId", "clientId", "tool_use_id", "user_message_id", "beforeTurnId")
 	keptValues     = set("type", "subtype", "role", "method", "status", "priority", "isReplay", "is_error", "terminal_reason", "stop_reason", "cancelled", "code", "still_queued",
-		"dry_run", "canRewind", "insertions", "deletions", "skippedLinks", "historyMode")
+		"dry_run", "canRewind", "insertions", "deletions", "skippedLinks", "historyMode",
+		"cleared", "met", "sentinel", "durationMs", "tokens", "hook_event", "outcome", "iterations", "timeUsedSeconds", "tokensUsed", "tokenBudget", "origin", "effort", "effortLevel")
 	// keptCounts are lists, as of paths, of which only the length is kept.
 	keptCounts = set("filesChanged")
-	keptText   = set("text", "content")
+	keptText   = set("text", "content", "objective", "condition", "last_reason", "reason")
 	testWords  = []string{"ALPHA", "PELICAN", "WALRUS", "OTTER", "HERON", "NONE", "CANNOT"}
 )
 
@@ -223,6 +224,10 @@ func (r *recorder) reduce(v any) any {
 				// user says to Codex is a list.
 			case isText && keptIDs[k]:
 				out[k] = r.name(s)
+			case isText && k == "model":
+				out[k] = modelName(s)
+			case x == nil && goalKeys[k]:
+				out[k] = nil
 			case isText && keptText[k]:
 				out[k] = words(s)
 			case (isText || isNumber || isBool) && (keptValues[k] || isNumber && k == "id"):

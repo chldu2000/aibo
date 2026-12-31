@@ -48,6 +48,9 @@ type Options struct {
 	// SteerWait is how long after a turn ended its Agent has to tell what
 	// became of messages steered into it (30 seconds when zero).
 	SteerWait time.Duration
+	// GoalGrace is how long a turn may still begin after its goal was paused
+	// (2 seconds when zero).
+	GoalGrace time.Duration
 	// Ready, when set, says why a message cannot go to an Agent now (not
 	// installed, signed out): the message is not sent.
 	Ready func(agent.Kind) error
@@ -153,6 +156,11 @@ type Status struct {
 	// is in (agent.ModeReported); empty until it says.
 	Model, Effort, Mode string
 	CollaborationMode   string
+	// ModelTiming is when a model set now, while Running, is used; it cannot be
+	// (agent.ModelBetweenTurns) while none is connected. ModelChanging is set
+	// while the Agent is asked to take one.
+	ModelTiming   agent.ModelTiming
+	ModelChanging bool
 	// Unread is set when the session ended a turn or asked for approval
 	// while no window showed it, until one does (Viewing).
 	Unread bool
@@ -188,6 +196,7 @@ type Workbench struct {
 	budgets   refs.Budgets
 	idle      time.Duration
 	steerWait time.Duration // Options.SteerWait
+	goalGrace time.Duration // Options.GoalGrace
 	settings  Settings
 	ready     func(agent.Kind) error
 	loggedOut func(agent.Kind)
@@ -296,6 +305,9 @@ type session struct {
 	reported                  agent.SettingsReported
 	reportedMode              string
 	reportedCollaborationMode string
+	// modelChanging is set while the Agent is asked to take a model.
+	modelChanging bool
+	goal          goalState // goal.go
 	// lastActive is when the session last did something, for idle
 	// disconnection.
 	lastActive time.Time
@@ -360,6 +372,9 @@ func Open(o Options) (*Workbench, error) {
 	if w.steerWait = o.SteerWait; w.steerWait == 0 {
 		w.steerWait = steerWait
 	}
+	if w.goalGrace = o.GoalGrace; w.goalGrace == 0 {
+		w.goalGrace = goalGrace
+	}
 	for _, a := range o.Agents {
 		w.watchLists(a)
 	}
@@ -375,6 +390,7 @@ func Open(o Options) (*Workbench, error) {
 	for _, x := range all {
 		w.sessions[x.ID] = &session{info: x}
 	}
+	w.openGoals()
 	refs, err := st.References()
 	if err != nil {
 		st.Close()
@@ -679,7 +695,8 @@ func (w *Workbench) Status(id string) Status {
 	}
 	return Status{Connected: s.native != nil, Running: s.busy(), RollingBack: s.rolling, Connecting: s.connecting, Error: s.err, Approvals: len(w.pending(s)),
 		ResumeFailed: s.resumeFailed, ReadOnly: s.readOnly, NeedsLogin: s.needsLogin, Since: s.since, Retrying: s.retrying,
-		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread}
+		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread,
+		ModelTiming: s.goal.timing, ModelChanging: s.modelChanging}
 }
 
 // slashCommand is an Agent's own slash command, as /clear or

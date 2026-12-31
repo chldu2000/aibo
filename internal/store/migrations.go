@@ -176,6 +176,8 @@ var migrations = []string{
 	ALTER TABLE markers ADD COLUMN files INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE markers ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE sessions ADD COLUMN fork_point TEXT;`,
+	// The goal the Agent keeps working at (goal.go).
+	`ALTER TABLE sessions ADD COLUMN goal TEXT;`,
 }
 
 // backupBeforeUpgrade copies the database of an older schema, before

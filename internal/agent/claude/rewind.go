@@ -71,12 +71,17 @@ func rewound(raw json.RawMessage) (agent.FileRewind, error) {
 // query sends a control request between turns and waits for its answer. An
 // error that is not undelivered leaves unknown whether it was carried out.
 func (s *session) query(ctx context.Context, prefix string, request map[string]any) (json.RawMessage, error) {
+	return s.asked(ctx, prefix, request, false)
+}
+
+// asked is query, with during also while a turn runs.
+func (s *session) asked(ctx context.Context, prefix string, request map[string]any, during bool) (json.RawMessage, error) {
 	s.mu.Lock()
 	switch {
 	case s.closing:
 		s.mu.Unlock()
 		return nil, agent.Undelivered(agent.ErrClosed)
-	case s.running:
+	case s.running && !during:
 		s.mu.Unlock()
 		return nil, agent.ErrBusy
 	}

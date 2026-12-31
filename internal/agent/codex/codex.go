@@ -78,6 +78,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	s := &session{srv: srv, events: make(chan agent.Event, 256), parse: newThread(), rules: opts.Rules, effort: opts.Effort, readOnly: opts.ReadOnly,
 		cwd: opts.Workspace, start: maps.Clone(params), current: settings{opts.Mode, opts.Model, opts.Effort}}
 	method := startMethod(opts, params)
+	beforeResume(ctx, srv, opts)
 	// Notifications before the session is attached (thread/started) are
 	// not needed: the call's result names the thread.
 	var raw json.RawMessage
@@ -108,6 +109,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 		s.events <- agent.CollaborationModeReported{ID: m, Resumed: true}
 	}
 	srv.attach(s)
+	s.openGoal(ctx, opts)
 	return s, nil
 }
 
@@ -451,6 +453,7 @@ type session struct {
 	start     map[string]any
 	current   settings
 	effective agent.SettingsReported
+	goalState
 }
 
 // ask passes an approval request to the user; ok is false for requests
@@ -505,7 +508,7 @@ func (s *session) notify(threadID, method string, params json.RawMessage) {
 		s.mu.Unlock()
 		return
 	}
-	evs := s.parse.handle(method, params)
+	evs := append(s.goalNotice(method, params), s.parse.handle(method, params)...)
 	var forms []json.RawMessage
 	for _, e := range evs {
 		switch e := e.(type) {
@@ -614,6 +617,7 @@ func (s *session) Close() error {
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	s.restGoal(ctx)
 	s.Interrupt(ctx)
 	s.srv.call(ctx, "thread/unsubscribe", map[string]any{"threadId": s.id}, nil)
 	s.srv.detach(s)

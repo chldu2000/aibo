@@ -68,6 +68,9 @@ type Session struct {
 	// NextFork is where the session's next native session branches off once
 	// its context went back (RolledBack), nil when it does not.
 	NextFork *agent.ForkPoint
+	// Goal is what the Agent keeps working at, as last told, or nil. It is
+	// replaced, never changed; no fork takes it along.
+	Goal *agent.Goal
 	// Temporary marks a side session not saved: it is in no list, and goes
 	// when aibo starts again.
 	Temporary bool

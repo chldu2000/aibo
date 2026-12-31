@@ -46,13 +46,13 @@ func TestInitCommands(t *testing.T) {
 	}
 	for name, want := range map[string]agent.Handling{
 		"init": agent.ByAgent, "context": agent.ByAgent, "model": agent.ByModel, "effort": agent.ByEffort,
-		"compact": agent.ByCompact, "rename": agent.ByRename, "clear": agent.ByReset,
+		"compact": agent.ByCompact, "rename": agent.ByRename, "clear": agent.ByReset, "goal": agent.ByGoal,
 	} {
 		if c, ok := find(cmds, name); !ok || c.Handling != want || !c.Builtin {
 			t.Errorf("%s = %+v, %v", name, c, ok)
 		}
 	}
-	for _, name := range []string{"doctor", "mcp", "config", "loop", "goal", "agents", "fast"} {
+	for _, name := range []string{"doctor", "mcp", "config", "loop", "agents", "fast"} {
 		if _, ok := find(cmds, name); ok {
 			t.Errorf("%s is offered", name)
 		}

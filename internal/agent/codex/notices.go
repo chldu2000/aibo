@@ -17,6 +17,8 @@ var knownNotices = map[string]bool{
 	"error": true, "turn/completed": true,
 	"item/commandExecution/outputDelta": true,
 	"thread/tokenUsage/updated":         true,
+	// session.goalNotice
+	"thread/goal/updated": true, "thread/goal/cleared": true, "turn/started": true,
 	// What item/completed says whole: patches, plans.
 	"item/fileChange/outputDelta":  true,
 	"item/fileChange/patchUpdated": true, "item/plan/delta": true,
@@ -27,7 +29,7 @@ var knownNotices = map[string]bool{
 	// What a turn and its thread go through, which the call's result or
 	// turn/completed tell already.
 	"thread/started": true, "thread/status/changed": true, "thread/readState/changed": true,
-	"thread/name/updated": true, "turn/started": true, "turn/moderationMetadata": true,
+	"thread/name/updated": true, "turn/moderationMetadata": true,
 	"serverRequest/resolved": true,
 	// The app-server's own state, which aibo does not show.
 	"mcpServer/startupStatus/updated": true, "remoteControl/status/changed": true,

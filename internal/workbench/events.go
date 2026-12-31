@@ -52,7 +52,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 	}
 	// Anything but another retry, or what it uses: the Agent got on.
 	switch ev.(type) {
-	case agent.Retrying, agent.Delivered, agent.SteerFailed, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage:
+	case agent.Retrying, agent.Delivered, agent.SteerFailed, agent.SettingsReported, agent.ModeReported, agent.CollaborationModeReported, agent.CommandsChanged, agent.ContextUsage, agent.GoalChanged:
 	default:
 		s.retrying = nil
 	}
@@ -91,6 +91,10 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		}
 	case agent.SteerFailed:
 		w.steerFailed(id, s, e.InputID, e.Err)
+	case agent.GoalChanged:
+		w.goalChanged(id, s, e.Goal)
+	case agent.GoalTurnStarted:
+		w.goalTurn(id, s, from, e)
 	case agent.SettingsReported:
 		s.reported = e
 	case agent.CollaborationModeReported:
@@ -390,6 +394,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		// session.
 		w.log.Info("agent context reset", "session", id)
 		w.setContextUsage(s, 0, 0)
+		w.keepGoal(id, s, nil)
 		s.pause(PausedReset)
 		w.addMarker(id, s, model.Marker{Kind: model.Reset, At: now})
 	case agent.Compacted:
@@ -436,8 +441,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		w.notify(Change{SessionID: id})
 	}
 	switch ev.(type) {
-	case agent.TurnEnded, agent.Delivered, agent.SteerFailed:
-		// The turn is over, or what was steered into it is settled.
+	case agent.TurnEnded, agent.Delivered, agent.SteerFailed, agent.GoalChanged:
+		// The turn is over, what was steered into it is settled, or the goal
+		// rests.
 		w.advance(id)
 	}
 }

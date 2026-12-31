@@ -65,7 +65,7 @@ func TestContractSkillsAndReset(t *testing.T) {
 	if !ok || greet.Source != "repo" || !strings.HasPrefix(greet.Description, "Probe skill") || len(greet.Data) == 0 {
 		t.Fatalf("the project's skill = %+v, %v", greet, ok)
 	}
-	for _, name := range []string{"model", "permissions", "compact", "review", "rename", "new", "clear"} {
+	for _, name := range []string{"model", "permissions", "compact", "review", "goal", "rename", "new", "clear"} {
 		if c, ok := named(cmds, name); !ok || !c.Builtin {
 			t.Errorf("%s = %+v, %v", name, c, ok)
 		}

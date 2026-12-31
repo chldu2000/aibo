@@ -1,0 +1,65 @@
+{"launch":{"agent":"claude","args":["-p","--input-format","\u003carg\u003e","--output-format","\u003carg\u003e","--verbose","--replay-user-messages","--permission-prompt-tool","\u003carg\u003e","--strict-mcp-config","--model","\u003carg\u003e","--tools","\u003carg\u003e","\u003carg\u003e"]}}
+{"sent":{"request":{"subtype":"initialize"},"request_id":"id-66fa1a7df5eb","type":"control_request"}}
+{"got":{"response":{"request_id":"id-66fa1a7df5eb","subtype":"success"},"type":"control_response"}}
+{"sent":{"message":{"content":"\u003ctext HERON\u003e","role":"user"},"type":"user","uuid":"id-61d3faaf8307"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-93d9a6f18896"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-a32566e2c3d4"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-570233884905","subtype":"init","type":"system","uuid":"id-2765df1e0836"}}
+{"got":{"message":{"content":[{"text":"\u003ctext HERON\u003e","type":"text"}],"id":"id-a3b3403066ec","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-570233884905","type":"assistant","uuid":"id-35b68f45850d"}}
+{"got":{"session_id":"id-570233884905","subtype":"thinking_tokens","type":"system","uuid":"id-675eab46a998"}}
+{"got":{"session_id":"id-570233884905","subtype":"thinking_tokens","type":"system","uuid":"id-25e70009afed"}}
+{"got":{"session_id":"id-570233884905","subtype":"thinking_tokens","type":"system","uuid":"id-8743cd340b9b"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext HERON\u003e","role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-61d3faaf8307"}}
+{"got":{"message":{"content":[{"type":"thinking"}],"id":"id-5c2b9f923594","model":"claude-haiku-5-5","role":"assistant","type":"message"},"request_id":"id-e05030e158df","session_id":"id-570233884905","type":"assistant","uuid":"id-fe0a7f2a13cf"}}
+{"got":{"message":{"content":[{"text":"\u003ctext HERON\u003e","type":"text"}],"id":"id-5c2b9f923594","model":"claude-haiku-5-5","role":"assistant","type":"message"},"request_id":"id-e05030e158df","session_id":"id-570233884905","type":"assistant","uuid":"id-f5b2b17f2048"}}
+{"got":{"session_id":"id-570233884905","type":"rate_limit_event","uuid":"id-f0c41fa3fcf6"}}
+{"got":{"message":{"content":[{"text":"\u003ctext HERON\u003e","type":"text"}],"role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-d2ec0c430c10"}}
+{"got":{"message":{"content":[{"text":"\u003ctext HERON\u003e","type":"text"}],"id":"id-088d3c8c7d57","model":"claude-haiku-5-5","role":"assistant","type":"message"},"request_id":"id-8ec97f880387","session_id":"id-570233884905","type":"assistant","uuid":"id-480344e3e4f7"}}
+{"got":{"is_error":false,"session_id":"id-570233884905","stop_reason":"end_turn","subtype":"success","terminal_reason":"completed","type":"result","uuid":"id-b8eb22d3d876"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-f7601de80ae3"}}
+{"sent":{"message":{"content":"\u003ctext\u003e","role":"user"},"type":"user","uuid":"id-05417ab63817"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-8fb16fe646f7"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-c20524450afc"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-570233884905","subtype":"init","type":"system","uuid":"id-2bbf25f15617"}}
+{"got":{"message":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"id":"id-fa05b637a702","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-570233884905","type":"assistant","uuid":"id-d87a4587f0bd"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext\u003e","role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-05417ab63817"}}
+{"got":{"is_error":false,"session_id":"id-570233884905","subtype":"success","type":"result","uuid":"id-c23b9a040106"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-69042d06c6f4"}}
+{"sent":{"message":{"content":"\u003ctext WALRUS\u003e","role":"user"},"type":"user","uuid":"id-e6d59b808054"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-5a9bf00d3729"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-df0821419bf7"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-570233884905","subtype":"init","type":"system","uuid":"id-cbe8ece61276"}}
+{"got":{"message":{"content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-ba1cfc12e984","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-570233884905","type":"assistant","uuid":"id-f326aacd398d"}}
+{"got":{"session_id":"id-570233884905","subtype":"thinking_tokens","type":"system","uuid":"id-c01308b933b7"}}
+{"got":{"session_id":"id-570233884905","subtype":"thinking_tokens","type":"system","uuid":"id-688b9fc3eb58"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext WALRUS\u003e","role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-e6d59b808054"}}
+{"got":{"message":{"content":[{"type":"thinking"}],"id":"id-7afd453759b1","model":"claude-haiku-5-5","role":"assistant","type":"message"},"request_id":"id-fc7bdfb65b05","session_id":"id-570233884905","type":"assistant","uuid":"id-5ce3b4dc5080"}}
+{"got":{"message":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"id":"id-7afd453759b1","model":"claude-haiku-5-5","role":"assistant","type":"message"},"request_id":"id-fc7bdfb65b05","session_id":"id-570233884905","type":"assistant","uuid":"id-50dd47c1f8ac"}}
+{"sent":{"request":{"subtype":"interrupt"},"request_id":"id-a66de6993288","type":"control_request"}}
+{"got":{"response":{"request_id":"id-a66de6993288","subtype":"success"},"type":"control_response"}}
+{"got":{"is_error":false,"session_id":"id-570233884905","stop_reason":"end_turn","subtype":"success","terminal_reason":"completed","type":"result","uuid":"id-f12befdb8de4"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-a3253272020d"}}
+{"sent":{"message":{"content":"\u003ctext\u003e","role":"user"},"type":"user","uuid":"id-077eaa623bca"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-41f92a31f70c"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-3b5c14f6ffe8"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-570233884905","subtype":"init","type":"system","uuid":"id-6e2fce12074a"}}
+{"got":{"message":{"content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-c0ed883f4425","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-570233884905","type":"assistant","uuid":"id-ebbd4fd57f78"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext\u003e","role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-077eaa623bca"}}
+{"got":{"is_error":false,"session_id":"id-570233884905","subtype":"success","type":"result","uuid":"id-07b1477da26e"}}
+{"sent":{"message":{"content":"\u003ctext\u003e","role":"user"},"type":"user","uuid":"id-fb97365dc0e2"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-18ec826e0779"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-3c5be93128c9"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-1333f5dbcb58"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-570233884905","subtype":"init","type":"system","uuid":"id-5ead965ca329"}}
+{"got":{"message":{"content":[{"text":"\u003ctext WALRUS\u003e","type":"text"}],"id":"id-1c0ff16a28d1","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-570233884905","type":"assistant","uuid":"id-9239b2dd3bd0"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext\u003e","role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-fb97365dc0e2"}}
+{"got":{"is_error":false,"session_id":"id-570233884905","subtype":"success","type":"result","uuid":"id-8a684fb06b57"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-35f92836b93f"}}
+{"sent":{"message":{"content":"\u003ctext\u003e","role":"user"},"type":"user","uuid":"id-fd29d3a45c96"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-ce5a527a8451"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-c4f9aad5ffbb"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-570233884905","subtype":"init","type":"system","uuid":"id-5eac5c2fcaa9"}}
+{"got":{"message":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"id":"id-5cdb69455ffd","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-570233884905","type":"assistant","uuid":"id-a3d256408ce0"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext\u003e","role":"user"},"session_id":"id-570233884905","type":"user","uuid":"id-fd29d3a45c96"}}
+{"got":{"is_error":false,"session_id":"id-570233884905","subtype":"success","type":"result","uuid":"id-54d15b39da89"}}
+{"got":{"session_id":"id-570233884905","type":"command_lifecycle","uuid":"id-115040816659"}}

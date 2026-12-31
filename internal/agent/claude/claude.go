@@ -2,7 +2,9 @@
 // `claude -p` per session, speaking stream-json over stdin and stdout.
 //
 // It only runs the user's own, unmodified claude, and never reads or
-// passes on the credentials in ~/.claude: Claude Code signs in by itself.
+// passes on the credentials in ~/.claude: Claude Code signs in by itself. Of
+// that folder it reads only what a session's own record says of its goal
+// (goal_record.go).
 package claude
 
 import (
@@ -172,7 +174,8 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	if err != nil {
 		return nil, err
 	}
-	s := &session{cmd: cmd, stdin: stdin, events: make(chan agent.Event, 256), parser: newParser(), exited: make(chan struct{}), ready: make(chan struct{}), readOnly: opts.ReadOnly}
+	s := &session{cmd: cmd, stdin: stdin, events: make(chan agent.Event, 256), parser: newParser(), exited: make(chan struct{}), ready: make(chan struct{}), readOnly: opts.ReadOnly, model: opts.Model,
+		config: configDir(cmd.Env), recordWait: recordWait}
 	s.parser.log, s.parser.checkpoints = log, !opts.ReadOnly
 	cmd.Stderr = io.MultiWriter(&s.stderr, &agent.LineLog{Log: log})
 	if err := cmd.Start(); err != nil {
@@ -246,6 +249,14 @@ type session struct {
 	// stopNext is set when the user stopped a turn with messages steered
 	// into it still waiting: a turn one of them begins is stopped too.
 	stopNext bool
+	// model is the one last set and confirmed; goals is set, before ready is
+	// closed, when Claude Code takes goals (goal.go).
+	model string
+	goals bool
+	// config is Claude Code's own folder, and recordWait how long the record
+	// of the session there is waited for (goal_record.go).
+	config     string
+	recordWait time.Duration
 }
 
 func (s *session) Events() <-chan agent.Event { return s.events }
@@ -273,9 +284,11 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 		return agent.ErrBusy
 	}
 	s.running = true
+	before := s.parser.goalTrack
+	s.parser.sending(turn)
 	err = s.writeUser(turn.ID, content, false)
 	if err != nil {
-		s.running = false
+		s.running, s.parser.goalTrack = false, before
 	}
 	return err
 }
@@ -329,6 +342,7 @@ func (s *session) read(stdout io.Reader) {
 					s.events <- agent.ModeReported{ID: m}
 				}
 				if cmds, ok := initCommands(sc.Bytes()); ok {
+					s.goals = takesGoals(cmds) && !s.readOnly
 					s.events <- agent.CommandsChanged{Commands: cmds}
 				}
 				close(s.ready)
@@ -341,6 +355,9 @@ func (s *session) read(stdout io.Reader) {
 		evs := s.receive(sc.Bytes())
 		s.mu.Unlock()
 		for _, e := range evs {
+			s.events <- e
+		}
+		for _, e := range s.verdict() {
 			s.events <- e
 		}
 	}
@@ -457,26 +474,6 @@ func (s *session) control(prefix string, request map[string]any) error {
 	defer s.mu.Unlock()
 	s.nextReq++
 	return s.write(map[string]any{"type": "control_request", "request_id": fmt.Sprintf("%s-%d", prefix, s.nextReq), "request": request})
-}
-
-// SetModel switches the model (set_model; "default" is Claude Code's own)
-// and the effort (apply_flag_settings; null is its default), then asks
-// what it uses now (get_settings).
-func (s *session) SetModel(_ context.Context, model, effort string) error {
-	if model == "" {
-		model = "default"
-	}
-	var level any
-	if effort != "" {
-		level = effort
-	}
-	if err := s.control("model", map[string]any{"subtype": "set_model", "model": model}); err != nil {
-		return err
-	}
-	if err := s.control("effort", map[string]any{"subtype": "apply_flag_settings", "settings": map[string]any{"effortLevel": level}}); err != nil {
-		return err
-	}
-	return s.control("settings", map[string]any{"subtype": "get_settings"})
 }
 
 // turnContent is a user message's content: its text, or, with images,

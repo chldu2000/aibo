@@ -117,7 +117,7 @@ func TestSkillCommands(t *testing.T) {
 	for _, c := range cmds[:len(builtins)] {
 		names = append(names, c.Name)
 	}
-	if !slices.Equal(names, []string{"model", "permissions", "compact", "review", "rename", "new", "clear"}) {
+	if !slices.Equal(names, []string{"model", "permissions", "compact", "review", "goal", "rename", "new", "clear"}) {
 		t.Errorf("built-ins = %v", names)
 	}
 	i := slices.IndexFunc(cmds, func(c agent.Command) bool { return c.Name == "probe-greet" })

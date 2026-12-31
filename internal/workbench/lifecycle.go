@@ -62,6 +62,7 @@ func (w *Workbench) Recover(id string, r Recovery) error {
 	s.info.NativeIDs, s.info.NextFork = append(s.info.NativeIDs, ""), nil
 	s.info.ContextUsed, s.info.ContextSize = 0, 0
 	w.addMarker(id, s, model.Marker{Kind: model.Reset, At: w.now()})
+	w.keepGoal(id, s, nil)
 	s.resumeFailed, s.readOnly = nil, false
 	hasMessages := len(s.msgs) > 0
 	w.mu.Unlock()
@@ -200,7 +201,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 	words := last.Text
 	if last.Command != nil {
 		c, err := w.invoked(s, last.Command.Name)
-		if err == nil && controlled(c) {
+		if err == nil && controlled(c) && c.Handling != agent.ByGoal { // sendGoal sent it
 			err = w.slashError(s, c.Name) // the Agent's own no longer
 		}
 		if err != nil {
@@ -272,6 +273,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 func (w *Workbench) finishRun(id string, s *session) {
 	w.history.check = true
 	s.running, s.commandSeq, s.connecting = false, 0, NotConnecting
+	w.turnDue(id, s)
 	w.retire(id, s)
 	w.awaitSteers(id, s, s.stopped)
 }
@@ -295,6 +297,7 @@ func (w *Workbench) detach(id string, s *session) agent.Session {
 	n := s.native
 	s.native = nil
 	s.backgroundCommands = nil
+	w.goalAdrift(id, s)
 	w.loseSteers(id, s)
 	w.commandsGone(id, s)
 	w.mcp.Revoke(id)

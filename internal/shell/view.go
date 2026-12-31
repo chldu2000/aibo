@@ -184,6 +184,7 @@ func (s *Shell) pane(c *ui.Context) {
 			}
 		})
 		s.windowCapsule(c)
+		s.goalBar(c, x, v, rail)
 		// The composer, and all that floats above it, are as wide as the
 		// messages at most, under them.
 		composer := ui.Row(c).Absolute().Bottom(16).Left(16).Right(16 + rail).Justify(ui.Center).Children(func() {
@@ -341,7 +342,7 @@ func (s *Shell) messages(c *ui.Context, x model.Session, v *sessionView, markers
 			v.hover = 0
 			c.After(0)
 		}
-	}).Padding(76, streamRight(v.listWidth), bottomRoom(v.composerHeight), streamLeft(v.listWidth, gutter)).Gap(10).Children(func() {
+	}).Padding(76+goalRoom(v), streamRight(v.listWidth), bottomRoom(v.composerHeight), streamLeft(v.listWidth, gutter)).Gap(10).Children(func() {
 		if len(v.msgs)+len(v.outbox) == 0 {
 			s.emptySession(c, x, v)
 		}
@@ -463,9 +464,7 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 				v.draft = ""
 			}
 			if running && !s.wb.Status(x.ID).RollingBack && roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Margin(0, 0, 0, 6).Clicked() {
-				if err := s.wb.Stop(x.ID); err != nil {
-					s.notice = s.say(err)
-				}
+				s.stop(x.ID)
 			}
 		})
 		if s.pull.open && (input.PressedInside() || toolbar.PressedInside() && !atButton.PressedInside()) {

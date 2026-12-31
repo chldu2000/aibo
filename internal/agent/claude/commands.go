@@ -35,6 +35,8 @@ var builtins = map[string]agent.Handling{
 	"rename": agent.ByRename,
 	// A new native session, which system/init then names.
 	"clear": agent.ByReset,
+	// A turn that goes on until the goal is met (goal.go).
+	"goal": agent.ByGoal,
 }
 
 // ruledOut are the built-ins ruled out, for the contract test to tell
@@ -44,7 +46,7 @@ var builtins = map[string]agent.Handling{
 var ruledOut = map[string]bool{
 	"doctor": true, "color": true, "focus": true, "reload-plugins": true,
 	"agents": true, "extra-usage": true, "__remote-workflow": true, "workflow-launch-exec": true,
-	"mcp": true, "config": true, "loop": true, "goal": true,
+	"mcp": true, "config": true, "loop": true,
 	"autocompact": true, "fast": true, "heapdump": true, "usage-credits": true, "recap": true, "list-agents": true,
 	// New in 2.1.332, not tested yet.
 	"design": true, "design-sync": true, "design-consent": true, "design-revoke": true,

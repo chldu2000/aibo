@@ -213,6 +213,8 @@ func (w *Workbench) rollbackBlocked(s *session, ws model.Workspace) error {
 		return ErrNeedsRecovery
 	case len(s.queue) > 0:
 		return ErrQueueReset
+	case s.info.Goal.Open():
+		return ErrGoalOpen
 	case ws.Missing:
 		return ErrWorkspaceMissing
 	}
@@ -412,6 +414,7 @@ func (w *Workbench) forkInPlace(id string, s *session, p rollbackPlan) error {
 	if err != nil {
 		return err
 	}
+	does := declarations(native)
 	w.mu.Lock()
 	switch {
 	case w.closing:
@@ -427,7 +430,8 @@ func (w *Workbench) forkInPlace(id string, s *session, p rollbackPlan) error {
 		native.Close()
 		return err
 	}
-	s.native, s.lastActive = native, w.now()
+	s.connected(native, does)
+	s.lastActive = w.now()
 	w.pumps.Add(1)
 	w.mu.Unlock()
 	go w.pump(id, native)

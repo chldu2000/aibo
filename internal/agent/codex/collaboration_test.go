@@ -18,6 +18,8 @@ func TestCollaborationModesFromCapture(t *testing.T) {
 			return probeMessage(t, lines[4]).Result
 		case "turn/start":
 			return json.RawMessage(`{"turn":{"id":"T"}}`)
+		case "thread/goal/get":
+			return json.RawMessage(`{"goal":null}`)
 		default:
 			t.Errorf("unexpected method %s", method)
 			return nil

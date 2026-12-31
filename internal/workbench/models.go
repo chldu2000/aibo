@@ -2,44 +2,91 @@ package workbench
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"github.com/chldu2000/aibo/internal/agent"
 )
 
+// ErrModelChanging: the Agent is asked to take another model just now.
+var ErrModelChanging = errors.New("the model is being changed already")
+
+// modelTimeout is how long an Agent may take over a model.
+const modelTimeout = 15 * time.Second
+
 // SetModel changes a session's model and reasoning effort, empty for the
-// Agent's own, from its next turn on: only while no turn runs, which
-// ErrTurnRunning says. A running native session changes at once, and then
-// reports what it uses (Status.Model, Status.Effort); else the session
-// starts on them.
+// Agent's own: from its next turn on, or, while a turn runs, as
+// Status.ModelTiming says (ErrTurnRunning when it cannot be then). A running
+// native session is asked first, and then reports what it uses
+// (Status.Model, Status.Effort): when it does not take them, the session
+// keeps those it had. Else the session starts on them. What is queued runs
+// on what the session has as its turn begins.
 func (w *Workbench) SetModel(sessionID, model, effort string) error {
 	w.mu.Lock()
 	s, ok := w.sessions[sessionID]
-	if !ok {
+	switch {
+	case !ok:
 		w.mu.Unlock()
 		return ErrNoSuchSession
-	}
-	if s.busy() {
+	case s.modelChanging:
+		w.mu.Unlock()
+		return ErrModelChanging
+	case s.busy() && (s.rolling || s.native == nil || s.goal.timing == agent.ModelBetweenTurns):
 		w.mu.Unlock()
 		return ErrTurnRunning
 	}
-	if err := w.st.SetModel(sessionID, model, effort); err != nil {
+	native := s.native
+	if native == nil {
+		err := w.saveModel(sessionID, s, model, effort)
+		if err == nil {
+			// What it last said no longer holds; it says again as it starts.
+			s.reported = agent.SettingsReported{}
+		}
 		w.mu.Unlock()
+		if err == nil {
+			w.notify(Change{SessionID: sessionID})
+		}
+		return err
+	}
+	old, oldEffort := s.info.Model, s.info.Effort
+	s.modelChanging = true
+	w.mu.Unlock()
+	w.notify(Change{SessionID: sessionID})
+
+	ctx, cancel := context.WithTimeout(context.Background(), modelTimeout)
+	defer cancel()
+	err := native.SetModel(ctx, model, effort)
+	taken := err == nil
+	w.mu.Lock()
+	if taken {
+		if err = ErrNoSuchSession; w.sessions[sessionID] == s {
+			err = w.saveModel(sessionID, s, model, effort)
+		}
+	}
+	w.mu.Unlock()
+	if taken && err != nil {
+		if back := native.SetModel(ctx, old, oldEffort); back != nil {
+			w.log.Warn("the model was not put back", "session", sessionID, "error", back.Error())
+		}
+	}
+	w.mu.Lock()
+	s.modelChanging = false
+	w.mu.Unlock()
+	if err != nil {
+		w.log.Warn("model not set", "session", sessionID, "error", err.Error())
+	}
+	w.notify(Change{SessionID: sessionID})
+	w.advance(sessionID)
+	return err
+}
+
+// saveModel records a session's model and effort. w.mu is held.
+func (w *Workbench) saveModel(id string, s *session, model, effort string) error {
+	if err := w.st.SetModel(id, model, effort); err != nil {
 		return err
 	}
 	s.info.Model, s.info.Effort = model, effort
-	native := s.native
-	w.log.Info("model set", "session", sessionID, "model", model, "effort", effort, "connected", native != nil)
-	if native == nil {
-		// What it last said no longer holds; it says again as it starts.
-		s.reported = agent.SettingsReported{}
-	}
-	w.mu.Unlock()
-	if native != nil {
-		if err := native.SetModel(context.Background(), model, effort); err != nil {
-			return err
-		}
-	}
-	w.notify(Change{SessionID: sessionID})
+	w.log.Info("model set", "session", id, "model", model, "effort", effort, "connected", s.native != nil, "running", s.running)
 	return nil
 }
 

@@ -270,8 +270,10 @@ type Session interface {
 	// its mode itself.
 	SetMode(ctx context.Context, mode string) error
 	// SetModel changes the model and the reasoning effort, empty for the
-	// Agent's own, for the turns to come; only between turns. The Agent
-	// then reports what it uses (SettingsReported).
+	// Agent's own, for the turns to come; only between turns, unless
+	// ModelTimer says otherwise. The Agent then reports what it uses
+	// (SettingsReported). After an error it uses what it did before, as far
+	// as the adapter can see to that.
 	SetModel(ctx context.Context, model, effort string) error
 	// Close ends the native session's process or connection.
 	Close() error

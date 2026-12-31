@@ -265,6 +265,12 @@ func (s *Shell) openControl(id string, control agent.Handling) {
 	switch control {
 	case agent.ByMode:
 		s.modeMenu = modeState{open: true}
+	case agent.ByGoal:
+		if g := s.wb.Goal(id); g.Goal.Open() {
+			s.notice = locales.ErrGoalExists()
+		} else {
+			s.writeGoal(id)
+		}
 	case agent.ByEffort:
 		s.modelsOf(x.Agent, workbench.LoadModels)
 		s.modelMenu.models, s.modelMenu.efforts = false, true

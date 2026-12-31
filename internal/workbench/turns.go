@@ -45,6 +45,9 @@ type Outgoing struct {
 	// invokes (ADR 0008), or one of its aliases; Text is then what follows
 	// it, and may be empty.
 	Command string
+	// goal is set for the command sendGoal sends, which goes to the Agent
+	// though a control stands for it.
+	goal bool
 }
 
 // SendMessage sends a message, with the references drafted for the
@@ -180,6 +183,7 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 			}
 			p.refs = append(p.refs, *r)
 		}
+	case o.goal: // the composer's references are not for it
 	default:
 		for _, r := range w.drafts(id) {
 			p.refs = append(p.refs, *r)
@@ -207,15 +211,19 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 		if retry != "" {
 			// Sent again, it must still be there, if that can be told, and
 			// still be the Agent's.
-			if _, told := w.knownCommands(s); told && !w.isCommand(s, o.Command) || controlled(c) {
+			if _, told := w.knownCommands(s); told && !w.isCommand(s, o.Command) || controlled(c) && !o.goal {
 				err := w.slashError(s, o.Command)
 				w.mu.Unlock()
 				return nil, err
 			}
 		}
-		if controlled(c) {
+		if controlled(c) && !o.goal {
 			w.mu.Unlock()
 			return w.acceptControl(id, c, text)
+		}
+		if o.goal {
+			// An Agent just started may not have told its commands yet.
+			c.Handling, c.Builtin = agent.ByGoal, true
 		}
 		cmd = &c
 	}
@@ -385,6 +393,7 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 		if err != nil {
 			return nil, err
 		}
+		does := declarations(native)
 		w.mu.Lock()
 		switch {
 		case w.closing:
@@ -410,7 +419,7 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 			native.Close()
 			return nil, err
 		}
-		s.native = native
+		s.connected(native, does)
 		s.lastActive = w.now()
 		w.pumps.Add(1)
 		w.mu.Unlock()
@@ -507,7 +516,8 @@ func (w *Workbench) fail(id, turn string, step Step, err error) {
 	w.notify(Change{SessionID: id})
 }
 
-// Stop pauses the session's queue, then interrupts its running turn. A
+// Stop pauses the session's queue and its goal, then interrupts its running
+// turn, also when the Agent did not pause the goal (GoalState.Err). A
 // message not recorded yet, as while the Agent starts, is canceled at once
 // and stays in the outbox, or the queue it came from; the start goes on,
 // for whoever needs it next.
@@ -520,6 +530,14 @@ func (w *Workbench) Stop(id string) error {
 	}
 	s.pause(PausedStopped)
 	s.stopped = s.running
+	// One set going, but not told yet, goes on as well.
+	going := s.goalGoing() || s.goal.awaited == agent.GoalActive
+	if s.goal.held = false; going || s.goal.changing || s.goal.due {
+		s.goal.stopped = true
+		if !s.running {
+			s.halt = PausedStopped
+		}
+	}
 	if p := s.sending(); p != nil {
 		p.attempt, p.state, p.err = "", PendingCanceled, nil
 		if p.queued != nil {
@@ -541,6 +559,9 @@ func (w *Workbench) Stop(id string) error {
 	if native == nil {
 		return nil
 	}
+	if going {
+		w.stopGoal(id, s, native)
+	}
 	return native.Interrupt(context.Background())
 }
 
@@ -559,6 +580,7 @@ func (w *Workbench) pump(id string, native agent.Session) {
 		return
 	}
 	s.native = nil
+	w.goalAdrift(id, s)
 	w.loseSteers(id, s)
 	w.commandsGone(id, s)
 	w.mcp.Revoke(id)

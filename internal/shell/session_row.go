@@ -122,6 +122,10 @@ func (s *Shell) sessionMenu(m *ui.Menu, x model.Session) {
 			s.notice = s.say(err)
 		}
 	}
+	if g := s.wb.Goal(x.ID); g.Support.Goals && !g.Goal.Open() && m.Item(locales.GoalMenu()).Chosen() {
+		s.goTo(x.ID, 0, 0)
+		s.writeGoal(x.ID)
+	}
 	if m.Item(locales.AskAsideMenu()).Chosen() {
 		s.goTo(x.ID, 0, 0)
 		s.openAside(x.ID, 0, 0)

@@ -96,6 +96,8 @@ type Shell struct {
 	cmds commandPanel
 	// queue is what the window does with the queues.
 	queue queueUI
+	// goal is a goal being written, or nil.
+	goal *goalEdit
 	// choosingAgent is the workspace whose "+" shows the Agents to start
 	// a session with.
 	choosingAgent string
@@ -183,6 +185,8 @@ type sessionView struct {
 	// composerHeight is how tall the composer and what floats above it were
 	// last frame, which the messages leave room for under their last.
 	composerHeight float32
+	// goalHeight is how tall the goal under the header was, 0 without one.
+	goalHeight float32
 	// hover is the message the pointer was over last frame, by its seq,
 	// which shows its number then; 0 when none.
 	hover int

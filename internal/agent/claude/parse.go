@@ -66,6 +66,7 @@ type parser struct {
 	// boundary is the UUID of the main conversation's last message in the
 	// turn, while that is the model's: where a fork after the turn ends.
 	boundary string
+	goalTrack
 }
 
 // interruptedNote is the user message Claude Code adds when a turn is
@@ -224,6 +225,8 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 		case "thinking_tokens":
 			// About how many tokens its reasoning took so far
 			// (testdata/edit.jsonl), which aibo does not show.
+		case goalEvent:
+			return p.goalNews(raw)
 		default:
 			p.unknown(e, raw)
 		}
@@ -232,6 +235,8 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 		// new native session (its new_conversation_id does not).
 		p.model = ""
 		return []agent.Event{agent.ContextReset{}}
+	case goalEvent:
+		return p.goalNews(raw)
 	case "rate_limit_event":
 		// Its plan's limits; a limit hit fails the turn, which says so.
 	case "stream_event":
@@ -371,6 +376,8 @@ func (p *parser) assistant(e envelope, raw []byte) []agent.Event {
 		p.boundary = e.UUID
 		if local || m.Model == "<synthetic>" {
 			p.boundary = "" // Claude Code's own words, not the model's
+		} else {
+			p.worked = true
 		}
 		if used := m.Usage.Input + m.Usage.CacheCreation + m.Usage.CacheRead; used > 0 {
 			out = append(out, agent.ContextUsage{Used: used})

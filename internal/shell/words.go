@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -76,6 +77,13 @@ var known = []struct {
 	{workbench.ErrRolledBack, locales.ErrRolledBack, false},
 	{workbench.ErrPreviewStale, locales.ErrPreviewStale, false},
 	{agent.ErrNoCheckpoint, locales.ErrNoCheckpoint, true},
+	{workbench.ErrGoalExists, locales.ErrGoalExists, false},
+	{workbench.ErrNoGoal, locales.ErrNoGoal, false},
+	{workbench.ErrGoalOpen, locales.ErrGoalOpen, false},
+	{workbench.ErrGoalStopped, locales.ErrGoalStopped, false},
+	{agent.ErrGoalUnsupported, locales.ErrGoalUnsupported, false},
+	{workbench.ErrModelChanging, locales.ErrModelChanging, false},
+	{context.DeadlineExceeded, locales.ErrAgentSilent, false},
 	{workbench.ErrCannotSide, locales.ErrCannotSide, false},
 	{workbench.ErrReadOnlySession, locales.ErrReadOnlySession, false},
 	{workbench.ErrBadSettings, locales.ErrBadSettings, false},
@@ -124,6 +132,9 @@ func (s *Shell) say(err error) string {
 	if errors.As(err, &pick) {
 		if pick.Control == agent.ByMode {
 			return locales.ErrPickMode()
+		}
+		if pick.Control == agent.ByGoal {
+			return locales.ErrPickGoal()
 		}
 		return locales.ErrPickModel()
 	}

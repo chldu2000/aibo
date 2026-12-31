@@ -73,6 +73,7 @@ type Agent struct {
 	revert      func(agent.RevertPoint) error
 	rewind      Rewind
 	checkpoints int
+	goals       goals // goal.go
 }
 
 // Branch sets whether the fake forks its sessions at turns (agent.Forker)
@@ -373,6 +374,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	s.events <- agent.NativeSessionStarted{ID: id}
 	s.events <- reported(opts.Model, opts.Effort)
 	s.events <- modeOf(opts.Mode)
+	s.openGoal()
 	a.mu.Lock()
 	if a.fromSession {
 		s.events <- agent.CommandsChanged{Commands: append([]agent.Command(nil), a.commands...)}
@@ -414,6 +416,7 @@ type session struct {
 	mu     sync.Mutex
 	cancel context.CancelFunc // of the running turn
 	closed bool
+	goal   *agent.Goal
 	turns  sync.WaitGroup
 }
 
@@ -441,6 +444,12 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	if s.cancel != nil {
 		return errors.New("fake: a turn is already running")
 	}
+	s.begin(turn, acked, checkpoint)
+	return nil
+}
+
+// begin runs a turn. s.mu is held.
+func (s *session) begin(turn agent.Turn, acked bool, checkpoint string) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
 	s.turns.Add(1)
@@ -470,8 +479,8 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 		}
 		s.events <- end
 		cancel()
+		s.goOn()
 	}()
-	return nil
 }
 
 func (s *session) Interrupt(context.Context) error {
@@ -523,8 +532,14 @@ func modeOf(mode string) agent.ModeReported {
 // SetModel applies to the turns to come, which see it in their options,
 // and reports it as what the fake uses.
 func (s *session) SetModel(_ context.Context, model, effort string) error {
+	s.agent.mu.Lock()
+	fail, during := s.agent.goals.models, s.agent.goals.timing != agent.ModelBetweenTurns
+	s.agent.mu.Unlock()
+	if fail != nil {
+		return fail
+	}
 	s.mu.Lock()
-	if s.cancel != nil {
+	if s.cancel != nil && !during {
 		s.mu.Unlock()
 		return errors.New("fake: a turn is running")
 	}

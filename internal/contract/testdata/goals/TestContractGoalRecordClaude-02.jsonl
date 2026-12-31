@@ -1,0 +1,5 @@
+{"record":{"attachment":{"condition":"\u003ctext HERON\u003e","met":false,"sentinel":true,"type":"goal_status"},"type":"attachment","uuid":"id-8ae806ac7ca9"}}
+{"record":{"attachment":{"condition":"\u003ctext HERON\u003e","met":false,"reason":"\u003ctext HERON\u003e","type":"goal_status"},"type":"attachment","uuid":"id-8bda69c98823"}}
+{"record":{"attachment":{"condition":"\u003ctext HERON\u003e","durationMs":9166,"iterations":2,"met":true,"reason":"\u003ctext HERON\u003e","tokens":1227,"type":"goal_status"},"type":"attachment","uuid":"id-3269e043a223"}}
+{"record":{"attachment":{"condition":"\u003ctext WALRUS\u003e","met":false,"sentinel":true,"type":"goal_status"},"type":"attachment","uuid":"id-26b88e122202"}}
+{"record":{"attachment":{"condition":"\u003ctext WALRUS\u003e","met":true,"sentinel":true,"type":"goal_status"},"type":"attachment","uuid":"id-e686582f641d"}}

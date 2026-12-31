@@ -50,6 +50,8 @@ const (
 	// ByReset: it clears the Agent's context, as a turn that reports
 	// ContextReset.
 	ByReset Handling = "reset"
+	// ByGoal: it gives the session a goal, or clears it (goal.go).
+	ByGoal Handling = "goal"
 )
 
 // Answers reports whether the command is called name, by its name or an

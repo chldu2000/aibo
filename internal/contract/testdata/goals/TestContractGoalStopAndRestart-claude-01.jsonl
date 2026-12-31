@@ -1,0 +1,17 @@
+{"launch":{"agent":"claude","args":["-p","--input-format","\u003carg\u003e","--output-format","\u003carg\u003e","--verbose","--include-partial-messages","--forward-subagent-text","--replay-user-messages","--permission-prompt-tool","\u003carg\u003e","--model","\u003carg\u003e","--permission-mode","\u003carg\u003e","--allow-dangerously-skip-permissions","--mcp-config","\u003carg\u003e","--strict-mcp-config","--allowedTools","\u003carg\u003e"]}}
+{"sent":{"request":{"subtype":"initialize"},"request_id":"id-66fa1a7df5eb","type":"control_request"}}
+{"got":{"response":{"request_id":"id-66fa1a7df5eb","subtype":"success"},"type":"control_response"}}
+{"sent":{"request":{"subtype":"get_settings"},"request_id":"id-2736529427d1","type":"control_request"}}
+{"got":{"response":{"request_id":"id-2736529427d1","response":{"applied":{"effort":"medium","model":"claude-haiku-5-5"}},"subtype":"success"},"type":"control_response"}}
+{"sent":{"message":{"content":"\u003ctext WALRUS HERON\u003e","role":"user"},"type":"user","uuid":"id-fa0a523fd883"}}
+{"got":{"session_id":"id-047518f0f930","type":"command_lifecycle","uuid":"id-0c8e4fe1ae4d"}}
+{"got":{"session_id":"id-047518f0f930","type":"command_lifecycle","uuid":"id-397bf4abfc33"}}
+{"got":{"model":"claude-haiku-5-5","session_id":"id-047518f0f930","subtype":"init","type":"system","uuid":"id-b53c0bfceae2"}}
+{"got":{"message":{"content":[{"text":"\u003ctext WALRUS HERON\u003e","type":"text"}],"id":"id-335415864ef3","model":"\u003csynthetic\u003e","role":"assistant","stop_reason":"end_turn","type":"message"},"session_id":"id-047518f0f930","type":"assistant","uuid":"id-578aec707def"}}
+{"got":{"session_id":"id-047518f0f930","status":"requesting","subtype":"status","type":"system","uuid":"id-7b69bb0f1a35"}}
+{"sent":{"request":{"subtype":"interrupt"},"request_id":"id-837f158ae1a7","type":"control_request"}}
+{"got":{"response":{"request_id":"id-837f158ae1a7","subtype":"success"},"type":"control_response"}}
+{"got":{"isReplay":true,"message":{"content":"\u003ctext WALRUS HERON\u003e","role":"user"},"session_id":"id-047518f0f930","type":"user","uuid":"id-fa0a523fd883"}}
+{"got":{"message":{"content":[{"text":"\u003ctext\u003e","type":"text"}],"role":"user"},"session_id":"id-047518f0f930","type":"user","uuid":"id-c17e08fbc805"}}
+{"got":{"is_error":true,"session_id":"id-047518f0f930","subtype":"error_during_execution","terminal_reason":"aborted_streaming","type":"result","uuid":"id-32c391db901e"}}
+{"got":{"session_id":"id-047518f0f930","type":"command_lifecycle","uuid":"id-27bc905bc807"}}

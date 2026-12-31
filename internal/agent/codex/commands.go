@@ -23,6 +23,7 @@ var builtins = []agent.Command{
 	// review/start: the uncommitted changes, or what the words after it ask
 	// for (its "custom" target).
 	{Name: "review", Description: "review my current changes and find issues", ArgumentHint: "[instructions]", Builtin: true},
+	{Name: "goal", Description: "set a goal to keep working towards", ArgumentHint: "<objective> | clear", Builtin: true, Handling: agent.ByGoal},
 	{Name: "rename", Description: "rename the current thread", ArgumentHint: "<name>", Builtin: true, Handling: agent.ByRename},
 	{Name: "new", Description: "start a new chat during a conversation", Builtin: true, Handling: agent.ByReset},
 	{Name: "clear", Description: "clear the terminal and start a new chat", Builtin: true, Handling: agent.ByReset},
@@ -194,7 +195,7 @@ func (s *session) reset(turnID string) {
 	json.Unmarshal(raw, &res)
 	s.mu.Lock()
 	old := s.id
-	s.id = res.Thread.ID
+	s.id, s.goal = res.Thread.ID, nil
 	// The effort goes with the first turn, as on Start.
 	s.effort = s.current.effort
 	s.effective = threadSettings(raw)

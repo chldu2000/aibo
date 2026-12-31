@@ -275,7 +275,7 @@ func (w *Workbench) invoked(s *session, name string) (agent.Command, error) {
 // command, not the Agent (ADR 0007).
 func controlled(c agent.Command) bool {
 	switch c.Handling {
-	case agent.ByModel, agent.ByEffort, agent.ByCompact, agent.ByRename, agent.ByMode:
+	case agent.ByModel, agent.ByEffort, agent.ByCompact, agent.ByRename, agent.ByMode, agent.ByGoal:
 		return true
 	}
 	return false
@@ -289,7 +289,7 @@ var ErrPick = errors.New("the command needs a choice")
 // PickError names the control to choose with. It is ErrPick.
 type PickError struct {
 	// Control is the command's handling: agent.ByModel, ByEffort (both
-	// the model control) or ByMode.
+	// the model control), ByMode or ByGoal.
 	Control agent.Handling
 }
 
@@ -298,11 +298,16 @@ func (e *PickError) Unwrap() error { return ErrPick }
 
 // acceptControl is control for accept: compacting, a turn of its own
 // that may wait for its native session to start, returns the rest of it
-// (acceptCompact); the other controls are carried out at once.
+// (acceptCompact), and so does a goal; the other controls are carried out at
+// once.
 func (w *Workbench) acceptControl(id string, c agent.Command, arg string) (func() error, error) {
-	if c.Handling == agent.ByCompact {
+	switch c.Handling {
+	case agent.ByCompact:
 		w.log.Info("agent command by control", "session", id, "command", c.Name, "handling", string(c.Handling))
 		return w.acceptCompact(id)
+	case agent.ByGoal:
+		w.log.Info("agent command by control", "session", id, "command", c.Name, "handling", string(c.Handling))
+		return w.acceptGoalCommand(id, arg)
 	}
 	return nil, w.control(id, c, arg)
 }

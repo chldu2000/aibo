@@ -95,8 +95,27 @@ func modelInUse(x model.Session, st workbench.Status, list []agent.Model) using 
 	return u
 }
 
-// modelControls are the composer's model and reasoning effort: menus
-// while no turn runs, which change them from the next turn on.
+// turnModel says when the model chosen is used, and while the Agent says it
+// uses another in the running turn, which.
+func turnModel(x model.Session, st workbench.Status, list []agent.Model, when string) string {
+	if x.Model == "" || st.Model == "" || st.Model == x.Model {
+		return when
+	}
+	now := st.Model
+	for _, m := range list {
+		if m.Runs(st.Model) {
+			if m.ID == x.Model {
+				return when
+			}
+			now = m.Name
+		}
+	}
+	return locales.ModelThisTurn(now) + " · " + when
+}
+
+// modelControls are the composer's model and reasoning effort: menus, which
+// change them from the next turn on, or in the running one where the Agent
+// takes them then (workbench.Status.ModelTiming).
 func (s *Shell) modelControls(c *ui.Context, x model.Session, running bool) {
 	t := c.Theme()
 	st := &s.modelMenu
@@ -111,9 +130,26 @@ func (s *Shell) modelControls(c *ui.Context, x model.Session, running bool) {
 		ms = s.modelsOf(x.Agent, demand)
 	}
 	u := modelInUse(x, status, ms.Models)
+	// when says when a model chosen while a turn runs is used, "" without one.
+	when, locked := "", status.ModelChanging
+	if running {
+		switch status.ModelTiming {
+		case agent.ModelNextTurn:
+			when = locales.ModelFromNextTurn()
+		case agent.ModelNextRequest:
+			when = locales.ModelFromNextRequest()
+		default:
+			locked = true
+		}
+	}
 	tip := func(what string) string {
-		if running {
+		switch {
+		case status.ModelChanging:
+			return locales.ErrModelChanging()
+		case locked:
 			return locales.ChangeAfter(what)
+		case when != "":
+			return withDetail(locales.ClickToChange(what), when)
 		}
 		return locales.ClickToChange(what)
 	}
@@ -134,8 +170,8 @@ func (s *Shell) modelControls(c *ui.Context, x model.Session, running bool) {
 		chip("cpu", u.name, locales.ModelLabel(u.name), locales.ModelHeading(), false)
 		return
 	}
-	mb := chip("cpu", u.name, locales.ModelLabel(u.name), tip(locales.ModelWord()), !running)
-	if mb.Clicked() && !running {
+	mb := chip("cpu", u.name, locales.ModelLabel(u.name), tip(locales.ModelWord()), !locked)
+	if mb.Clicked() && !locked {
 		st.models, st.efforts = !st.models, false
 		if st.models {
 			st.query, st.chosen, st.reveal = "", -1, true
@@ -146,8 +182,11 @@ func (s *Shell) modelControls(c *ui.Context, x model.Session, running bool) {
 			ms = s.modelsOf(x.Agent, demand)
 		}
 	}
-	if running {
+	if locked {
 		st.models, st.efforts = false, false
+	}
+	if when != "" {
+		ui.Text(c, turnModel(x, status, ms.Models, when)).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Shrink(1).MinWidth(0)
 	}
 	ui.Popover(c, mb, &st.models, func() {
 		// The menu opens by the composer: as tall as the window has room
@@ -234,8 +273,8 @@ func (s *Shell) modelControls(c *ui.Context, x model.Session, running bool) {
 	if effort == "" {
 		effort = locales.ModeDefault()
 	}
-	eb := chip("gauge.with.dots.needle.33percent", effort, locales.EffortLabel(effort), tip(locales.EffortWord()), !running)
-	if eb.Clicked() && !running {
+	eb := chip("gauge.with.dots.needle.33percent", effort, locales.EffortLabel(effort), tip(locales.EffortWord()), !locked)
+	if eb.Clicked() && !locked {
 		st.efforts, st.models = !st.efforts, false
 	}
 	ui.Popover(c, eb, &st.efforts, func() {
@@ -262,12 +301,27 @@ func (s *Shell) modelControls(c *ui.Context, x model.Session, running bool) {
 }
 
 // setModel puts x on model m with effort, or, when m takes no such
-// effort, its default one.
+// effort, its default one. The window does not wait for an Agent that runs;
+// when it turns the model down, the one before stands.
 func (s *Shell) setModel(x model.Session, m agent.Model, effort string) {
 	if effort != "" && !slices.Contains(m.Efforts, effort) {
 		effort = m.DefaultEffort
 	}
-	if err := s.wb.SetModel(x.ID, m.ID, effort); err != nil {
-		s.notice = s.failed(locales.ModelFailed, err)
+	set := func() string {
+		if err := s.wb.SetModel(x.ID, m.ID, effort); err != nil {
+			return s.failed(locales.ModelFailed, err)
+		}
+		return ""
 	}
+	if !s.wb.Status(x.ID).Connected {
+		if failed := set(); failed != "" {
+			s.notice = failed
+		}
+		return
+	}
+	go func() {
+		if failed := set(); failed != "" {
+			s.later(func() { s.notice = failed })
+		}
+	}()
 }

@@ -50,8 +50,10 @@ func (s *session) steering() bool {
 }
 
 // busy reports whether a turn runs, or may yet begin with a message steered
-// too late for the one before. w.mu is held.
-func (s *session) busy() bool { return s.running || s.rolling || s.steering() }
+// too late for the one before, or for the goal. w.mu is held.
+func (s *session) busy() bool {
+	return s.running || s.rolling || s.steering() || s.goal.changing || s.goal.awaited != "" || s.goal.due || s.goalGoing()
+}
 
 // takesSteering reports whether messages can join the turn cmd begins, nil
 // for one of words: what an Agent's own commands do is no conversation.

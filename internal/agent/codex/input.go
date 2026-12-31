@@ -81,17 +81,6 @@ func (s *session) turnParams(text string, images []agent.Image) map[string]any {
 	return params
 }
 
-// SetModel applies a model and an effort from the next turn, as SetMode
-// does; Codex then reports them (thread/settings/updated). Empty ones
-// leave what the thread uses: Codex's own cannot be asked for by name.
-func (s *session) SetModel(_ context.Context, model, effort string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.model, s.effort = model, effort
-	s.current.model, s.current.effort = model, effort
-	return nil
-}
-
 // SetMode applies a preset from the next turn: Codex takes its settings
 // with turn/start, and reports them (thread/settings/updated).
 func (s *session) SetMode(_ context.Context, mode string) error {

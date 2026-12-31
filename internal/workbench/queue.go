@@ -63,6 +63,8 @@ const (
 	PausedAgent QueuePause = "agent"
 	// PausedRollback: going back was not done whole (RollBack).
 	PausedRollback QueuePause = "rollback"
+	// PausedGoal: the Agent did not pause its goal for the queue.
+	PausedGoal QueuePause = "goal"
 )
 
 // Queue is a session's queue at one moment.
@@ -202,6 +204,11 @@ func (w *Workbench) addQueued(id string, o Outgoing, steer bool) error {
 		w.mu.Unlock()
 		if err != nil {
 			return err
+		}
+		if c.Handling == agent.ByGoal {
+			// Its own turn, if it takes one, waits for none (ErrTurnRunning).
+			rest, err := w.acceptGoalCommand(id, arg)
+			return finishLater(rest, err, nil)
 		}
 		if controlled(c) && c.Handling != agent.ByCompact {
 			return w.control(id, c, arg)
@@ -550,7 +557,7 @@ func (w *Workbench) claim(id string) (*queued, Outgoing) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	s := w.sessions[id]
-	if s == nil || w.closing || s.busy() || s.handing || s.paused != NotPaused || s.resumeFailed != nil {
+	if s == nil || w.closing || s.busy() || s.handing || s.modelChanging || s.paused != NotPaused || s.resumeFailed != nil {
 		return nil, Outgoing{}
 	}
 	i := slices.IndexFunc(s.queue, func(q *queued) bool { return q.State == model.QueuedWaiting })
@@ -567,8 +574,9 @@ func (w *Workbench) claim(id string) (*queued, Outgoing) {
 
 // advance sends the first message of the queue if it is its turn. It is
 // called whenever that may have come about, without w.mu, and does not
-// wait for the Agent.
+// wait for the Agent. The goal makes way for the queue, and goes on after it.
 func (w *Workbench) advance(id string) {
+	w.steerGoal(id)
 	for {
 		q, o := w.claim(id)
 		if q == nil {

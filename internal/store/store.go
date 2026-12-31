@@ -161,7 +161,7 @@ func createSession(db execer, x model.Session) error {
 
 // Sessions returns every session, most recently active first.
 func (s *Store) Sessions() ([]model.Session, error) {
-	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size, origin, temporary, read_only, fork_point FROM sessions ORDER BY active_at DESC, rowid DESC`)
+	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size, origin, temporary, read_only, fork_point, goal FROM sessions ORDER BY active_at DESC, rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -169,9 +169,9 @@ func (s *Store) Sessions() ([]model.Session, error) {
 	for rows.Next() {
 		var x model.Session
 		var kind string
-		var rules, dirs, origin, point sql.NullString
+		var rules, dirs, origin, point, goal sql.NullString
 		var created, active sql.NullInt64
-		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize, &origin, &x.Temporary, &x.ReadOnly, &point); err != nil {
+		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize, &origin, &x.Temporary, &x.ReadOnly, &point, &goal); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -187,6 +187,9 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		}
 		if point.Valid {
 			json.Unmarshal([]byte(point.String), &x.NextFork)
+		}
+		if goal.Valid {
+			json.Unmarshal([]byte(goal.String), &x.Goal)
 		}
 		x.CreatedAt, x.ActiveAt = fromMS(created), fromMS(active)
 		out = append(out, x)

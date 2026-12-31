@@ -114,6 +114,7 @@ func startMethod(opts agent.StartOptions, params map[string]any) string {
 	switch {
 	case opts.Fork != nil:
 		params["threadId"], params["lastTurnId"] = opts.Fork.NativeID, opts.Fork.Boundary
+		params["deferGoalContinuation"] = true // until openGoal dropped it
 		return "thread/fork"
 	case opts.ResumeID != "":
 		params["threadId"] = opts.ResumeID

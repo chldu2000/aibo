@@ -126,7 +126,7 @@ func (s *session) interrupt() error {
 // it begins the next. s.mu is held.
 func (s *session) receive(line []byte) []agent.Event {
 	between := s.parser.ended
-	evs := s.parser.line(line)
+	evs := s.parser.follow(s.parser.line(line))
 	for _, e := range evs {
 		switch e.(type) {
 		case agent.TurnEnded:
