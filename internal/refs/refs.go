@@ -73,7 +73,7 @@ func brief(in BriefInput, excerptLen int) string {
 	}
 	if len(ms) > 0 {
 		first, last := ms[0], ms[len(ms)-1]
-		fmt.Fprintf(&b, "- 范围：%s，共 %d 条消息（%s）\n", Range(first.Seq, last.Seq), len(ms), timeSpan(first.CreatedAt, last.CreatedAt))
+		fmt.Fprintf(&b, "- 范围：%s，共 %d 条消息%s\n", Range(first.Seq, last.Seq), len(ms), timeSpan(first.CreatedAt, last.CreatedAt))
 		for _, e := range excerpts(ms) {
 			fmt.Fprintf(&b, "- %s：#%d「%s」\n", e.label, e.m.Seq, excerpt(e.m, excerptLen))
 		}
@@ -133,7 +133,30 @@ func Range(from, to int) string {
 	return fmt.Sprintf("#%d–#%d", from, to)
 }
 
+// stamp is a message's time as it follows a heading, separator included:
+// nothing for an imported message whose source gave no time.
+func stamp(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return " · " + at.Local().Format("2006-01-02 15:04")
+}
+
+// timeSpan writes the time from a to b in parentheses: the one known when
+// the other is zero, and nothing when both are.
 func timeSpan(a, b time.Time) string {
+	switch {
+	case a.IsZero() && b.IsZero():
+		return ""
+	case a.IsZero():
+		return "（" + b.Local().Format("2006-01-02 15:04") + "）"
+	case b.IsZero():
+		return "（" + a.Local().Format("2006-01-02 15:04") + "）"
+	}
+	return "（" + span(a, b) + "）"
+}
+
+func span(a, b time.Time) string {
 	a, b = a.Local(), b.Local()
 	if a.Format("2006-01-02") == b.Format("2006-01-02") {
 		return a.Format("2006-01-02 15:04") + "–" + b.Format("15:04")

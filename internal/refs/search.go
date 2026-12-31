@@ -140,7 +140,7 @@ func Search(q SearchRequest) (string, error) {
 	page := hits[offset:min(offset+HitsPerPage, len(hits))]
 	fmt.Fprintf(&b, "共 %d 条消息命中，本页第 %d–%d 条。用 %s(ref_id, seq) 读取命中消息的完整内容。\n", len(hits), offset+1, offset+len(page), q.ToolName(ToolReadMessage))
 	for _, h := range page {
-		fmt.Fprintf(&b, "\n- %s #%d %s · %s\n  %s\n", h.ref.Ref.ID, h.m.Seq, roleName(h.m.Kind, h.ref.AgentName), h.m.CreatedAt.Local().Format("2006-01-02 15:04"), h.snippet)
+		fmt.Fprintf(&b, "\n- %s #%d %s%s\n  %s\n", h.ref.Ref.ID, h.m.Seq, roleName(h.m.Kind, h.ref.AgentName), stamp(h.m.CreatedAt), h.snippet)
 	}
 	if next := offset + len(page); next < len(hits) {
 		args := readArgs(q.Thinking, q.Tools)

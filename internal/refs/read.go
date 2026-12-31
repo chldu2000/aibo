@@ -171,7 +171,7 @@ func heading(m model.Message, agentName string) string {
 	if m.State == model.Interrupted {
 		role += "（已中断）"
 	}
-	h := fmt.Sprintf("\n### [%d] %s · %s\n\n", m.Seq, role, m.CreatedAt.Local().Format("2006-01-02 15:04"))
+	h := fmt.Sprintf("\n### [%d] %s%s\n\n", m.Seq, role, stamp(m.CreatedAt))
 	if c := m.Command; c != nil {
 		// What the command was said to do as it was sent: what it expanded
 		// to, the Agent alone knows.

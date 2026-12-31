@@ -35,9 +35,9 @@ func foldedTools(run []model.Message, q ReadRequest) string {
 	first, last := run[0], run[len(run)-1]
 	var b strings.Builder
 	if len(run) == 1 {
-		fmt.Fprintf(&b, "\n### [%d] 工具调用（已省略结果） · %s\n\n", first.Seq, first.CreatedAt.Local().Format("2006-01-02 15:04"))
+		fmt.Fprintf(&b, "\n### [%d] 工具调用（已省略结果）%s\n\n", first.Seq, stamp(first.CreatedAt))
 	} else {
-		fmt.Fprintf(&b, "\n### [%d–%d] %d 次工具调用（已省略结果） · %s\n\n", first.Seq, last.Seq, len(run), first.CreatedAt.Local().Format("2006-01-02 15:04"))
+		fmt.Fprintf(&b, "\n### [%d–%d] %d 次工具调用（已省略结果）%s\n\n", first.Seq, last.Seq, len(run), stamp(first.CreatedAt))
 	}
 	for i, m := range run {
 		if i == foldedLines {
