@@ -407,6 +407,9 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		changed = w.endTurn(id, s, e)
 		s.info.ActiveAt, s.lastActive = now, now
 		w.st.Touch(id, now)
+		if e.Reason == agent.EndCompleted && s.info.Import != nil && s.info.NativeID() != "" {
+			defer func() { go w.markTurn(id) }()
+		}
 	case agent.ContextReset:
 		// The NativeSessionStarted that follows records the new native
 		// session.

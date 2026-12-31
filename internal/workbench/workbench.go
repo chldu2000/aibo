@@ -294,6 +294,11 @@ type session struct {
 	// is set when the user chose to leave it for now.
 	resumeFailed error
 	readOnly     bool
+	// accepted is the check the user chose to resume the native session in
+	// spite of, until it is; unplaced the end of a native history that could
+	// not be appended (history_append.go).
+	accepted historyAccepted
+	unplaced HistoryBoundary
 	// needsLogin is set when the last turn found the Agent signed out.
 	needsLogin bool
 	// since is when the running turn started; retrying is the Agent's

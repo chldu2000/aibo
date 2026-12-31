@@ -346,7 +346,8 @@ func (w *Workbench) deliver(t *outgoingTurn) error {
 // connect returns the session's native session, starting or resuming it,
 // and pumping its events, if it has none. wanted, when not nil, is asked,
 // with w.mu held, whether it still is before one is started: its error is
-// connect's.
+// connect's. An imported session's native one is compared with it first, and
+// not resumed when the user has to decide (HistoryHeldError).
 //
 // Starts do not overlap: one that finds another under way waits for it,
 // and goes on in the native session it started, if it did.
@@ -385,6 +386,23 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 		w.mu.Unlock()
 		close(started)
 	}()
+	if s.info.Import != nil && s.info.NativeID() != "" {
+		w.mu.Unlock()
+		err := w.checkBeforeResume(id)
+		w.mu.Lock()
+		switch {
+		case w.closing:
+			err = errWorkbenchClosing
+		case w.sessions[id] != s:
+			err = ErrNoSuchSession
+		case err == nil && wanted != nil:
+			err = wanted() // reading may have taken long
+		}
+		if err != nil {
+			w.mu.Unlock()
+			return nil, err
+		}
+	}
 	for {
 		// w.mu is held: what the session is to run on now.
 		info := s.info
@@ -423,6 +441,7 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 			return nil, err
 		}
 		s.connected(native, does)
+		s.accepted = historyAccepted{}
 		s.lastActive = w.now()
 		w.pumps.Add(1)
 		w.mu.Unlock()

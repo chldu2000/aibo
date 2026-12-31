@@ -329,6 +329,7 @@ func TestImportedSessionContinues(t *testing.T) {
 	if r, err := b.ReferenceRange(x.ID, 1, 2, target.ID); err != nil || r.Count != 2 {
 		t.Errorf("reference = %+v, %v", r, err)
 	}
+	offer(b, allHistory, talk("a", ws)) // looked at before it is resumed
 	b.fake.FailResumes("lost")
 	if err := b.Send(x.ID, "go on"); !errors.Is(err, agent.ErrResumeFailed) {
 		t.Errorf("Send = %v", err)
@@ -344,6 +345,7 @@ func TestImportedSessionContinues(t *testing.T) {
 
 	b = open(t, dir, echoes)
 	defer b.Close()
+	offer(b, allHistory, talk("a", ws))
 	b.say(t, x.ID, "go on")
 	starts := b.fake.Starts()
 	if len(starts) != 1 || starts[0].ResumeID != "a" || starts[0].Mode != fake.ModeEdits || starts[0].ReadOnly || len(starts[0].Rules) != 0 || len(starts[0].ReadDirs) != 0 {
@@ -352,6 +354,42 @@ func TestImportedSessionContinues(t *testing.T) {
 	got, _ = b.Session(x.ID)
 	if !slices.Equal(got.NativeIDs, []string{"a"}) || said(b.messages(t, x.ID)) != history+"|go on|re: go on" {
 		t.Errorf("session = %+v, messages %s", got, said(b.messages(t, x.ID)))
+	}
+}
+
+// What an import brought, and what it lacks, is told after a restart too.
+func TestImportNotes(t *testing.T) {
+	dir := t.TempDir()
+	b := open(t, dir, echoes)
+	ws, err := b.AddWorkspace(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	offer(b, allHistory, talk("a", ws, agent.HistoryItem{Kind: agent.HistoryMissing, Gap: &agent.HistoryGap{Kind: agent.HistoryGapUnavailable}},
+		agent.HistoryItem{Kind: agent.HistoryUser, Attachments: []agent.HistoryAttachment{{Name: "shot.png"}}}))
+	x := importOne(t, b, ws, "a")
+	b.Close()
+
+	b = open(t, dir, echoes)
+	defer b.Close()
+	notes, err := b.ImportNotes(x.ID)
+	if err != nil || len(notes.Spans) != 1 || notes.Spans[0].From != 1 || notes.Spans[0].To != 4 ||
+		len(notes.Gaps) != 1 || notes.Gaps[0].AfterSeq != 3 || notes.Gaps[0].Kind != agent.HistoryGapUnavailable {
+		t.Errorf("notes = %+v, %v", notes, err)
+	}
+	ms := b.messages(t, x.ID)
+	if as := ms[len(ms)-1].Attachments; len(as) != 1 || !workbench.AttachmentUnavailable(as[0]) {
+		t.Errorf("attachments = %+v", as)
+	}
+	own, err := b.NewSession(ws.ID, fake.Kind, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if notes, err := b.ImportNotes(own.ID); err != nil || len(notes.Spans)+len(notes.Gaps) != 0 {
+		t.Errorf("notes of a session not imported = %+v, %v", notes, err)
+	}
+	if _, err := b.ImportNotes("nobody"); !errors.Is(err, workbench.ErrNoSuchSession) {
+		t.Errorf("err = %v", err)
 	}
 }
 
