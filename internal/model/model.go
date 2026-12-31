@@ -65,6 +65,9 @@ type Session struct {
 	// Origin is the session it came out of, nil for one of its own. It does
 	// not change.
 	Origin *Origin
+	// NextFork is where the session's next native session branches off once
+	// its context went back (RolledBack), nil when it does not.
+	NextFork *agent.ForkPoint
 	// Temporary marks a side session not saved: it is in no list, and goes
 	// when aibo starts again.
 	Temporary bool
@@ -376,6 +379,13 @@ const (
 	// TurnEnded marks where a turn ended: how long it took, and whether
 	// it was stopped.
 	TurnEnded MarkerKind = "turn_ended"
+	// RolledBack marks where the user took the context back to before the
+	// message From: the messages from it up to the marker are kept, and out
+	// of the Agent's context.
+	RolledBack MarkerKind = "rolled_back"
+	// FilesRestored marks where the user had the Agent put files back as
+	// they were before the message From.
+	FilesRestored MarkerKind = "files_restored"
 )
 
 // Marker marks something that happened in a session after message
@@ -393,5 +403,8 @@ type Marker struct {
 	// ended interrupted rather than done.
 	Took    time.Duration
 	Stopped bool
-	At      time.Time
+	// From is a RolledBack's and a FilesRestored's message. Files and Skipped
+	// count the files restored, and those the Agent could not.
+	From, Files, Skipped int
+	At                   time.Time
 }

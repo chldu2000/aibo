@@ -68,6 +68,11 @@ type Agent struct {
 	// numbers the turns' boundaries.
 	branches bool
 	ended    int
+	// revert and rewind answer going back, checkpoints counts those named
+	// (rollback.go).
+	revert      func(agent.RevertPoint) error
+	rewind      Rewind
+	checkpoints int
 }
 
 // Branch sets whether the fake forks its sessions at turns (agent.Forker)
@@ -417,6 +422,7 @@ func (s *session) Events() <-chan agent.Event { return s.events }
 func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	s.agent.mu.Lock()
 	err, held, acked := s.agent.sendFails, s.agent.sendsHeld, s.agent.inputs[agent.InputText].Acknowledged
+	checkpoint := s.agent.checkpoint()
 	s.agent.mu.Unlock()
 	if held != nil {
 		<-held
@@ -441,8 +447,8 @@ func (s *session) Send(_ context.Context, turn agent.Turn) error {
 	opts := s.opts
 	go func() {
 		defer s.turns.Done()
-		if acked && turn.ID != "" {
-			s.events <- agent.Delivered{TurnID: turn.ID, NativeID: "fake-" + turn.ID, By: agent.ByResponse}
+		if (acked || checkpoint != "") && turn.ID != "" {
+			s.events <- agent.Delivered{TurnID: turn.ID, NativeID: "fake-" + turn.ID, By: agent.ByResponse, Checkpoint: checkpoint}
 		}
 		if turn.Text == CompactTurn {
 			s.events <- agent.Compacted{Trigger: "manual", PreTokens: 1000, PostTokens: 100}

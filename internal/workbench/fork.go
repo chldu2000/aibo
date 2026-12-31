@@ -3,6 +3,7 @@ package workbench
 import (
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,6 +39,9 @@ type Branches struct {
 	// Edit has the user message that began each turn: a fork from before
 	// it, for the message to be sent again.
 	Edit map[int]error
+	// Back has the same messages: the session itself can go back to before
+	// it, its context, its files or both (PreviewRollback).
+	Back map[int]error
 }
 
 // Branches returns where a session can be forked.
@@ -52,13 +56,18 @@ func (w *Workbench) Branches(id string) (Branches, error) {
 	if err != nil {
 		return Branches{}, err
 	}
-	b := Branches{Fork: map[int]error{}, Edit: map[int]error{}}
+	b := Branches{Fork: map[int]error{}, Edit: map[int]error{}, Back: map[int]error{}}
 	for i, sp := range spans {
 		if sp.last != 0 && !sp.turn.EndedAt.IsZero() {
 			b.Fork[sp.last] = w.forksAfter(s, sp)
 		}
 		if sp.user != 0 {
-			_, _, b.Edit[sp.user] = w.beforeTurn(s, spans, i)
+			_, _, err := w.beforeTurn(s, spans, i)
+			b.Edit[sp.user] = err
+			if s.checkpoint(sp) != "" {
+				err = nil
+			}
+			b.Back[sp.user] = err
 		}
 	}
 	return b, nil
@@ -108,10 +117,12 @@ func (w *Workbench) forksAfter(s *session, sp turnSpan) error {
 	switch {
 	case s.info.Temporary || !agent.CanFork(w.agent(s.info.Agent)):
 		return ErrCannotFork
+	case s.left(sp.last):
+		return ErrRolledBack
 	case !sp.turn.Succeeded() || sp.turn.NativeSession == "" || sp.turn.Boundary == "":
 		return ErrNoForkPoint
 	}
-	for _, m := range s.markers {
+	for _, m := range s.standing() {
 		if m.AfterSeq < sp.last {
 			continue
 		}
@@ -132,18 +143,24 @@ func (w *Workbench) beforeTurn(s *session, spans []turnSpan, i int) (last turnSp
 	if s.info.Temporary {
 		return turnSpan{}, false, ErrCannotFork
 	}
-	// The last turn before with messages; one without, as compacting, left
-	// a marker.
+	if s.left(spans[i].first) {
+		return turnSpan{}, false, ErrRolledBack
+	}
+	// The last turn before with messages, of those not gone back over; one
+	// without, as compacting, left a marker.
 	for j := i - 1; j >= 0 && last.last == 0; j-- {
-		last = spans[j]
+		if !s.left(spans[j].last) {
+			last = spans[j]
+		}
 	}
 	if last.last == 0 {
-		if s.msgs[0].Seq != spans[i].first {
+		first := slices.IndexFunc(s.msgs, func(m model.Message) bool { return !s.left(m.Seq) })
+		if first < 0 || s.msgs[first].Seq != spans[i].first {
 			return turnSpan{}, false, ErrNoForkPoint // from before turns were kept
 		}
 		return turnSpan{}, true, nil
 	}
-	for _, m := range s.markers {
+	for _, m := range s.standing() {
 		if m.AfterSeq < last.last || m.AfterSeq >= spans[i].first {
 			continue
 		}
@@ -317,7 +334,7 @@ func (w *Workbench) historyFor(to, from string, s *session, spans []turnSpan, p 
 		for _, m := range list {
 			// Right after the last message, a reset or a compaction is of what
 			// the fork leaves out, unless it starts from that empty context.
-			after := m.AfterSeq == p.upTo && (m.Kind == model.Reset || m.Kind == model.Compaction)
+			after := m.AfterSeq == p.upTo && (m.Kind == model.Reset || m.Kind == model.Compaction || m.Kind == model.FilesRestored)
 			if p.upTo != 0 && m.AfterSeq <= p.upTo && (!after || p.after.ID == "") {
 				h.Markers = append(h.Markers, m)
 			}

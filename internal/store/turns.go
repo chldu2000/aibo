@@ -90,7 +90,7 @@ func (s *Store) SetTurnNativeID(id, nativeID string) error {
 
 // Turns returns a session's turns in the order they first began.
 func (s *Store) Turns(sessionID string) ([]model.Turn, error) {
-	rows, err := s.db.Query(`SELECT id, native_id, started_at, ended_at, reason, native_reason, native_session, boundary FROM turns WHERE session_id = ? ORDER BY rowid`, sessionID)
+	rows, err := s.db.Query(`SELECT id, native_id, started_at, ended_at, reason, native_reason, native_session, boundary, checkpoint, checkpoint_session FROM turns WHERE session_id = ? ORDER BY rowid`, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +100,7 @@ func (s *Store) Turns(sessionID string) ([]model.Turn, error) {
 		var t model.Turn
 		var reason string
 		var started, ended sql.NullInt64
-		if err := rows.Scan(&t.ID, &t.NativeID, &started, &ended, &reason, &t.Native, &t.NativeSession, &t.Boundary); err != nil {
+		if err := rows.Scan(&t.ID, &t.NativeID, &started, &ended, &reason, &t.Native, &t.NativeSession, &t.Boundary, &t.Checkpoint, &t.CheckpointSession); err != nil {
 			return nil, err
 		}
 		t.StartedAt, t.EndedAt, t.Reason = fromMS(started), fromMS(ended), agent.EndReason(reason)
@@ -143,14 +143,14 @@ func (s *Store) AddMarker(sessionID string, m model.Marker) error {
 }
 
 func addMarker(db execer, sessionID string, m model.Marker) error {
-	_, err := db.Exec(`INSERT INTO markers (session_id, after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sessionID, m.AfterSeq, string(m.Kind), m.Trigger, m.PreTokens, m.PostTokens, m.Took.Milliseconds(), m.Stopped, ms(m.At))
+	_, err := db.Exec(`INSERT INTO markers (session_id, after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at, from_seq, files, skipped) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sessionID, m.AfterSeq, string(m.Kind), m.Trigger, m.PreTokens, m.PostTokens, m.Took.Milliseconds(), m.Stopped, ms(m.At), m.From, m.Files, m.Skipped)
 	return err
 }
 
 // Markers returns a session's markers in order.
 func (s *Store) Markers(sessionID string) ([]model.Marker, error) {
-	rows, err := s.db.Query(`SELECT after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at FROM markers WHERE session_id = ? ORDER BY after_seq, rowid`, sessionID)
+	rows, err := s.db.Query(`SELECT after_seq, kind, trigger, pre_tokens, post_tokens, took_ms, stopped, at, from_seq, files, skipped FROM markers WHERE session_id = ? ORDER BY after_seq, rowid`, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +161,7 @@ func (s *Store) Markers(sessionID string) ([]model.Marker, error) {
 		var kind string
 		var took int64
 		var at sql.NullInt64
-		if err := rows.Scan(&m.AfterSeq, &kind, &m.Trigger, &m.PreTokens, &m.PostTokens, &took, &m.Stopped, &at); err != nil {
+		if err := rows.Scan(&m.AfterSeq, &kind, &m.Trigger, &m.PreTokens, &m.PostTokens, &took, &m.Stopped, &at, &m.From, &m.Files, &m.Skipped); err != nil {
 			return nil, err
 		}
 		m.Kind, m.Took, m.At = model.MarkerKind(kind), time.Duration(took)*time.Millisecond, fromMS(at)

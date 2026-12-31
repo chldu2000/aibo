@@ -58,6 +58,11 @@ type parser struct {
 	waiting []written
 	ended   bool
 	cancels map[string]string
+	// answers are the control requests whose answers are waited for (query),
+	// by request ID; checkpoints is set when Claude Code keeps the files as
+	// they are at each message (rewind.go).
+	answers     map[string]chan<- json.RawMessage
+	checkpoints bool
 	// boundary is the UUID of the main conversation's last message in the
 	// turn, while that is the model's: where a fork after the turn ends.
 	boundary string
@@ -69,7 +74,7 @@ const interruptedNote = "[Request interrupted by user]"
 
 func newParser() *parser {
 	return &parser{log: agent.Discard, started: map[string]bool{}, thought: map[string]string{}, plans: map[string]bool{}, asks: map[string]canUseTool{},
-		printed: map[string]bool{}, cancels: map[string]string{}}
+		printed: map[string]bool{}, cancels: map[string]string{}, answers: map[string]chan<- json.RawMessage{}}
 }
 
 type envelope struct {
@@ -246,8 +251,9 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 		return append(p.result(e), p.resultOver()...)
 	case "control_response":
 		// get_settings' answers say what the session uses, and
-		// cancel_async_message's whether the message was taken back. The
-		// others (initialize, set_model, interrupt…) only acknowledge.
+		// cancel_async_message's whether the message was taken back; a query
+		// waits for its own. The others (initialize, set_model, interrupt…)
+		// only acknowledge.
 		var r struct {
 			RequestID string `json:"request_id"`
 			Response  struct {
@@ -257,7 +263,7 @@ func (p *parser) event(e envelope, raw []byte) []agent.Event {
 				} `json:"applied"`
 			} `json:"response"`
 		}
-		if json.Unmarshal(e.Response, &r) != nil {
+		if json.Unmarshal(e.Response, &r) != nil || p.answered(r.RequestID, e.Response) {
 			return nil
 		}
 		if strings.HasPrefix(r.RequestID, settingsReq) && r.Response.Applied != nil {

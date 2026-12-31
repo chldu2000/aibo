@@ -17,6 +17,19 @@ type env struct {
 	*workbench.Workbench
 	t       *testing.T
 	changes chan struct{}
+	dir     string
+	agents  []agent.Agent
+}
+
+// restart closes the workbench and opens it again, as aibo started anew.
+func (e *env) restart() *env {
+	e.t.Helper()
+	if err := e.Close(); err != nil {
+		e.t.Fatal(err)
+	}
+	next := openEnv(e.t, e.dir, e.agents)
+	e.t.Cleanup(func() { next.Close() })
+	return next
 }
 
 func openEnv(t *testing.T, dir string, as []agent.Agent) *env {
@@ -25,7 +38,7 @@ func openEnv(t *testing.T, dir string, as []agent.Agent) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &env{Workbench: w, t: t, changes: make(chan struct{}, 4096)}
+	e := &env{Workbench: w, t: t, changes: make(chan struct{}, 4096), dir: dir, agents: as}
 	w.Subscribe(func(workbench.Change) {
 		select {
 		case e.changes <- struct{}{}:

@@ -69,6 +69,9 @@ type Delivered struct {
 	// NativeID is the Agent's own ID of the turn, when it told one.
 	NativeID string
 	By       Evidence
+	// Checkpoint names the files as they were when the Agent took the input
+	// (FileRewinder), "" when it keeps none.
+	Checkpoint string
 }
 
 // ErrNoTurnToSteer: no turn runs that takes input.
@@ -95,6 +98,8 @@ type Steerer interface {
 type TurnStarted struct {
 	InputID string
 	By      Evidence
+	// Checkpoint is as Delivered's.
+	Checkpoint string
 }
 
 // SteerFailed reports, after Steer returned nil, that the input InputID will

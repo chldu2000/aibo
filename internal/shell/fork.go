@@ -38,9 +38,10 @@ func (s *Shell) forgetBranches(c workbench.Change) {
 	}
 }
 
-// branchActions are a message's actions that make a new session: to go on
-// from the end of the turn it ends, or to send it again from before its own.
-// What cannot be done says why.
+// branchActions are a message's actions that make a new session, to go on
+// from the end of the turn it ends, or to send it again from before its own;
+// and the one that takes this session back to there (rollback.go). What
+// cannot be done says why.
 func (s *Shell) branchActions(c *ui.Context, x model.Session, v *sessionView, m model.Message) {
 	b, seq := s.branches(x.ID, v), fmt.Sprint(m.Seq)
 	offer := func(symbol, label string, err error) bool {
@@ -52,6 +53,9 @@ func (s *Shell) branchActions(c *ui.Context, x model.Session, v *sessionView, m 
 	}
 	if err, ok := b.Fork[m.Seq]; ok && offer("arrow.triangle.branch", locales.ForkFrom(seq), err) {
 		s.forkFrom(x, m.Seq)
+	}
+	if err, ok := b.Back[m.Seq]; ok && offer("arrow.counterclockwise", locales.RollbackTo(seq), err) {
+		s.openRollback(x, m, false)
 	}
 	// The new session shows in the main window, whose composer a session's
 	// own window cannot fill.

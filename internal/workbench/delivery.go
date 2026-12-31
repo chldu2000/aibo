@@ -139,7 +139,19 @@ func (w *Workbench) confirmed(id string, s *session, e agent.Delivered) *model.M
 			w.log.Warn("saving a turn's native ID", "session", id, "error", err)
 		}
 	}
+	w.checkpointed(id, s, e.Checkpoint)
 	return w.delivery(id, s, s.sentSeq, model.Accepted, e.By)
+}
+
+// checkpointed records the checkpoint of the files the running turn began
+// with, if its Agent named one. w.mu is held.
+func (w *Workbench) checkpointed(id string, s *session, checkpoint string) {
+	if checkpoint == "" || s.record == nil || s.info.NativeID() == "" {
+		return
+	}
+	if err := w.st.SetCheckpoint(s.record.ID, s.info.NativeID(), checkpoint); err != nil {
+		w.log.Warn("saving a turn's checkpoint", "session", id, "error", err)
+	}
 }
 
 // endRecord records how the running turn ended, and what that tells of

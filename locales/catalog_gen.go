@@ -7593,3 +7593,393 @@ func ErrReadOnlySession() string { return In(i18n.Locale()).ErrReadOnlySession()
 func (msgs Messages) ErrReadOnlySession() string {
 	return Catalog.Format(msgs.locale, "errReadOnlySession", nil)
 }
+
+// RollbackTo says "Go back to before this message #{seq}"
+// in the language the app shows.
+func RollbackTo(seq string) string { return In(i18n.Locale()).RollbackTo(seq) }
+
+// RollbackTo says "Go back to before this message #{seq}"
+// in the language of msgs.
+func (msgs Messages) RollbackTo(seq string) string {
+	return Catalog.Format(msgs.locale, "rollbackTo", map[string]any{"seq": seq})
+}
+
+// RollbackTitle says "Go back to before #{seq}"
+// in the language the app shows.
+func RollbackTitle(seq string) string { return In(i18n.Locale()).RollbackTitle(seq) }
+
+// RollbackTitle says "Go back to before #{seq}"
+// in the language of msgs.
+func (msgs Messages) RollbackTitle(seq string) string {
+	return Catalog.Format(msgs.locale, "rollbackTitle", map[string]any{"seq": seq})
+}
+
+// RollbackLooking says "Looking up what this affects…"
+// in the language the app shows.
+func RollbackLooking() string { return In(i18n.Locale()).RollbackLooking() }
+
+// RollbackLooking says "Looking up what this affects…"
+// in the language of msgs.
+func (msgs Messages) RollbackLooking() string {
+	return Catalog.Format(msgs.locale, "rollbackLooking", nil)
+}
+
+// RollbackFailed says "Did not go back"
+// in the language the app shows.
+func RollbackFailed() string { return In(i18n.Locale()).RollbackFailed() }
+
+// RollbackFailed says "Did not go back"
+// in the language of msgs.
+func (msgs Messages) RollbackFailed() string {
+	return Catalog.Format(msgs.locale, "rollbackFailed", nil)
+}
+
+// RollbackForkFirst says "Consider a fork first: start again from here in a new session, and leave this session and the files as they are."
+// in the language the app shows.
+func RollbackForkFirst() string { return In(i18n.Locale()).RollbackForkFirst() }
+
+// RollbackForkFirst says "Consider a fork first: start again from here in a new session, and leave this session and the files as they are."
+// in the language of msgs.
+func (msgs Messages) RollbackForkFirst() string {
+	return Catalog.Format(msgs.locale, "rollbackForkFirst", nil)
+}
+
+// RollbackFork says "Fork to a new session"
+// in the language the app shows.
+func RollbackFork() string { return In(i18n.Locale()).RollbackFork() }
+
+// RollbackFork says "Fork to a new session"
+// in the language of msgs.
+func (msgs Messages) RollbackFork() string {
+	return Catalog.Format(msgs.locale, "rollbackFork", nil)
+}
+
+// RollbackBlocked says "This session cannot go back right now"
+// in the language the app shows.
+func RollbackBlocked() string { return In(i18n.Locale()).RollbackBlocked() }
+
+// RollbackBlocked says "This session cannot go back right now"
+// in the language of msgs.
+func (msgs Messages) RollbackBlocked() string {
+	return Catalog.Format(msgs.locale, "rollbackBlocked", nil)
+}
+
+// RollbackTurns says "{count, plural, one {Going back in this session takes # turn out of the Agent's context. It stays on record, and refe…"
+// in the language the app shows.
+func RollbackTurns(count int) string { return In(i18n.Locale()).RollbackTurns(count) }
+
+// RollbackTurns says "{count, plural, one {Going back in this session takes # turn out of the Agent's context. It stays on record, and refe…"
+// in the language of msgs.
+func (msgs Messages) RollbackTurns(count int) string {
+	return Catalog.Format(msgs.locale, "rollbackTurns", map[string]any{"count": count})
+}
+
+// RollbackTurn says "#{seq} {text} · {count, plural, one {# message} other {# messages}}"
+// in the language the app shows.
+func RollbackTurn(count int, seq string, text string) string {
+	return In(i18n.Locale()).RollbackTurn(count, seq, text)
+}
+
+// RollbackTurn says "#{seq} {text} · {count, plural, one {# message} other {# messages}}"
+// in the language of msgs.
+func (msgs Messages) RollbackTurn(count int, seq string, text string) string {
+	return Catalog.Format(msgs.locale, "rollbackTurn", map[string]any{"count": count, "seq": seq, "text": text})
+}
+
+// RollbackContext says "Take the context back"
+// in the language the app shows.
+func RollbackContext() string { return In(i18n.Locale()).RollbackContext() }
+
+// RollbackContext says "Take the context back"
+// in the language of msgs.
+func (msgs Messages) RollbackContext() string {
+	return Catalog.Format(msgs.locale, "rollbackContext", nil)
+}
+
+// RollbackNoContext says "The context cannot go back"
+// in the language the app shows.
+func RollbackNoContext() string { return In(i18n.Locale()).RollbackNoContext() }
+
+// RollbackNoContext says "The context cannot go back"
+// in the language of msgs.
+func (msgs Messages) RollbackNoContext() string {
+	return Catalog.Format(msgs.locale, "rollbackNoContext", nil)
+}
+
+// RollbackFilesUnknown says "Could not look up the Agent's file checkpoint"
+// in the language the app shows.
+func RollbackFilesUnknown() string { return In(i18n.Locale()).RollbackFilesUnknown() }
+
+// RollbackFilesUnknown says "Could not look up the Agent's file checkpoint"
+// in the language of msgs.
+func (msgs Messages) RollbackFilesUnknown() string {
+	return Catalog.Format(msgs.locale, "rollbackFilesUnknown", nil)
+}
+
+// RollbackFilesStay says "Files stay as they are now."
+// in the language the app shows.
+func RollbackFilesStay() string { return In(i18n.Locale()).RollbackFilesStay() }
+
+// RollbackFilesStay says "Files stay as they are now."
+// in the language of msgs.
+func (msgs Messages) RollbackFilesStay() string {
+	return Catalog.Format(msgs.locale, "rollbackFilesStay", nil)
+}
+
+// RollbackFilesSame says "The files in the Agent's checkpoint are the same as now. There is nothing to restore."
+// in the language the app shows.
+func RollbackFilesSame() string { return In(i18n.Locale()).RollbackFilesSame() }
+
+// RollbackFilesSame says "The files in the Agent's checkpoint are the same as now. There is nothing to restore."
+// in the language of msgs.
+func (msgs Messages) RollbackFilesSame() string {
+	return Catalog.Format(msgs.locale, "rollbackFilesSame", nil)
+}
+
+// RollbackFiles says "{count, plural, one {Restore # file} other {Restore # files}} (+{added} −{removed})"
+// in the language the app shows.
+func RollbackFiles(count int, added int, removed int) string {
+	return In(i18n.Locale()).RollbackFiles(count, added, removed)
+}
+
+// RollbackFiles says "{count, plural, one {Restore # file} other {Restore # files}} (+{added} −{removed})"
+// in the language of msgs.
+func (msgs Messages) RollbackFiles(count int, added int, removed int) string {
+	return Catalog.Format(msgs.locale, "rollbackFiles", map[string]any{"count": count, "added": added, "removed": removed})
+}
+
+// RollbackFileLater says "{path} (may have changed since)"
+// in the language the app shows.
+func RollbackFileLater(path string) string { return In(i18n.Locale()).RollbackFileLater(path) }
+
+// RollbackFileLater says "{path} (may have changed since)"
+// in the language of msgs.
+func (msgs Messages) RollbackFileLater(path string) string {
+	return Catalog.Format(msgs.locale, "rollbackFileLater", map[string]any{"path": path})
+}
+
+// RollbackLaterNote says "The marked files seem to have changed again after these turns. Restoring overwrites those changes."
+// in the language the app shows.
+func RollbackLaterNote() string { return In(i18n.Locale()).RollbackLaterNote() }
+
+// RollbackLaterNote says "The marked files seem to have changed again after these turns. Restoring overwrites those changes."
+// in the language of msgs.
+func (msgs Messages) RollbackLaterNote() string {
+	return Catalog.Format(msgs.locale, "rollbackLaterNote", nil)
+}
+
+// RollbackCoverage says "Only files the Agent changed with its own editing tools can be restored. Other changes, made by commands, other progr…"
+// in the language the app shows.
+func RollbackCoverage() string { return In(i18n.Locale()).RollbackCoverage() }
+
+// RollbackCoverage says "Only files the Agent changed with its own editing tools can be restored. Other changes, made by commands, other progr…"
+// in the language of msgs.
+func (msgs Messages) RollbackCoverage() string {
+	return Catalog.Format(msgs.locale, "rollbackCoverage", nil)
+}
+
+// RollbackSkippedFiles says "{count, plural, one {The Agent cannot restore # file. It stays as it is.} other {The Agent cannot restore # files. Th…"
+// in the language the app shows.
+func RollbackSkippedFiles(count int) string { return In(i18n.Locale()).RollbackSkippedFiles(count) }
+
+// RollbackSkippedFiles says "{count, plural, one {The Agent cannot restore # file. It stays as it is.} other {The Agent cannot restore # files. Th…"
+// in the language of msgs.
+func (msgs Messages) RollbackSkippedFiles(count int) string {
+	return Catalog.Format(msgs.locale, "rollbackSkippedFiles", map[string]any{"count": count})
+}
+
+// RollbackConfirm says "Go back in this session"
+// in the language the app shows.
+func RollbackConfirm() string { return In(i18n.Locale()).RollbackConfirm() }
+
+// RollbackConfirm says "Go back in this session"
+// in the language of msgs.
+func (msgs Messages) RollbackConfirm() string {
+	return Catalog.Format(msgs.locale, "rollbackConfirm", nil)
+}
+
+// RollingBack says "Going back…"
+// in the language the app shows.
+func RollingBack() string { return In(i18n.Locale()).RollingBack() }
+
+// RollingBack says "Going back…"
+// in the language of msgs.
+func (msgs Messages) RollingBack() string {
+	return Catalog.Format(msgs.locale, "rollingBack", nil)
+}
+
+// RolledFiles says "{count, plural, one {# file restored} other {# files restored}}"
+// in the language the app shows.
+func RolledFiles(count int) string { return In(i18n.Locale()).RolledFiles(count) }
+
+// RolledFiles says "{count, plural, one {# file restored} other {# files restored}}"
+// in the language of msgs.
+func (msgs Messages) RolledFiles(count int) string {
+	return Catalog.Format(msgs.locale, "rolledFiles", map[string]any{"count": count})
+}
+
+// RolledFilesPartly says "Files restored: {count}. Still different from the checkpoint: {left}."
+// in the language the app shows.
+func RolledFilesPartly(count int, left int) string {
+	return In(i18n.Locale()).RolledFilesPartly(count, left)
+}
+
+// RolledFilesPartly says "Files restored: {count}. Still different from the checkpoint: {left}."
+// in the language of msgs.
+func (msgs Messages) RolledFilesPartly(count int, left int) string {
+	return Catalog.Format(msgs.locale, "rolledFilesPartly", map[string]any{"count": count, "left": left})
+}
+
+// RolledFilesNot says "The files were not restored, and none was changed"
+// in the language the app shows.
+func RolledFilesNot() string { return In(i18n.Locale()).RolledFilesNot() }
+
+// RolledFilesNot says "The files were not restored, and none was changed"
+// in the language of msgs.
+func (msgs Messages) RolledFilesNot() string {
+	return Catalog.Format(msgs.locale, "rolledFilesNot", nil)
+}
+
+// RolledFilesUnknown says "Whether the files were restored is unknown. Check the workspace first"
+// in the language the app shows.
+func RolledFilesUnknown() string { return In(i18n.Locale()).RolledFilesUnknown() }
+
+// RolledFilesUnknown says "Whether the files were restored is unknown. Check the workspace first"
+// in the language of msgs.
+func (msgs Messages) RolledFilesUnknown() string {
+	return Catalog.Format(msgs.locale, "rolledFilesUnknown", nil)
+}
+
+// RolledContext says "The context went back"
+// in the language the app shows.
+func RolledContext() string { return In(i18n.Locale()).RolledContext() }
+
+// RolledContext says "The context went back"
+// in the language of msgs.
+func (msgs Messages) RolledContext() string {
+	return Catalog.Format(msgs.locale, "rolledContext", nil)
+}
+
+// RolledContextSkipped says "The context was left as it is, because the files were not all restored."
+// in the language the app shows.
+func RolledContextSkipped() string { return In(i18n.Locale()).RolledContextSkipped() }
+
+// RolledContextSkipped says "The context was left as it is, because the files were not all restored."
+// in the language of msgs.
+func (msgs Messages) RolledContextSkipped() string {
+	return Catalog.Format(msgs.locale, "rolledContextSkipped", nil)
+}
+
+// RolledContextNot says "The context did not go back. The session is still in the context it had"
+// in the language the app shows.
+func RolledContextNot() string { return In(i18n.Locale()).RolledContextNot() }
+
+// RolledContextNot says "The context did not go back. The session is still in the context it had"
+// in the language of msgs.
+func (msgs Messages) RolledContextNot() string {
+	return Catalog.Format(msgs.locale, "rolledContextNot", nil)
+}
+
+// RolledContextUnknown says "Whether the context went back is unknown. Before going on, ask the Agent what it remembers, or fork to a new session"
+// in the language the app shows.
+func RolledContextUnknown() string { return In(i18n.Locale()).RolledContextUnknown() }
+
+// RolledContextUnknown says "Whether the context went back is unknown. Before going on, ask the Agent what it remembers, or fork to a new session"
+// in the language of msgs.
+func (msgs Messages) RolledContextUnknown() string {
+	return Catalog.Format(msgs.locale, "rolledContextUnknown", nil)
+}
+
+// RollbackPaused says "Messages you queue next are not sent by themselves until you resume the queue."
+// in the language the app shows.
+func RollbackPaused() string { return In(i18n.Locale()).RollbackPaused() }
+
+// RollbackPaused says "Messages you queue next are not sent by themselves until you resume the queue."
+// in the language of msgs.
+func (msgs Messages) RollbackPaused() string {
+	return Catalog.Format(msgs.locale, "rollbackPaused", nil)
+}
+
+// MarkerRolledBack says "Context went back: #{from}–#{to} are no longer in it"
+// in the language the app shows.
+func MarkerRolledBack(from string, to string) string {
+	return In(i18n.Locale()).MarkerRolledBack(from, to)
+}
+
+// MarkerRolledBack says "Context went back: #{from}–#{to} are no longer in it"
+// in the language of msgs.
+func (msgs Messages) MarkerRolledBack(from string, to string) string {
+	return Catalog.Format(msgs.locale, "markerRolledBack", map[string]any{"from": from, "to": to})
+}
+
+// MarkerFiles says "Files restored to before #{from} ({count})"
+// in the language the app shows.
+func MarkerFiles(count int, from string) string { return In(i18n.Locale()).MarkerFiles(count, from) }
+
+// MarkerFiles says "Files restored to before #{from} ({count})"
+// in the language of msgs.
+func (msgs Messages) MarkerFiles(count int, from string) string {
+	return Catalog.Format(msgs.locale, "markerFiles", map[string]any{"count": count, "from": from})
+}
+
+// MarkerFilesPartly says "Files partly restored to before #{from}: {count} restored, {left} not"
+// in the language the app shows.
+func MarkerFilesPartly(count int, left int, from string) string {
+	return In(i18n.Locale()).MarkerFilesPartly(count, left, from)
+}
+
+// MarkerFilesPartly says "Files partly restored to before #{from}: {count} restored, {left} not"
+// in the language of msgs.
+func (msgs Messages) MarkerFilesPartly(count int, left int, from string) string {
+	return Catalog.Format(msgs.locale, "markerFilesPartly", map[string]any{"count": count, "left": left, "from": from})
+}
+
+// MarkerFilesUnknown says "Tried to restore files to before #{from}: the outcome is unknown"
+// in the language the app shows.
+func MarkerFilesUnknown(from string) string { return In(i18n.Locale()).MarkerFilesUnknown(from) }
+
+// MarkerFilesUnknown says "Tried to restore files to before #{from}: the outcome is unknown"
+// in the language of msgs.
+func (msgs Messages) MarkerFilesUnknown(from string) string {
+	return Catalog.Format(msgs.locale, "markerFilesUnknown", map[string]any{"from": from})
+}
+
+// QueuePausedRollback says "Paused: the last attempt to go back was not completed"
+// in the language the app shows.
+func QueuePausedRollback() string { return In(i18n.Locale()).QueuePausedRollback() }
+
+// QueuePausedRollback says "Paused: the last attempt to go back was not completed"
+// in the language of msgs.
+func (msgs Messages) QueuePausedRollback() string {
+	return Catalog.Format(msgs.locale, "queuePausedRollback", nil)
+}
+
+// ErrRolledBack says "The session went back over this turn. It is no longer in the context."
+// in the language the app shows.
+func ErrRolledBack() string { return In(i18n.Locale()).ErrRolledBack() }
+
+// ErrRolledBack says "The session went back over this turn. It is no longer in the context."
+// in the language of msgs.
+func (msgs Messages) ErrRolledBack() string {
+	return Catalog.Format(msgs.locale, "errRolledBack", nil)
+}
+
+// ErrPreviewStale says "The session or its files changed since the preview, so nothing was done. Check it again before confirming."
+// in the language the app shows.
+func ErrPreviewStale() string { return In(i18n.Locale()).ErrPreviewStale() }
+
+// ErrPreviewStale says "The session or its files changed since the preview, so nothing was done. Check it again before confirming."
+// in the language of msgs.
+func (msgs Messages) ErrPreviewStale() string {
+	return Catalog.Format(msgs.locale, "errPreviewStale", nil)
+}
+
+// ErrNoCheckpoint says "The Agent has no file checkpoint of this turn"
+// in the language the app shows.
+func ErrNoCheckpoint() string { return In(i18n.Locale()).ErrNoCheckpoint() }
+
+// ErrNoCheckpoint says "The Agent has no file checkpoint of this turn"
+// in the language of msgs.
+func (msgs Messages) ErrNoCheckpoint() string {
+	return Catalog.Format(msgs.locale, "errNoCheckpoint", nil)
+}

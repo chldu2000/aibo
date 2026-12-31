@@ -31,6 +31,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.starterDialog(c)
 		s.renameDialog(c)
 		s.deleteDialog(c)
+		s.rollbackDialog(c)
 		return
 	}
 	if c.Shortcut(ui.Cmd, ui.KeyBackslash) {
@@ -60,6 +61,7 @@ func (s *Shell) View(c *ui.Context) {
 	s.starterDialog(c)
 	s.renameDialog(c)
 	s.deleteDialog(c)
+	s.rollbackDialog(c)
 	// Folders dropped on the window become workspaces.
 	for _, p := range root.DroppedFiles() {
 		if _, err := s.wb.AddWorkspace(p); err != nil {
@@ -460,7 +462,7 @@ func (s *Shell) composer(c *ui.Context, x model.Session, v *sessionView) {
 			if do := s.sendButtons(c, enter, other, s.wb.Appends(x.ID), empty); do != actNone && s.act(do, x.ID, v, v.draft) {
 				v.draft = ""
 			}
-			if running && roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Margin(0, 0, 0, 6).Clicked() {
+			if running && !s.wb.Status(x.ID).RollingBack && roundButton(c, "stop.fill", locales.Stop(), t.Text, t.Background).Margin(0, 0, 0, 6).Clicked() {
 				if err := s.wb.Stop(x.ID); err != nil {
 					s.notice = s.say(err)
 				}
@@ -599,7 +601,8 @@ func (s *Shell) reveal(sessionID string, from, to int) {
 }
 
 // divider shows a marker as a line across the session: where the Agent
-// compacted its context, or a new native session took over. A command
+// compacted its context, a new native session took over, or the user went
+// back. A command
 // that said nothing, and how long a turn took, are lines of their own,
 // under the last message.
 func divider(c *ui.Context, mk model.Marker, indent float32) {
@@ -623,7 +626,10 @@ func divider(c *ui.Context, mk model.Marker, indent float32) {
 		return
 	}
 	text := locales.NewNativeSession()
-	if mk.Kind == model.Compaction {
+	switch mk.Kind {
+	case model.RolledBack, model.FilesRestored:
+		text = rollbackWords(mk)
+	case model.Compaction:
 		text = locales.CompactedAuto()
 		if mk.Trigger == "manual" {
 			text = locales.CompactedManual()
@@ -658,6 +664,8 @@ func (s *Shell) working(c *ui.Context, x model.Session, st workbench.Status, ind
 				ui.Spinner(c).Label(locales.Running())
 				what := locales.AgentWorking(s.agentName(x.Agent))
 				switch {
+				case st.RollingBack:
+					what = locales.RollingBack()
 				case st.Approvals > 0:
 					what = locales.AgentWaiting(s.agentName(x.Agent))
 				case st.Connecting == workbench.Starting:
@@ -665,7 +673,7 @@ func (s *Shell) working(c *ui.Context, x model.Session, st workbench.Status, ind
 				case st.Connecting == workbench.Resuming:
 					what = locales.ResumingSession()
 				}
-				if !st.Since.IsZero() {
+				if !st.Since.IsZero() && !st.RollingBack {
 					what += " · " + elapsed(time.Since(st.Since))
 				}
 				ui.Text(c, what).FontSize(13).TextColor(t.TextMuted)

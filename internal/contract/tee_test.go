@@ -188,10 +188,13 @@ func (r *recorder) record(dir string, line []byte) {
 // is left out.
 var (
 	keptContainers = set("message", "content", "request", "response", "params", "result", "item", "turn", "turns", "thread", "sandbox", "error", "input")
-	keptIDs        = set("id", "uuid", "session_id", "request_id", "message_uuid", "threadId", "forkedFromId", "turnId", "lastTurnId", "expectedTurnId", "clientUserMessageId", "clientId", "tool_use_id")
-	keptValues     = set("type", "subtype", "role", "method", "status", "priority", "isReplay", "is_error", "terminal_reason", "stop_reason", "cancelled", "code", "still_queued")
-	keptText       = set("text", "content")
-	testWords      = []string{"ALPHA", "PELICAN", "WALRUS", "OTTER", "HERON", "NONE", "CANNOT"}
+	keptIDs        = set("id", "uuid", "session_id", "request_id", "message_uuid", "threadId", "forkedFromId", "turnId", "lastTurnId", "expectedTurnId", "clientUserMessageId", "clientId", "tool_use_id", "user_message_id", "beforeTurnId")
+	keptValues     = set("type", "subtype", "role", "method", "status", "priority", "isReplay", "is_error", "terminal_reason", "stop_reason", "cancelled", "code", "still_queued",
+		"dry_run", "canRewind", "insertions", "deletions", "skippedLinks", "historyMode")
+	// keptCounts are lists, as of paths, of which only the length is kept.
+	keptCounts = set("filesChanged")
+	keptText   = set("text", "content")
+	testWords  = []string{"ALPHA", "PELICAN", "WALRUS", "OTTER", "HERON", "NONE", "CANNOT"}
 )
 
 func set(keys ...string) map[string]bool {
@@ -211,7 +214,10 @@ func (r *recorder) reduce(v any) any {
 			_, isNumber := x.(json.Number)
 			_, isBool := x.(bool)
 			_, isObject := x.(map[string]any)
+			list, isList := x.([]any)
 			switch {
+			case isList && keptCounts[k]:
+				out[k] = len(list)
 			case k == "input" && isObject:
 				// A tool's parameters, whose names mean anything. What a
 				// user says to Codex is a list.
@@ -421,6 +427,31 @@ func TestRecordingTellsWhereAForkBegins(t *testing.T) {
 
 	if id("secret-1") == (&recorder{key: []byte("another")}).name("secret-1") {
 		t.Error("the key makes no difference")
+	}
+}
+
+// Going back names the message and the turn, and says how many files changed,
+// but neither which nor why not.
+func TestRecordingTellsWhatGoesBack(t *testing.T) {
+	var out bytes.Buffer
+	r := &recorder{to: &out, key: []byte("k")}
+	for _, line := range []string{
+		`{"type":"control_request","request_id":"secret-r","request":{"subtype":"rewind_files","user_message_id":"secret-u","dry_run":true}}`,
+		`{"type":"control_response","response":{"subtype":"success","request_id":"secret-r","response":{"canRewind":true,"filesChanged":["/secret/a","/secret/b"],"insertions":1,"deletions":2,"skippedLinks":0}}}`,
+		`{"type":"control_response","response":{"subtype":"success","request_id":"secret-r","response":{"canRewind":false,"error":"secret"}}}`,
+		`{"id":5,"method":"thread/revert","params":{"threadId":"secret-t","beforeTurnId":"secret-2"}}`,
+		`{"id":5,"result":{"thread":{"id":"secret-t","historyMode":"paginated","path":"secret","turns":[{"id":"secret-1"}]}}}`,
+	} {
+		r.record("got", []byte(line))
+	}
+	want := `{"got":{"request":{"dry_run":true,"subtype":"rewind_files","user_message_id":"` + r.name("secret-u") + `"},"request_id":"` + r.name("secret-r") + `","type":"control_request"}}
+{"got":{"response":{"request_id":"` + r.name("secret-r") + `","response":{"canRewind":true,"deletions":2,"filesChanged":2,"insertions":1,"skippedLinks":0},"subtype":"success"},"type":"control_response"}}
+{"got":{"response":{"request_id":"` + r.name("secret-r") + `","response":{"canRewind":false},"subtype":"success"},"type":"control_response"}}
+{"got":{"id":5,"method":"thread/revert","params":{"beforeTurnId":"` + r.name("secret-2") + `","threadId":"` + r.name("secret-t") + `"}}}
+{"got":{"id":5,"result":{"thread":{"historyMode":"paginated","id":"` + r.name("secret-t") + `","turns":[{"id":"` + r.name("secret-1") + `"}]}}}}
+`
+	if out.String() != want {
+		t.Errorf("recorded:\n%s\nwant:\n%s", out.String(), want)
 	}
 }
 

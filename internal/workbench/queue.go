@@ -61,6 +61,8 @@ const (
 	PausedReset QueuePause = "reset"
 	// PausedAgent: the Agent was configured anew, or removed.
 	PausedAgent QueuePause = "agent"
+	// PausedRollback: going back was not done whole (RollBack).
+	PausedRollback QueuePause = "rollback"
 )
 
 // Queue is a session's queue at one moment.
@@ -179,6 +181,10 @@ func (w *Workbench) addQueued(id string, o Outgoing, steer bool) error {
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
 		return ErrNeedsRecovery
+	case s.rolling:
+		// Written for the context on its way out.
+		w.mu.Unlock()
+		return ErrRollingBack
 	}
 	name, arg := o.Command, strings.TrimSpace(o.Text)
 	if name == "" {

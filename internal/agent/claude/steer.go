@@ -173,14 +173,18 @@ func (p *parser) steering() bool {
 // local command's output, say nothing.
 func (p *parser) echo(uuid string) []agent.Event {
 	m, ok := p.forget(uuid)
+	checkpoint := ""
+	if p.checkpoints {
+		checkpoint = uuid
+	}
 	switch {
 	case !ok || m.id == "":
 		return nil
 	case m.steered && p.ended:
 		p.ended = false
-		return []agent.Event{agent.TurnStarted{InputID: m.id, By: agent.ByEcho}}
+		return []agent.Event{agent.TurnStarted{InputID: m.id, By: agent.ByEcho, Checkpoint: checkpoint}}
 	}
-	return []agent.Event{agent.Delivered{TurnID: m.id, By: agent.ByEcho}}
+	return []agent.Event{agent.Delivered{TurnID: m.id, By: agent.ByEcho, Checkpoint: checkpoint}}
 }
 
 // canceled reads the answer to a cancel_async_message. Claude Code says

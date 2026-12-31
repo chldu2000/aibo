@@ -103,6 +103,8 @@ type Shell struct {
 	starter starter
 	// focusComposer is the session to refocus once its reference picker closes.
 	focusComposer string
+	// back is the dialog to go back to before a turn, nil when closed.
+	back *goingBack
 	// side is the sidebar's state.
 	side sidebarUI
 	// glyphs are the Agents' icons, worked out once per name.

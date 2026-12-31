@@ -82,8 +82,12 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 		if s.running {
 			record = w.joined
 		}
+		began := !s.running
 		if m := record(id, s, q, e.By); m != nil {
 			changed = append(changed, *m)
+			if began {
+				w.checkpointed(id, s, e.Checkpoint)
+			}
 		}
 	case agent.SteerFailed:
 		w.steerFailed(id, s, e.InputID, e.Err)
@@ -118,7 +122,7 @@ func (w *Workbench) handle(id string, from agent.Session, ev agent.Event) {
 					s.pause(PausedReset)
 					s.info.ContextUsed, s.info.ContextSize = 0, 0
 				}
-				s.info.NativeIDs = append(s.info.NativeIDs, e.ID)
+				s.info.NativeIDs, s.info.NextFork = append(s.info.NativeIDs, e.ID), nil
 			}
 		}
 	case agent.ContextUsage:

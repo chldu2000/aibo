@@ -138,6 +138,18 @@ func (a *Agent) args(opts agent.StartOptions) []string {
 // for the workbench MCP server.
 const tokenVar = "AIBO_MCP_TOKEN"
 
+// environ is the environment of a session's process: aibo's own, then env.
+func environ(env []string, opts agent.StartOptions) []string {
+	out := append(os.Environ(), env...)
+	if !opts.ReadOnly {
+		out = append(out, checkpointEnv)
+	}
+	if opts.MCP != nil {
+		out = append(out, tokenVar+"="+opts.MCP.Token)
+	}
+	return out
+}
+
 func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Session, error) {
 	a.mu.Lock()
 	path, env, log := a.path, a.env, a.log
@@ -151,10 +163,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 	cmd := exec.Command(path, a.args(opts)...)
 	proc.Hide(cmd)
 	cmd.Dir = opts.Workspace
-	cmd.Env = append(os.Environ(), env...)
-	if opts.MCP != nil {
-		cmd.Env = append(cmd.Env, tokenVar+"="+opts.MCP.Token)
-	}
+	cmd.Env = environ(env, opts)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -164,7 +173,7 @@ func (a *Agent) Start(ctx context.Context, opts agent.StartOptions) (agent.Sessi
 		return nil, err
 	}
 	s := &session{cmd: cmd, stdin: stdin, events: make(chan agent.Event, 256), parser: newParser(), exited: make(chan struct{}), ready: make(chan struct{}), readOnly: opts.ReadOnly}
-	s.parser.log = log
+	s.parser.log, s.parser.checkpoints = log, !opts.ReadOnly
 	cmd.Stderr = io.MultiWriter(&s.stderr, &agent.LineLog{Log: log})
 	if err := cmd.Start(); err != nil {
 		log.Warn("process did not start", "error", err.Error())

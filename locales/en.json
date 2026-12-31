@@ -1030,5 +1030,111 @@
   "errNoForkPoint": "This turn did not complete, or where it ended in the Agent's context was not recorded, so it cannot be forked here.",
   "errForkCompacted": "The context was compacted after this turn, so it can no longer be forked here.",
   "errCannotSide": "This Agent cannot be held to reading only, so it cannot be asked on the side.",
-  "errReadOnlySession": "A side conversation is read-only. It has no modes or commands."
+  "errReadOnlySession": "A side conversation is read-only. It has no modes or commands.",
+  "rollbackTo": "Go back to before this message #{seq}",
+  "rollbackTitle": "Go back to before #{seq}",
+  "rollbackLooking": "Looking up what this affects…",
+  "rollbackFailed": "Did not go back",
+  "rollbackForkFirst": "Consider a fork first: start again from here in a new session, and leave this session and the files as they are.",
+  "rollbackFork": "Fork to a new session",
+  "rollbackBlocked": "This session cannot go back right now",
+  "rollbackTurns": "{count, plural, one {Going back in this session takes # turn out of the Agent's context. It stays on record, and references can still read it:} other {Going back in this session takes # turns out of the Agent's context. They stay on record, and references can still read them:}}",
+  "@rollbackTurns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollbackTurn": "#{seq} {text} · {count, plural, one {# message} other {# messages}}",
+  "@rollbackTurn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollbackContext": "Take the context back",
+  "rollbackNoContext": "The context cannot go back",
+  "rollbackFilesUnknown": "Could not look up the Agent's file checkpoint",
+  "rollbackFilesStay": "Files stay as they are now.",
+  "rollbackFilesSame": "The files in the Agent's checkpoint are the same as now. There is nothing to restore.",
+  "rollbackFiles": "{count, plural, one {Restore # file} other {Restore # files}} (+{added} −{removed})",
+  "@rollbackFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "rollbackFileLater": "{path} (may have changed since)",
+  "rollbackLaterNote": "The marked files seem to have changed again after these turns. Restoring overwrites those changes.",
+  "rollbackCoverage": "Only files the Agent changed with its own editing tools can be restored. Other changes, made by commands, other programs or you, are not covered.",
+  "rollbackSkippedFiles": "{count, plural, one {The Agent cannot restore # file. It stays as it is.} other {The Agent cannot restore # files. They stay as they are.}}",
+  "@rollbackSkippedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollbackConfirm": "Go back in this session",
+  "rollingBack": "Going back…",
+  "rolledFiles": "{count, plural, one {# file restored} other {# files restored}}",
+  "@rolledFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rolledFilesPartly": "Files restored: {count}. Still different from the checkpoint: {left}.",
+  "@rolledFilesPartly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "rolledFilesNot": "The files were not restored, and none was changed",
+  "rolledFilesUnknown": "Whether the files were restored is unknown. Check the workspace first",
+  "rolledContext": "The context went back",
+  "rolledContextSkipped": "The context was left as it is, because the files were not all restored.",
+  "rolledContextNot": "The context did not go back. The session is still in the context it had",
+  "rolledContextUnknown": "Whether the context went back is unknown. Before going on, ask the Agent what it remembers, or fork to a new session",
+  "rollbackPaused": "Messages you queue next are not sent by themselves until you resume the queue.",
+  "markerRolledBack": "Context went back: #{from}–#{to} are no longer in it",
+  "markerFiles": "Files restored to before #{from} ({count})",
+  "@markerFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markerFilesPartly": "Files partly restored to before #{from}: {count} restored, {left} not",
+  "@markerFilesPartly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "markerFilesUnknown": "Tried to restore files to before #{from}: the outcome is unknown",
+  "queuePausedRollback": "Paused: the last attempt to go back was not completed",
+  "errRolledBack": "The session went back over this turn. It is no longer in the context.",
+  "errPreviewStale": "The session or its files changed since the preview, so nothing was done. Check it again before confirming.",
+  "errNoCheckpoint": "The Agent has no file checkpoint of this turn"
 }

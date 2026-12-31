@@ -208,7 +208,7 @@ var inspectorMotion = ui.ElementTransition{
 // else closes the panel, and ⌘[, which goes back; not while a dialog, a
 // menu, a selection or a confirmation has Esc for its own.
 func (s *Shell) inspectorKeys(c *ui.Context, x model.Session, v *sessionView) {
-	if s.settings.open || s.side.renaming != "" || s.side.deleting != "" || s.pull.open || v.sel.on || s.detail.confirming != "" {
+	if s.settings.open || s.back != nil || s.side.renaming != "" || s.side.deleting != "" || s.pull.open || v.sel.on || s.detail.confirming != "" {
 		return
 	}
 	nested := s.inspectorCrumb(x) != ""

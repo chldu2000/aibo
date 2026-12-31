@@ -32,6 +32,10 @@ type Origin struct {
 // ForkPoint is where the session's next native session branches off
 // another, nil when it does not: a fork has had one, or never needs one.
 func (s Session) ForkPoint() *agent.ForkPoint {
+	if s.NextFork != nil && s.NativeID() == "" {
+		p := *s.NextFork
+		return &p
+	}
 	if o := s.Origin; o != nil && len(s.NativeIDs) == 0 && o.NativeID != "" {
 		return &agent.ForkPoint{NativeID: o.NativeID, Boundary: o.Boundary}
 	}

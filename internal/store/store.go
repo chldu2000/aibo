@@ -62,190 +62,6 @@ func Open(dir string) (*Store, error) {
 // Close closes the database.
 func (s *Store) Close() error { return s.db.Close() }
 
-// migrations bring the schema from version i to i+1. Never edit one that
-// has shipped; append a new one.
-var migrations = []string{
-	`CREATE TABLE workspaces (
-		id         TEXT PRIMARY KEY,
-		path       TEXT NOT NULL UNIQUE,
-		created_at INTEGER NOT NULL
-	);
-	CREATE TABLE sessions (
-		id           TEXT PRIMARY KEY,
-		workspace_id TEXT NOT NULL REFERENCES workspaces(id),
-		agent        TEXT NOT NULL,
-		model        TEXT NOT NULL DEFAULT '',
-		title        TEXT NOT NULL DEFAULT '',
-		title_manual INTEGER NOT NULL DEFAULT 0,
-		created_at   INTEGER NOT NULL,
-		active_at    INTEGER NOT NULL,
-		next_seq     INTEGER NOT NULL DEFAULT 1
-	);
-	CREATE TABLE native_sessions (
-		session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-		idx        INTEGER NOT NULL,
-		native_id  TEXT NOT NULL,
-		started_at INTEGER NOT NULL,
-		PRIMARY KEY (session_id, idx)
-	);
-	CREATE TABLE messages (
-		session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-		seq         INTEGER NOT NULL,
-		kind        TEXT NOT NULL,
-		state       TEXT NOT NULL,
-		text        TEXT NOT NULL DEFAULT '',
-		thinking    TEXT NOT NULL DEFAULT '',
-		raw         TEXT,
-		created_at  INTEGER NOT NULL,
-		finished_at INTEGER,
-		PRIMARY KEY (session_id, seq)
-	);`,
-	// References. A reference outlives its source session (reads then
-	// say the source was deleted), but not its receiving session.
-	`CREATE TABLE session_refs (
-		id               TEXT PRIMARY KEY,
-		source_id        TEXT NOT NULL,
-		source_title     TEXT NOT NULL,
-		source_agent     TEXT NOT NULL,
-		source_workspace TEXT NOT NULL,
-		from_seq         INTEGER NOT NULL,
-		to_seq           INTEGER NOT NULL,
-		count            INTEGER NOT NULL,
-		target_id        TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-		brief            TEXT NOT NULL,
-		state            TEXT NOT NULL,
-		message_seq      INTEGER,
-		position         INTEGER NOT NULL DEFAULT 0,
-		created_at       INTEGER NOT NULL
-	);
-	CREATE INDEX session_refs_target ON session_refs(target_id);
-	CREATE TABLE ref_reads (
-		ref_id   TEXT NOT NULL REFERENCES session_refs(id) ON DELETE CASCADE,
-		from_seq INTEGER NOT NULL,
-		to_seq   INTEGER NOT NULL,
-		at       INTEGER NOT NULL
-	);
-	CREATE INDEX ref_reads_ref ON ref_reads(ref_id);`,
-	// What a message has besides text: a tool call, a plan, a subagent's
-	// messages.
-	`ALTER TABLE messages ADD COLUMN detail TEXT;`,
-	// Approval levels and the rules allowed for the rest of a session.
-	`ALTER TABLE sessions ADD COLUMN approval_level TEXT NOT NULL DEFAULT 'ask';
-	ALTER TABLE sessions ADD COLUMN rules TEXT;`,
-	// Markers of compactions and context resets, between messages.
-	`CREATE TABLE markers (
-		session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-		after_seq   INTEGER NOT NULL,
-		kind        TEXT NOT NULL,
-		trigger     TEXT NOT NULL DEFAULT '',
-		pre_tokens  INTEGER NOT NULL DEFAULT 0,
-		post_tokens INTEGER NOT NULL DEFAULT 0,
-		at          INTEGER NOT NULL
-	);
-	CREATE INDEX markers_session ON markers(session_id);`,
-	// The user's settings.
-	`CREATE TABLE settings (
-		key   TEXT PRIMARY KEY,
-		value TEXT NOT NULL
-	);`,
-	// Archived sessions, removed workspaces.
-	`ALTER TABLE sessions ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
-	ALTER TABLE workspaces ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;`,
-	// Other workspaces a session may read.
-	`ALTER TABLE sessions ADD COLUMN read_dirs TEXT;`,
-	// A session's reasoning effort, beside its model.
-	`ALTER TABLE sessions ADD COLUMN reasoning_effort TEXT NOT NULL DEFAULT '';`,
-	// Approval levels become the Agents' own modes (ADR 0003):
-	// the column keeps its name. Codex's ask and edits were the same.
-	`UPDATE sessions SET approval_level = CASE approval_level
-		WHEN 'ask' THEN 'default' WHEN 'edits' THEN 'acceptEdits' WHEN 'auto' THEN 'bypassPermissions' ELSE approval_level END
-		WHERE agent = 'claude';
-	UPDATE sessions SET approval_level = CASE approval_level
-		WHEN 'ask' THEN 'ask-for-approval' WHEN 'edits' THEN 'ask-for-approval' WHEN 'auto' THEN 'full-access' ELSE approval_level END
-		WHERE agent = 'codex';`,
-	// How long a turn took, and whether it was stopped, at its end.
-	`ALTER TABLE markers ADD COLUMN took_ms INTEGER NOT NULL DEFAULT 0;
-	ALTER TABLE markers ADD COLUMN stopped INTEGER NOT NULL DEFAULT 0;`,
-	// Sidebar order, with the newest workspaces first in existing databases.
-	`ALTER TABLE workspaces ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
-	WITH ranked AS (
-		SELECT id, ROW_NUMBER() OVER (ORDER BY created_at DESC, rowid DESC) AS position
-		FROM workspaces
-	)
-	UPDATE workspaces SET position = ranked.position FROM ranked WHERE workspaces.id = ranked.id;`,
-	// Session pins in the sidebar.
-	`ALTER TABLE sessions ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;`,
-	// Manual pin order starts with the previous activity order.
-	`ALTER TABLE sessions ADD COLUMN pin_position INTEGER NOT NULL DEFAULT 0;
-	WITH ranked AS (
-		SELECT id, ROW_NUMBER() OVER (
-			PARTITION BY workspace_id ORDER BY active_at DESC, created_at DESC, id
-		) AS position
-		FROM sessions WHERE pinned = 1 AND archived = 0
-	)
-	UPDATE sessions SET pin_position = ranked.position FROM ranked WHERE sessions.id = ranked.id;`,
-	`ALTER TABLE sessions ADD COLUMN collaboration_mode TEXT NOT NULL DEFAULT '';`,
-	// Latest Agent context usage, in tokens.
-	`ALTER TABLE sessions ADD COLUMN context_used INTEGER NOT NULL DEFAULT 0;
-	ALTER TABLE sessions ADD COLUMN context_size INTEGER NOT NULL DEFAULT 0;`,
-	// Turns, which messages name, and how far the user's messages got.
-	// Messages from before keep both empty.
-	`CREATE TABLE turns (
-		id            TEXT PRIMARY KEY,
-		session_id    TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-		native_id     TEXT NOT NULL DEFAULT '',
-		started_at    INTEGER NOT NULL,
-		ended_at      INTEGER,
-		reason        TEXT NOT NULL DEFAULT '',
-		native_reason TEXT NOT NULL DEFAULT ''
-	);
-	CREATE INDEX turns_session ON turns(session_id);
-	ALTER TABLE messages ADD COLUMN turn_id TEXT NOT NULL DEFAULT '';
-	ALTER TABLE messages ADD COLUMN delivery TEXT NOT NULL DEFAULT '';
-	ALTER TABLE messages ADD COLUMN delivery_by TEXT NOT NULL DEFAULT '';`,
-	// The sessions' queues of messages to send (queue.go).
-	`CREATE TABLE queue (
-		id         TEXT PRIMARY KEY,
-		session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-		position   INTEGER NOT NULL,
-		version    INTEGER NOT NULL,
-		text       TEXT NOT NULL,
-		detail     TEXT NOT NULL,
-		created_at INTEGER NOT NULL
-	);
-	CREATE INDEX queue_session ON queue(session_id, position);`,
-	// Queued messages handed over to join a running turn (model.QueuedState).
-	`ALTER TABLE queue ADD COLUMN state TEXT NOT NULL DEFAULT '';`,
-	// Forks and side sessions (fork.go), and where turns ended natively.
-	`ALTER TABLE sessions ADD COLUMN origin TEXT;
-	ALTER TABLE sessions ADD COLUMN temporary INTEGER NOT NULL DEFAULT 0;
-	ALTER TABLE sessions ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;
-	ALTER TABLE turns ADD COLUMN native_session TEXT NOT NULL DEFAULT '';
-	ALTER TABLE turns ADD COLUMN boundary TEXT NOT NULL DEFAULT '';
-	ALTER TABLE session_refs ADD COLUMN origin_id TEXT NOT NULL DEFAULT '';`,
-}
-
-// backupBeforeUpgrade copies the database of an older schema, before
-// it is upgraded, to aibo.db.v<version>-<time>.bak beside it.
-func (s *Store) backupBeforeUpgrade(dir string) error {
-	var v int
-	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&v); err != nil {
-		return err
-	}
-	if v == 0 || v >= len(migrations) {
-		return nil
-	}
-	// The whole database in its file, the WAL emptied into it.
-	if _, err := s.db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`); err != nil {
-		return err
-	}
-	name := fmt.Sprintf("%s.v%d-%s.bak", DBFile, v, time.Now().Format("20060102-150405"))
-	if _, err := s.db.Exec(`VACUUM INTO ?`, filepath.Join(dir, name)); err != nil {
-		return fmt.Errorf("store: backing up before the upgrade: %w", err)
-	}
-	return nil
-}
-
 // Setting reads the setting key into v; ok is false when it is not set.
 func (s *Store) Setting(key string, v any) (ok bool, err error) {
 	var raw string
@@ -267,41 +83,6 @@ func (s *Store) SetSetting(key string, v any) error {
 	}
 	_, err = s.db.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, string(b))
 	return err
-}
-
-// SchemaVersion is the schema version this build writes.
-func SchemaVersion() int { return len(migrations) }
-
-func (s *Store) migrate() error { return s.migrateTo(len(migrations)) }
-
-// migrateTo brings the schema up to version to (for tests: an older
-// database).
-func (s *Store) migrateTo(to int) error {
-	var v int
-	if err := s.db.QueryRow(`PRAGMA user_version`).Scan(&v); err != nil {
-		return err
-	}
-	if v > len(migrations) {
-		return fmt.Errorf("store: database schema version %d is newer than this aibo understands (%d)", v, len(migrations))
-	}
-	for ; v < to; v++ {
-		tx, err := s.db.Begin()
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(migrations[v]); err != nil {
-			tx.Rollback()
-			return fmt.Errorf("store: migration %d: %w", v+1, err)
-		}
-		if _, err := tx.Exec(fmt.Sprintf(`PRAGMA user_version = %d`, v+1)); err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := tx.Commit(); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func ms(t time.Time) int64 { return t.UnixMilli() }
@@ -380,7 +161,7 @@ func createSession(db execer, x model.Session) error {
 
 // Sessions returns every session, most recently active first.
 func (s *Store) Sessions() ([]model.Session, error) {
-	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size, origin, temporary, read_only FROM sessions ORDER BY active_at DESC, rowid DESC`)
+	rows, err := s.db.Query(`SELECT id, workspace_id, agent, model, reasoning_effort, title, title_manual, created_at, active_at, approval_level, rules, archived, pinned, pin_position, read_dirs, collaboration_mode, context_used, context_size, origin, temporary, read_only, fork_point FROM sessions ORDER BY active_at DESC, rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -388,9 +169,9 @@ func (s *Store) Sessions() ([]model.Session, error) {
 	for rows.Next() {
 		var x model.Session
 		var kind string
-		var rules, dirs, origin sql.NullString
+		var rules, dirs, origin, point sql.NullString
 		var created, active sql.NullInt64
-		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize, &origin, &x.Temporary, &x.ReadOnly); err != nil {
+		if err := rows.Scan(&x.ID, &x.WorkspaceID, &kind, &x.Model, &x.Effort, &x.Title, &x.TitleManual, &created, &active, &x.Mode, &rules, &x.Archived, &x.Pinned, &x.PinPosition, &dirs, &x.CollaborationMode, &x.ContextUsed, &x.ContextSize, &origin, &x.Temporary, &x.ReadOnly, &point); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -403,6 +184,9 @@ func (s *Store) Sessions() ([]model.Session, error) {
 		}
 		if origin.Valid {
 			json.Unmarshal([]byte(origin.String), &x.Origin)
+		}
+		if point.Valid {
+			json.Unmarshal([]byte(point.String), &x.NextFork)
 		}
 		x.CreatedAt, x.ActiveAt = fromMS(created), fromMS(active)
 		out = append(out, x)
@@ -463,8 +247,7 @@ func (s *Store) AddNativeSession(sessionID, nativeID string, t time.Time) error 
 		AND (SELECT native_id FROM native_sessions WHERE session_id = ? ORDER BY idx DESC LIMIT 1) != ''`, sessionID, sessionID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO native_sessions (session_id, idx, native_id, started_at)
-		VALUES (?, (SELECT count(*) FROM native_sessions WHERE session_id = ?), ?, ?)`, sessionID, sessionID, nativeID, ms(t)); err != nil {
+	if err := addNativeSession(tx, sessionID, nativeID, t); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -654,76 +437,6 @@ func (s *Store) MessageRange(sessionID string, from, to int) ([]model.Message, b
 		}
 	}
 	return out, true, nil
-}
-
-// AddReference stores a new reference.
-func (s *Store) AddReference(r model.Reference) error {
-	return addReference(s.db, r)
-}
-
-func addReference(db execer, r model.Reference) error {
-	_, err := db.Exec(`INSERT INTO session_refs (id, source_id, source_title, source_agent, source_workspace, from_seq, to_seq, count, target_id, brief, state, created_at, origin_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.ID, r.SourceID, r.SourceTitle, string(r.SourceAgent), r.SourceWorkspace, r.From, r.To, r.Count, r.TargetID, r.Brief, string(r.State), ms(r.CreatedAt), r.OriginID)
-	return err
-}
-
-// DeleteDraft deletes a reference that has not been delivered.
-func (s *Store) DeleteDraft(id string) error {
-	_, err := s.db.Exec(`DELETE FROM session_refs WHERE id = ? AND state = ?`, id, string(model.Draft))
-	return err
-}
-
-// AddRead records a read of a reference.
-func (s *Store) AddRead(refID string, read model.ReferenceRead) error {
-	_, err := s.db.Exec(`INSERT INTO ref_reads (ref_id, from_seq, to_seq, at) VALUES (?, ?, ?, ?)`, refID, read.From, read.To, ms(read.At))
-	return err
-}
-
-// References returns every reference, with its reads, oldest first.
-func (s *Store) References() ([]model.Reference, error) {
-	rows, err := s.db.Query(`SELECT id, source_id, source_title, source_agent, source_workspace, from_seq, to_seq, count, target_id, brief, state, message_seq, created_at, origin_id FROM session_refs ORDER BY created_at, rowid`)
-	if err != nil {
-		return nil, err
-	}
-	var out []model.Reference
-	index := map[string]int{}
-	for rows.Next() {
-		var r model.Reference
-		var agentKind, state string
-		var msgSeq sql.NullInt64
-		var created sql.NullInt64
-		if err := rows.Scan(&r.ID, &r.SourceID, &r.SourceTitle, &agentKind, &r.SourceWorkspace, &r.From, &r.To, &r.Count, &r.TargetID, &r.Brief, &state, &msgSeq, &created, &r.OriginID); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		r.SourceAgent, r.State = agent.Kind(agentKind), model.ReferenceState(state)
-		r.MessageSeq, r.CreatedAt = int(msgSeq.Int64), fromMS(created)
-		index[r.ID] = len(out)
-		out = append(out, r)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	reads, err := s.db.Query(`SELECT ref_id, from_seq, to_seq, at FROM ref_reads ORDER BY at, rowid`)
-	if err != nil {
-		return nil, err
-	}
-	defer reads.Close()
-	for reads.Next() {
-		var id string
-		var rd model.ReferenceRead
-		var at sql.NullInt64
-		if err := reads.Scan(&id, &rd.From, &rd.To, &at); err != nil {
-			return nil, err
-		}
-		rd.At = fromMS(at)
-		if i, ok := index[id]; ok {
-			out[i].Reads = append(out[i].Reads, rd)
-		}
-	}
-	return out, reads.Err()
 }
 
 // detail is what the detail column holds.

@@ -1,0 +1,40 @@
+{"launch":{"agent":"codex","args":["app-server"]}}
+{"sent":{"id":1,"method":"initialize"}}
+{"got":{"id":1}}
+{"got":{"method":"remoteControl/status/changed","params":{"status":"disabled"}}}
+{"sent":{"method":"initialized"}}
+{"sent":{"id":2,"method":"thread/start"}}
+{"got":{"id":2,"result":{"sandbox":{"type":"readOnly"},"thread":{"historyMode":"paginated","id":"id-3bc0b5154777"}}}}
+{"got":{"method":"thread/started","params":{"thread":{"historyMode":"paginated","id":"id-3bc0b5154777"}}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"starting","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-3bc0b5154777"}}}
+{"sent":{"id":3,"method":"turn/start","params":{"input":[{"text":"\u003ctext NONE\u003e","type":"text"}],"threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"thread/settings/updated","params":{"threadId":"id-3bc0b5154777"}}}
+{"got":{"id":3,"result":{"turn":{"id":"id-5a8c949a36a7","status":"inProgress"}}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"turn/started","params":{"threadId":"id-3bc0b5154777","turn":{"id":"id-5a8c949a36a7","status":"inProgress"}}}}
+{"got":{"method":"skills/changed"}}
+{"sent":{"id":4,"method":"skills/list"}}
+{"got":{"id":4}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"account/updated"}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"mcpServer/startupStatus/updated","params":{"status":"ready","threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"item/started","params":{"item":{"content":[{"text":"\u003ctext NONE\u003e","type":"text"}],"id":"id-2ee863042216","type":"userMessage"},"threadId":"id-3bc0b5154777","turnId":"id-5a8c949a36a7"}}}
+{"got":{"method":"item/completed","params":{"item":{"content":[{"text":"\u003ctext NONE\u003e","type":"text"}],"id":"id-2ee863042216","type":"userMessage"},"threadId":"id-3bc0b5154777","turnId":"id-5a8c949a36a7"}}}
+{"got":{"method":"item/started","params":{"item":{"id":"id-4c986d8d079f","text":"\u003ctext\u003e","type":"agentMessage"},"threadId":"id-3bc0b5154777","turnId":"id-5a8c949a36a7"}}}
+{"got":{"method":"turn/moderationMetadata","params":{"threadId":"id-3bc0b5154777","turnId":"id-5a8c949a36a7"}}}
+{"got":{"method":"item/completed","params":{"item":{"id":"id-4c986d8d079f","text":"\u003ctext NONE\u003e","type":"agentMessage"},"threadId":"id-3bc0b5154777","turnId":"id-5a8c949a36a7"}}}
+{"got":{"method":"thread/tokenUsage/updated","params":{"threadId":"id-3bc0b5154777","turnId":"id-5a8c949a36a7"}}}
+{"got":{"method":"account/rateLimits/updated"}}
+{"got":{"method":"thread/readState/changed","params":{"threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"thread/status/changed","params":{"threadId":"id-3bc0b5154777"}}}
+{"got":{"method":"turn/completed","params":{"threadId":"id-3bc0b5154777","turn":{"id":"id-5a8c949a36a7","status":"completed"}}}}
+{"sent":{"id":5,"method":"thread/unsubscribe","params":{"threadId":"id-3bc0b5154777"}}}
+{"got":{"id":5,"result":{"status":"unsubscribed"}}}

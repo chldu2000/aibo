@@ -23,6 +23,10 @@ type Turn struct {
 	// ended there (agent.TurnEnded.Boundary): both set, a fork can end
 	// there. A copy in a forked session keeps those of the original.
 	NativeSession, Boundary string
+	// Checkpoint names the files as the Agent kept them when the turn first
+	// began (agent.Delivered.Checkpoint), in the native session
+	// CheckpointSession; empty when it kept none.
+	Checkpoint, CheckpointSession string
 }
 
 // Succeeded reports whether the turn ended with its work done: the only

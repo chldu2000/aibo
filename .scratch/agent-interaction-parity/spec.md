@@ -32,6 +32,8 @@ P0.4 的实现、待跑的契约测试和已知限制见 [04-acp-versions](issue
 
 P1 旁问与分叉的实现、真实 Agent 的验收结果和已知限制见 [05-side-and-fork](issues/05-side-and-fork.md)。契约测试已在 Claude Code 2.1.358 与 Codex CLI 0.180.0 上通过，脱敏样本见 internal/contract/testdata/branch。
 
+P2 回退会话与恢复文件的实现、真实 Agent 的验收结果和已知限制见 [06-rollback](issues/06-rollback.md)。
+
 P0.2 可独立发布。工作台排队和停止在 ACP v1 下即可使用，P0.4 独立交付。
 
 ## 首版体验

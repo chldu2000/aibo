@@ -38,6 +38,7 @@ var iconFallbacks = map[string]*ui.SVG{
 	"arrow.turn.down.right":              glyph(`<path d="M5 3v8a4 4 0 0 0 4 4h11m-5-5 5 5-5 5"/>`),
 	"arrow.triangle.branch":              glyph(`<circle cx="6" cy="5" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v12m12-10c0 5-12 3-12 9"/>`),
 	"arrow.clockwise":                    glyph(`<path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8m0-5v5h-5"/>`),
+	"arrow.counterclockwise":             glyph(`<path d="M3 12a9 9 0 1 0 9-9c-2.5 0-4.9 1-6.7 2.7L3 8m0-5v5h5"/>`),
 	"arrow.down":                         glyph(`<path d="M12 4v16m-7-7 7 7 7-7"/>`),
 	"arrow.up.forward.app":               glyph(`<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 14l6-6m-5 0h5v5"/>`),
 	"ellipsis":                           glyph(`<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>`),

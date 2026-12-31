@@ -125,6 +125,9 @@ type Status struct {
 	// Running is set while a turn is running, and after it until the Agent
 	// has told what became of the messages steered into it.
 	Running bool
+	// RollingBack is set, with Running, while the session goes back
+	// (RollBack) and no turn runs.
+	RollingBack bool
 	// Connecting says, while the running turn's message waits for its
 	// native session, how that comes about.
 	Connecting Connecting
@@ -241,7 +244,10 @@ type session struct {
 	// running turn, 0 for none.
 	commandSeq int
 	running    bool
-	err        error
+	// rolling is set while the session goes back (RollBack): nothing else
+	// begins meanwhile.
+	rolling bool
+	err     error
 	// turn identifies the last turn begun, "" once canceled: what a turn
 	// does late, when it is no longer the last, is dropped.
 	turn string
@@ -671,7 +677,7 @@ func (w *Workbench) Status(id string) Status {
 	if !ok {
 		return Status{}
 	}
-	return Status{Connected: s.native != nil, Running: s.busy(), Connecting: s.connecting, Error: s.err, Approvals: len(w.pending(s)),
+	return Status{Connected: s.native != nil, Running: s.busy(), RollingBack: s.rolling, Connecting: s.connecting, Error: s.err, Approvals: len(w.pending(s)),
 		ResumeFailed: s.resumeFailed, ReadOnly: s.readOnly, NeedsLogin: s.needsLogin, Since: s.since, Retrying: s.retrying,
 		Model: s.reported.Model, Effort: s.reported.Effort, Mode: s.reportedMode, CollaborationMode: s.reportedCollaborationMode, Unread: s.unread}
 }

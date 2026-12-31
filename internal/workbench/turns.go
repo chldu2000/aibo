@@ -151,6 +151,9 @@ func (w *Workbench) accept(id string, o Outgoing, retry string, q *queued) (func
 	case s.resumeFailed != nil:
 		w.mu.Unlock()
 		return nil, ErrNeedsRecovery
+	case s.rolling:
+		w.mu.Unlock()
+		return nil, ErrRollingBack
 	case s.info.ReadOnly && (o.Command != "" || slashCommand.MatchString(o.Text)):
 		w.mu.Unlock()
 		return nil, ErrReadOnlySession
@@ -378,18 +381,8 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 		ws, _ := w.workspace(info.WorkspaceID)
 		w.mu.Unlock()
 		a := w.agent(info.Agent)
-		if a == nil {
-			return nil, fmt.Errorf("%s：%w", info.Agent, ErrUnknownAgent)
-		}
-		if err := startable(info, a); err != nil {
-			return nil, err
-		}
-		w.log.Info("native session starting", "session", id, "resume", info.NativeID(), "fork", info.ForkPoint() != nil, "read_only", info.ReadOnly, "model", info.Model, "effort", info.Effort, "mode", info.Mode)
-		mcp := &agent.MCPServer{URL: w.mcp.URL(), Token: w.mcp.Issue(id)}
-		native, err := a.Start(context.Background(), agent.StartOptions{Workspace: ws.Path, Model: info.Model, Effort: info.Effort, ResumeID: info.NativeID(), MCP: mcp,
-			Mode: info.Mode, Rules: info.Rules, ReadDirs: info.ReadDirs, Fork: info.ForkPoint(), ReadOnly: info.ReadOnly})
+		native, err := w.startNative(id, info, ws, a)
 		if err != nil {
-			w.mcp.Revoke(id)
 			return nil, err
 		}
 		w.mu.Lock()
@@ -425,6 +418,26 @@ func (w *Workbench) connect(id string, wanted func() error) (agent.Session, erro
 		go w.pump(id, native)
 		return native, nil
 	}
+}
+
+// startNative starts a native session of a on info in ws, with a new token,
+// which is revoked again if it fails.
+func (w *Workbench) startNative(id string, info model.Session, ws model.Workspace, a agent.Agent) (agent.Session, error) {
+	if a == nil {
+		return nil, fmt.Errorf("%s：%w", info.Agent, ErrUnknownAgent)
+	}
+	if err := startable(info, a); err != nil {
+		return nil, err
+	}
+	w.log.Info("native session starting", "session", id, "resume", info.NativeID(), "fork", info.ForkPoint() != nil, "read_only", info.ReadOnly, "model", info.Model, "effort", info.Effort, "mode", info.Mode)
+	mcp := &agent.MCPServer{URL: w.mcp.URL(), Token: w.mcp.Issue(id)}
+	native, err := a.Start(context.Background(), agent.StartOptions{Workspace: ws.Path, Model: info.Model, Effort: info.Effort, ResumeID: info.NativeID(), MCP: mcp,
+		Mode: info.Mode, Rules: info.Rules, ReadDirs: info.ReadDirs, Fork: info.ForkPoint(), ReadOnly: info.ReadOnly})
+	if err != nil {
+		w.mcp.Revoke(id)
+		return nil, err
+	}
+	return native, nil
 }
 
 // outdated reports whether a native session started on info, in ws, by a

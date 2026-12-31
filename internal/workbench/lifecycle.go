@@ -59,7 +59,7 @@ func (w *Workbench) Recover(id string, r Recovery) error {
 		w.mu.Unlock()
 		return err
 	}
-	s.info.NativeIDs = append(s.info.NativeIDs, "")
+	s.info.NativeIDs, s.info.NextFork = append(s.info.NativeIDs, ""), nil
 	s.info.ContextUsed, s.info.ContextSize = 0, 0
 	w.addMarker(id, s, model.Marker{Kind: model.Reset, At: w.now()})
 	s.resumeFailed, s.readOnly = nil, false
@@ -182,7 +182,7 @@ func (w *Workbench) acceptRetry(id string) (func() error, error) {
 			break
 		}
 	}
-	if last == nil {
+	if last == nil || s.left(last.Seq) { // gone back over, it is not asked again
 		w.mu.Unlock()
 		return nil, ErrNothingToRetry
 	}

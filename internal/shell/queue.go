@@ -344,6 +344,8 @@ func pausedWords(why workbench.QueuePause) string {
 		return locales.QueuePausedReset()
 	case workbench.PausedAgent:
 		return locales.QueuePausedAgent()
+	case workbench.PausedRollback:
+		return locales.QueuePausedRollback()
 	}
 	return locales.QueuePausedUser()
 }
