@@ -4,7 +4,8 @@
 // It only runs the user's own, unmodified claude, and never reads or
 // passes on the credentials in ~/.claude: Claude Code signs in by itself. Of
 // that folder it reads only what a session's own record says of its goal
-// (goal_record.go).
+// (goal_record.go), and the local session history, to discover, preview and
+// import it (transcript.go, ADR 0016). Both are read-only.
 package claude
 
 import (
