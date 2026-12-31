@@ -1,0 +1,128 @@
+{
+  "cli": "2.1.358",
+  "sdk": "0.3.358",
+  "cases": [
+    {
+      "name": "linear", "listed": true, "verdict": "import",
+      "sdkOrder": ["u1", "u2", "u3", "u4"],
+      "want": ["u1", "u2", "u3", "u4"]
+    },
+    {
+      "name": "fork", "listed": true, "verdict": "import",
+      "sdkOrder": ["u1", "u5"],
+      "want": ["u1", "u5"],
+      "omit": {"u2": "other branch", "u3": "other branch", "u4": "other branch"}
+    },
+    {
+      "name": "fork-older-timestamp", "listed": true, "verdict": "import",
+      "note": "The last message in the file leads the branch, not the latest timestamp.",
+      "sdkOrder": ["u1", "u5"],
+      "want": ["u1", "u5"],
+      "omit": {"u2": "other branch", "u3": "other branch", "u4": "other branch"}
+    },
+    {
+      "name": "sidechain", "listed": true, "verdict": "import",
+      "sdkOrder": ["u1", "u2", "u3", "u4"],
+      "want": ["u1", "u2", "u3", "u4"],
+      "omit": {"u5": "sidechain"}
+    },
+    {
+      "name": "partial-tail", "listed": true, "verdict": "defer",
+      "reason": "The last line is not finished. Read again; put the import off if it still changes. The SDK skips the line.",
+      "sdkOrder": ["u1", "u2", "u3", "u4"]
+    },
+    {
+      "name": "missing-parent", "listed": true, "verdict": "refuse",
+      "reason": "The parent chain is broken. The SDK returns only what follows the break.",
+      "sdkOrder": ["u5"]
+    },
+    {
+      "name": "compact-cut", "listed": true, "verdict": "import",
+      "note": "The summary is not the user's words, and what precedes the boundary is a gap to show.",
+      "sdkOrder": ["u6", "u7"],
+      "want": ["u6", "u7"],
+      "summary": "u6",
+      "omit": {"u1": "before compaction", "u2": "before compaction", "u3": "before compaction", "u4": "before compaction"}
+    },
+    {
+      "name": "parallel-tools", "listed": true, "verdict": "import",
+      "note": "Calls of one message.id are one group. A result joins it by sourceToolAssistantUUID and tool_use_id.",
+      "sdkOrder": ["u1", "u2", "u3", "u4", "u5", "u6"],
+      "parentChain": ["u1", "u2", "u3", "u5", "u6"],
+      "want": ["u1", "u2", "u3", "u4", "u5", "u6"]
+    },
+    {
+      "name": "abandoned-tools", "listed": true, "verdict": "import",
+      "note": "Results are brought back only for calls on the current branch.",
+      "sdkOrder": ["u1", "u6", "u7"],
+      "want": ["u1", "u6", "u7"],
+      "omit": {"u2": "other branch", "u3": "other branch", "u4": "other branch", "u5": "other branch"}
+    },
+    {
+      "name": "tool-order", "listed": true, "verdict": "import",
+      "note": "The result written last comes first: neither lines nor timestamps give the order.",
+      "sdkOrder": ["u1", "u2", "u3", "u5", "u4", "u6"],
+      "parentChain": ["u1", "u2", "u3", "u4", "u6"],
+      "want": ["u1", "u2", "u3", "u5", "u4", "u6"]
+    },
+    {
+      "name": "orphan-result", "listed": true, "verdict": "refuse",
+      "reason": "A tool result on the branch has no call there to belong to. The SDK returns it all the same.",
+      "sdkOrder": ["u1", "u2", "u3", "u4"]
+    },
+    {
+      "name": "cycle", "listed": true, "verdict": "refuse",
+      "reason": "The parent chain runs in a circle. The SDK lists the session, and returns no message.",
+      "sdkOrder": [],
+      "parentChain": ["u1", "u2"]
+    },
+    {
+      "name": "preserved-segment", "listed": true, "verdict": "import",
+      "note": "Head to tail goes after the anchor, and what followed the anchor goes after the tail.",
+      "sdkOrder": ["u6", "u3", "u4", "u7", "u8"],
+      "parentChain": ["u6", "u7", "u8"],
+      "want": ["u6", "u3", "u4", "u7", "u8"],
+      "summary": "u6",
+      "omit": {"u1": "before compaction", "u2": "before compaction"}
+    },
+    {
+      "name": "preserved-broken", "listed": true, "verdict": "refuse",
+      "reason": "The preserved segment's tail does not lead back to its head. The SDK returns what precedes the boundary, and drops the summary.",
+      "sdkOrder": ["u1", "u2", "u5"],
+      "parentChain": ["u4", "u5"]
+    },
+    {
+      "name": "preserved-tools", "listed": true, "verdict": "import",
+      "note": "The results in the segment are in the same order as in tool-order.",
+      "sdkOrder": ["u9", "u3", "u4", "u6", "u5", "u7", "u10", "u11"],
+      "parentChain": ["u9", "u10", "u11"],
+      "want": ["u9", "u3", "u4", "u6", "u5", "u7", "u10", "u11"],
+      "summary": "u9",
+      "omit": {"u1": "before compaction", "u2": "before compaction"}
+    },
+    {
+      "name": "meta", "listed": true, "verdict": "import",
+      "note": "Only the isMeta flag makes a message meta, never its text. The chain still runs through it.",
+      "sdkOrder": ["u1", "u3", "u4", "u5"],
+      "parentChain": ["u1", "u2", "u3", "u4", "u5"],
+      "want": ["u1", "u3", "u4", "u5"],
+      "omit": {"u2": "meta"}
+    },
+    {
+      "name": "queued", "listed": true, "verdict": "import",
+      "note": "The SDK makes up no message from these queue-operation lines. For some real records it did, with a UUID that is not in the file: those were not sent, so they are neither imported nor part of a boundary. This sample does not reproduce them.",
+      "sdkOrder": ["u1", "u3", "u5", "u7"],
+      "want": ["u1", "u3", "u5", "u7"]
+    },
+    {
+      "name": "list-sidechain-only", "listed": false, "verdict": "unlisted",
+      "reason": "Only a subagent's messages.",
+      "sdkOrder": []
+    },
+    {
+      "name": "list-no-messages", "listed": false, "verdict": "unlisted",
+      "reason": "No message of the conversation.",
+      "sdkOrder": []
+    }
+  ]
+}
