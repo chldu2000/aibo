@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+[ADR 0016](0016-read-claude-transcripts.md) 为导入 Claude Code 本机历史增加只读例外。
+
 ## Context
 
 aibo 要同时承载 Claude Code 和 Codex。可选的接法有：直接调模型 API，嵌入 Agent SDK，或者驱动用户已经安装、已经登录的命令行。
